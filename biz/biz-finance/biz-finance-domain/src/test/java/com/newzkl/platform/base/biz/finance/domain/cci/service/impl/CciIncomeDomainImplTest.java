@@ -7,7 +7,11 @@ import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomePoolDTO;
 import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomePoolViewDTO;
 import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomeRecordDTO;
 import com.newzkl.platform.base.biz.finance.model.cci.req.CciIncomeConvertReq;
+import com.newzkl.platform.base.biz.finance.model.cci.req.CciIncomePreviewReq;
+import com.newzkl.platform.base.biz.finance.model.cci.req.CciWithdrawReq;
 import com.newzkl.platform.base.biz.finance.model.cci.res.CciIncomeConvertRes;
+import com.newzkl.platform.base.biz.finance.model.cci.res.CciIncomePreviewRes;
+import com.newzkl.platform.base.biz.finance.model.cci.res.CciWithdrawRes;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
@@ -21,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -78,6 +83,21 @@ class CciIncomeDomainImplTest {
         CciIncomeConvertReq req = new CciIncomeConvertReq();
         req.setRecordNo(recordNo);
         req.setAmount(Money.of(amountYuan));
+        return req;
+    }
+
+    private CciIncomeConfigVO withdrawConfig(String t1, String e1, String e2) {
+        CciIncomeConfigVO config = new CciIncomeConfigVO();
+        config.setWithdrawFeeRatio(t1 == null ? null : new BigDecimal(t1));
+        config.setWithdrawCapitalPoolRatio(e1 == null ? null : new BigDecimal(e1));
+        config.setWithdrawVirtualPoolRatio(e2 == null ? null : new BigDecimal(e2));
+        return config;
+    }
+
+    private CciWithdrawReq withdrawReq(String bizNo, String quantity) {
+        CciWithdrawReq req = new CciWithdrawReq();
+        req.setBizNo(bizNo);
+        req.setQuantity(new BigDecimal(quantity));
         return req;
     }
 
@@ -246,6 +266,151 @@ class CciIncomeDomainImplTest {
     }
 
     @Test
+    @DisplayName("提现: 按资金池单价换算, 手续费与池无关, 全额回写资金池")
+    void withdraw_shouldConvertAtPoolPriceAndWriteFullAmountToPools() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("10", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("1", "100", "100"));
+
+        CciWithdrawRes res = cciIncomeDomain.withdraw(withdrawReq("W1", "1000"));
+
+        assertDecimal("1000", res.getQuantity());
+        assertDecimal("0.1", res.getUnitPrice());
+        assertEquals(10000L, res.getGrossAmount().getCent());
+        assertEquals(100L, res.getFeeAmount().getCent());
+        assertEquals(9900L, res.getCreditedAmount().getCent());
+        assertDecimal("0.1", res.getNewUnitPrice());
+
+        ArgumentCaptor<CciIncomePoolDTO> poolCaptor = ArgumentCaptor.forClass(CciIncomePoolDTO.class);
+        verify(cciIncomePoolRepository).update(poolCaptor.capture());
+        assertDecimal("110", poolCaptor.getValue().getTotalCapital());
+        assertDecimal("1100", poolCaptor.getValue().getVirtualCapital());
+        verify(cciIncomePoolRepository, never()).save(any(CciIncomePoolDTO.class));
+        verify(cciIncomeRecordRepository, never()).save(any(CciIncomeRecordDTO.class));
+    }
+
+    @Test
+    @DisplayName("提现: 金额与手续费按分向下取整")
+    void withdraw_amountAndFee_shouldRoundDownToCent() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("1", "3"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("10", "100", "100"));
+
+        CciWithdrawRes res = cciIncomeDomain.withdraw(withdrawReq("W2", "1"));
+
+        assertDecimal("0.33333333", res.getUnitPrice());
+        assertEquals(33L, res.getGrossAmount().getCent());
+        assertEquals(3L, res.getFeeAmount().getCent());
+        assertEquals(30L, res.getCreditedAmount().getCent());
+
+        ArgumentCaptor<CciIncomePoolDTO> poolCaptor = ArgumentCaptor.forClass(CciIncomePoolDTO.class);
+        verify(cciIncomePoolRepository).update(poolCaptor.capture());
+        assertDecimal("1.33", poolCaptor.getValue().getTotalCapital());
+        assertDecimal("3.99", poolCaptor.getValue().getVirtualCapital());
+    }
+
+    @Test
+    @DisplayName("提现: E1/E2 为零时资金池不变")
+    void withdraw_zeroPoolRatios_shouldKeepPoolUnchanged() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("10", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("1", "0", "0"));
+
+        cciIncomeDomain.withdraw(withdrawReq("W3", "1000"));
+
+        ArgumentCaptor<CciIncomePoolDTO> poolCaptor = ArgumentCaptor.forClass(CciIncomePoolDTO.class);
+        verify(cciIncomePoolRepository).update(poolCaptor.capture());
+        assertDecimal("10", poolCaptor.getValue().getTotalCapital());
+        assertDecimal("100", poolCaptor.getValue().getVirtualCapital());
+    }
+
+    @Test
+    @DisplayName("提现: 池缺失、虚拟资金为零或单价为零显式失败且不改池")
+    void withdraw_unavailablePoolPrice_shouldThrow() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(null);
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W4", "1000")));
+
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("0", "0"));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W5", "1000")));
+
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("0", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("1", "100", "100"));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W6", "1000")));
+
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+    }
+
+    @Test
+    @DisplayName("提现: 配置缺失或比例越界显式失败且不改池")
+    void withdraw_invalidConfig_shouldThrow() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("10", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(
+                new CciIncomeConfigVO(),
+                withdrawConfig(null, "100", "100"),
+                withdrawConfig("101", "100", "100"),
+                withdrawConfig("-1", "100", "100"),
+                withdrawConfig("1", null, "100"),
+                withdrawConfig("1", "100", null),
+                withdrawConfig("1", "101", "100"),
+                withdrawConfig("1", "100", "101"));
+
+        for (String bizNo : List.of("W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14")) {
+            assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq(bizNo, "1000")));
+        }
+
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+    }
+
+    @Test
+    @DisplayName("提现: 手续费等于提现金额导致零到账时显式失败")
+    void withdraw_zeroCredited_shouldThrow() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("10", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("100", "100", "100"));
+
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W15", "1000")));
+
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+    }
+
+    @Test
+    @DisplayName("提现: 提现金额不足 0.01 元时显式失败")
+    void withdraw_grossBelowOneCent_shouldThrow() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("10", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("1", "100", "100"));
+
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W16", "0.01")));
+
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+    }
+
+    @Test
+    @DisplayName("提现: 入参非法直接拒绝")
+    void withdraw_invalidRequest_shouldThrow() {
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(null));
+
+        CciWithdrawReq nullQuantity = withdrawReq("W17", "1");
+        nullQuantity.setQuantity(null);
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(nullQuantity));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W18", "0")));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W19", "-1")));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq("W20", "1.234")));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.withdraw(withdrawReq(" ", "1")));
+
+        verifyNoInteractions(cciIncomeRecordRepository, cciIncomePoolRepository, dictApi);
+    }
+
+    @Test
+    @DisplayName("提现: 先锁资金池后读配置并回写")
+    void withdraw_shouldLockPoolBeforeConfigReadAndUpdate() {
+        when(cciIncomePoolRepository.getForUpdate()).thenReturn(pool("10", "100"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(withdrawConfig("1", "100", "100"));
+
+        cciIncomeDomain.withdraw(withdrawReq("W21", "1000"));
+
+        InOrder inOrder = inOrder(cciIncomePoolRepository, dictApi);
+        inOrder.verify(cciIncomePoolRepository).getForUpdate();
+        inOrder.verify(dictApi).queryCciIncomeConfig();
+        inOrder.verify(cciIncomePoolRepository).update(any(CciIncomePoolDTO.class));
+    }
+
+    @Test
     @DisplayName("资金池快照: 有池按 S/V 取单价")
     void poolSnapshot_withPool_usesPoolPrice() {
         when(cciIncomePoolRepository.get()).thenReturn(pool("800", "560"));
@@ -282,5 +447,89 @@ class CciIncomeDomainImplTest {
         assertDecimal("0", view.getTotalCapital());
         assertDecimal("0", view.getVirtualCapital());
         assertNull(view.getUnitPrice());
+    }
+
+    private CciIncomePreviewReq previewReq(String... amountYuan) {
+        CciIncomePreviewReq req = new CciIncomePreviewReq();
+        req.setAmounts(java.util.Arrays.stream(amountYuan).map(Money::of).toList());
+        return req;
+    }
+
+    @Test
+    @DisplayName("只读预览: 批量数量按同一池快照独立计算且不改池不落记录")
+    void preview_shouldComputeQuantitiesWithoutPoolWrite() {
+        when(cciIncomePoolRepository.get()).thenReturn(pool("800", "560"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(config("9.99", "100", "100", "100"));
+
+        CciIncomePreviewRes res = cciIncomeDomain.preview(previewReq("800.00", "100.00"));
+
+        assertDecimal("560.00", res.getQuantities().get(0));
+        assertDecimal("70.00", res.getQuantities().get(1));
+        verify(cciIncomePoolRepository, never()).getForUpdate();
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+        verify(cciIncomeRecordRepository, never()).save(any(CciIncomeRecordDTO.class));
+    }
+
+    @Test
+    @DisplayName("只读预览: 空池使用配置初始单价")
+    void preview_emptyPool_shouldUseInitialUnitPrice() {
+        when(cciIncomePoolRepository.get()).thenReturn(null);
+        when(dictApi.queryCciIncomeConfig()).thenReturn(config("10", "100", "100", "100"));
+
+        CciIncomePreviewRes res = cciIncomeDomain.preview(previewReq("12.39"));
+
+        assertDecimal("1.23", res.getQuantities().get(0));
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+        verify(cciIncomeRecordRepository, never()).save(any(CciIncomeRecordDTO.class));
+    }
+
+    @Test
+    @DisplayName("只读预览: A1 非正显式失败且不写池不落记录")
+    void preview_userArrivalRatioZero_shouldThrow() {
+        when(cciIncomePoolRepository.get()).thenReturn(pool("800", "560"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(config("1", "0", "100", "70"));
+
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(previewReq("1.00")));
+
+        verify(cciIncomePoolRepository, never()).update(any(CciIncomePoolDTO.class));
+        verify(cciIncomeRecordRepository, never()).save(any(CciIncomeRecordDTO.class));
+    }
+
+    @Test
+    @DisplayName("只读预览: B2 非正显式失败")
+    void preview_virtualCapitalRatioZero_shouldThrow() {
+        when(cciIncomePoolRepository.get()).thenReturn(pool("800", "560"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(config("1", "100", "100", "0"));
+
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(previewReq("1.00")));
+    }
+
+    @Test
+    @DisplayName("只读预览: 配置缺失与首笔初始单价缺失显式失败")
+    void preview_missingConfigOrInitialPrice_shouldThrow() {
+        when(cciIncomePoolRepository.get()).thenReturn(pool("0", "0"));
+        when(dictApi.queryCciIncomeConfig()).thenReturn(new CciIncomeConfigVO());
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(previewReq("1.00")));
+
+        when(dictApi.queryCciIncomeConfig()).thenReturn(config(null, "100", "100", "100"));
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(previewReq("1.00")));
+    }
+
+    @Test
+    @DisplayName("只读预览: 入参非法直接拒绝")
+    void preview_invalidRequest_shouldThrow() {
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(null));
+
+        CciIncomePreviewReq nullAmounts = new CciIncomePreviewReq();
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(nullAmounts));
+
+        CciIncomePreviewReq emptyAmounts = new CciIncomePreviewReq();
+        emptyAmounts.setAmounts(List.of());
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(emptyAmounts));
+
+        CciIncomePreviewReq zeroAmount = previewReq("0.00");
+        assertThrows(BusinessException.class, () -> cciIncomeDomain.preview(zeroAmount));
+
+        verifyNoInteractions(cciIncomeRecordRepository, cciIncomePoolRepository, dictApi);
     }
 }

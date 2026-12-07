@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.cci.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.CciIncomePoolRepository;
@@ -9,7 +10,11 @@ import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomePoolDTO;
 import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomePoolViewDTO;
 import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomeRecordDTO;
 import com.newzkl.platform.base.biz.finance.model.cci.req.CciIncomeConvertReq;
+import com.newzkl.platform.base.biz.finance.model.cci.req.CciIncomePreviewReq;
+import com.newzkl.platform.base.biz.finance.model.cci.req.CciWithdrawReq;
 import com.newzkl.platform.base.biz.finance.model.cci.res.CciIncomeConvertRes;
+import com.newzkl.platform.base.biz.finance.model.cci.res.CciIncomePreviewRes;
+import com.newzkl.platform.base.biz.finance.model.cci.res.CciWithdrawRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -24,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * CCI 币换算领域服务实现
@@ -52,6 +59,11 @@ public class CciIncomeDomainImpl implements CciIncomeDomain {
      * 数量精度
      */
     private static final int QUANTITY_SCALE = 2;
+
+    /**
+     * 金额落分精度
+     */
+    private static final int AMOUNT_SCALE = 2;
 
     /**
      * 百分数基数
@@ -112,6 +124,96 @@ public class CciIncomeDomainImpl implements CciIncomeDomain {
     }
 
     /**
+     * 按资金池单价把提现数量换算为提现金额并回写资金池
+     *
+     * @param req 提现入参 (幂等记录号/提现数量)
+     * @return 提现结果 (数量/单价/金额/手续费/到账金额/新单价)
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
+    public CciWithdrawRes withdraw(CciWithdrawReq req) {
+        validateWithdrawRequest(req);
+        CciIncomePoolDTO pool = cciIncomePoolRepository.getForUpdate();
+        ThrowsException.isTrue(pool == null || pool.getVirtualCapital() == null
+                        || pool.getVirtualCapital().signum() <= 0,
+                BaseErrorCode.CUSTOM, "CCI资金池未初始化或单价不可用");
+        CciIncomeConfigVO config = dictApi.queryCciIncomeConfig();
+        BigDecimal feeRatio = requirePercentRatio(
+                config == null ? null : config.getWithdrawFeeRatio(), "提现手续费比例");
+        BigDecimal capitalPoolRatio = requirePercentRatio(
+                config.getWithdrawCapitalPoolRatio(), "提现进入资金池比例");
+        BigDecimal virtualPoolRatio = requirePercentRatio(
+                config.getWithdrawVirtualPoolRatio(), "提现进入虚拟池比例");
+        BigDecimal oldUnitPrice = pool.getTotalCapital()
+                .divide(pool.getVirtualCapital(), CALC_SCALE, RoundingMode.HALF_UP);
+        ThrowsException.isTrue(oldUnitPrice.signum() <= 0, BaseErrorCode.CUSTOM, "CCI资金池单价不可用");
+        BigDecimal grossAmount = req.getQuantity().multiply(oldUnitPrice).setScale(AMOUNT_SCALE, RoundingMode.DOWN);
+        ThrowsException.isTrue(grossAmount.signum() <= 0, BaseErrorCode.PARAM, "CCI提现金额不足0.01元");
+        BigDecimal feeAmount = grossAmount.multiply(percent(feeRatio)).setScale(AMOUNT_SCALE, RoundingMode.DOWN);
+        // 手续费与资金池无关, 到账金额为扣除手续费后的净额
+        BigDecimal creditedAmount = grossAmount.subtract(feeAmount);
+        ThrowsException.isTrue(creditedAmount.signum() <= 0, BaseErrorCode.PARAM, "CCI提现到账金额必须大于0");
+        // 资金池按未扣手续费的全额回写
+        BigDecimal newTotalCapital = pool.getTotalCapital().add(grossAmount.multiply(percent(capitalPoolRatio)));
+        BigDecimal virtualAdded = grossAmount.multiply(percent(virtualPoolRatio))
+                .divide(oldUnitPrice, CALC_SCALE, RoundingMode.HALF_UP);
+        BigDecimal newVirtualCapital = pool.getVirtualCapital().add(virtualAdded);
+        BigDecimal newUnitPrice = newTotalCapital.divide(newVirtualCapital, CALC_SCALE, RoundingMode.HALF_UP);
+        pool.setTotalCapital(scalePrice(newTotalCapital));
+        pool.setVirtualCapital(scalePrice(newVirtualCapital));
+        cciIncomePoolRepository.update(pool);
+        log.info("[finance][cci] CCI币提现 bizNo={} quantity={} unitPrice={} gross={} fee={} credited={} S={} V={}",
+                req.getBizNo(), req.getQuantity(), scalePrice(oldUnitPrice), grossAmount, feeAmount,
+                creditedAmount, pool.getTotalCapital(), pool.getVirtualCapital());
+        return buildWithdrawResult(req.getQuantity(), oldUnitPrice, grossAmount, feeAmount, creditedAmount,
+                newUnitPrice);
+    }
+
+    /**
+     * 只读预览金额对应的 CCI 预算数量
+     *
+     * <p>与发放同公式、同参数来源, 按当前资金池快照逐笔独立计算;
+     * 不加锁、不写资金池、不落换算记录; 预算数量与发放时点重算的实际数量可以不一致</p>
+     *
+     * @param req 预览入参 (金额列表)
+     * @return 与入参等长的数量列表 (两位小数向下取整)
+     */
+    @Override
+    public CciIncomePreviewRes preview(CciIncomePreviewReq req) {
+        validatePreviewRequest(req);
+        CciIncomePoolDTO pool = cciIncomePoolRepository.get();
+        CciIncomePoolDTO snapshot = new CciIncomePoolDTO();
+        snapshot.setTotalCapital(pool == null || pool.getTotalCapital() == null
+                ? BigDecimal.ZERO : pool.getTotalCapital());
+        snapshot.setVirtualCapital(pool == null || pool.getVirtualCapital() == null
+                ? BigDecimal.ZERO : pool.getVirtualCapital());
+        CciIncomeConfigVO config = dictApi.queryCciIncomeConfig();
+        BigDecimal userArrivalRatio = requirePositiveRatio(
+                config == null ? null : config.getUserArrivalRatio(), "用户到账比例");
+        BigDecimal virtualEntryRatio = requirePositiveRatio(
+                config == null ? null : config.getVirtualCapitalEntryRatio(), "虚拟资金入账比例");
+        BigDecimal capitalEntryRatio = requireRatio(config.getCapitalEntryRatio(), "资金入账比例");
+        BigDecimal oldUnitPrice = resolveOldUnitPrice(snapshot, config);
+        List<BigDecimal> quantities = new ArrayList<>(req.getAmounts().size());
+        for (Money amount : req.getAmounts()) {
+            // 逐笔基于同一池快照独立计算, 不累加回写
+            BigDecimal amountValue = amount.getAmount();
+            BigDecimal newTotalCapital = snapshot.getTotalCapital()
+                    .add(amountValue.multiply(percent(capitalEntryRatio)));
+            BigDecimal newVirtualCapital = snapshot.getVirtualCapital()
+                    .add(amountValue.multiply(percent(virtualEntryRatio))
+                            .divide(oldUnitPrice, CALC_SCALE, RoundingMode.HALF_UP));
+            BigDecimal newUnitPrice = newTotalCapital.divide(newVirtualCapital, CALC_SCALE, RoundingMode.HALF_UP);
+            quantities.add(amountValue.divide(newUnitPrice, CALC_SCALE, RoundingMode.HALF_UP)
+                    .multiply(percent(userArrivalRatio))
+                    .setScale(QUANTITY_SCALE, RoundingMode.DOWN));
+        }
+        CciIncomePreviewRes res = new CciIncomePreviewRes();
+        res.setQuantities(quantities);
+        return res;
+    }
+
+    /**
      * 查询资金池展示快照
      *
      * <p>只读快照不加锁; 池行缺失按 S=0、V=0 处理, 单价回落配置初始单价 D1</p>
@@ -162,6 +264,73 @@ public class CciIncomeDomainImpl implements CciIncomeDomain {
                 "CCI换算记录号不能为空");
         ThrowsException.isTrue(Money.isNull(req.getAmount()) || !req.getAmount().greaterThan(Money.ZERO),
                 BaseErrorCode.PARAM, "CCI换算金额必须大于0");
+    }
+
+    /**
+     * 校验预览入参
+     *
+     * @param req 预览入参
+     */
+    private void validatePreviewRequest(CciIncomePreviewReq req) {
+        ThrowsException.isNull(req, BaseErrorCode.PARAM, "CCI预览入参不能为空");
+        ThrowsException.isTrue(CollUtil.isEmpty(req.getAmounts()), BaseErrorCode.PARAM,
+                "CCI预览金额列表不能为空");
+        for (Money amount : req.getAmounts()) {
+            ThrowsException.isTrue(Money.isNull(amount) || !amount.greaterThan(Money.ZERO),
+                    BaseErrorCode.PARAM, "CCI预览金额必须大于0");
+        }
+    }
+
+    /**
+     * 校验提现入参
+     *
+     * @param req 提现入参
+     */
+    private void validateWithdrawRequest(CciWithdrawReq req) {
+        ThrowsException.isNull(req, BaseErrorCode.PARAM, "CCI提现入参不能为空");
+        ThrowsException.isTrue(StrUtil.isBlank(req.getBizNo()), BaseErrorCode.PARAM, "CCI提现幂等号不能为空");
+        ThrowsException.isTrue(req.getQuantity() == null || req.getQuantity().signum() <= 0,
+                BaseErrorCode.PARAM, "CCI提现数量必须大于0");
+        ThrowsException.isTrue(req.getQuantity().stripTrailingZeros().scale() > QUANTITY_SCALE,
+                BaseErrorCode.PARAM, "CCI提现数量最多两位小数");
+    }
+
+    /**
+     * 校验并返回 0-100 百分数比例配置
+     *
+     * @param ratio 比例
+     * @param fieldName 配置项名称
+     * @return 比例
+     */
+    private BigDecimal requirePercentRatio(BigDecimal ratio, String fieldName) {
+        ThrowsException.isNull(ratio, BaseErrorCode.PARAM, "CCI入账逻辑配置缺少" + fieldName);
+        ThrowsException.isTrue(ratio.signum() < 0 || ratio.compareTo(PERCENT_BASE) > 0,
+                BaseErrorCode.PARAM, "CCI入账逻辑配置" + fieldName + "必须在0-100之间");
+        return ratio;
+    }
+
+    /**
+     * 组装提现结果
+     *
+     * @param quantity 提现数量
+     * @param oldUnitPrice 提现前单价
+     * @param grossAmount 提现金额
+     * @param feeAmount 手续费
+     * @param creditedAmount 到账金额
+     * @param newUnitPrice 提现后单价
+     * @return 提现结果
+     */
+    private CciWithdrawRes buildWithdrawResult(BigDecimal quantity, BigDecimal oldUnitPrice,
+                                               BigDecimal grossAmount, BigDecimal feeAmount,
+                                               BigDecimal creditedAmount, BigDecimal newUnitPrice) {
+        CciWithdrawRes res = new CciWithdrawRes();
+        res.setQuantity(quantity);
+        res.setUnitPrice(scalePrice(oldUnitPrice));
+        res.setGrossAmount(Money.of(grossAmount));
+        res.setFeeAmount(Money.of(feeAmount));
+        res.setCreditedAmount(Money.of(creditedAmount));
+        res.setNewUnitPrice(scalePrice(newUnitPrice));
+        return res;
     }
 
     /**
