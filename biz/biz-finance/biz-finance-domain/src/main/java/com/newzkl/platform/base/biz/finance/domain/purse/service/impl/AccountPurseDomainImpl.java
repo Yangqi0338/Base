@@ -197,14 +197,15 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             return;
         }
         switch (purseVO.getPurseType()) {
-            case BALANCE -> {
-                purseVO.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(PurseEnum.Type.BALANCE, purseVO.getAccountId()));
+            // 仅余额/CCI 科目有待入账与提现口径, 三金额统计逻辑一致, 仅科目入参不同
+            case BALANCE, CCI -> {
+                PurseEnum.Type purseType = purseVO.getPurseType();
+                purseVO.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(purseType, purseVO.getAccountId()));
                 purseVO.setWithdrawAuditingAmount(withdrawRepository.sumRollOutApplyAmount(
-                        purseVO.getAccountId(), accountType, PurseEnum.Type.BALANCE, List.of(AuditEnum.State.AUDITING)));
+                        purseVO.getAccountId(), accountType, purseType, List.of(AuditEnum.State.AUDITING)));
                 purseVO.setWithdrawPassedAmount(withdrawRepository.sumRollOutApplyAmount(
-                        purseVO.getAccountId(), accountType, PurseEnum.Type.BALANCE, List.of(AuditEnum.State.SUCCESS)));
+                        purseVO.getAccountId(), accountType, purseType, List.of(AuditEnum.State.SUCCESS)));
             }
-            case CCI -> purseVO.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(PurseEnum.Type.CCI, purseVO.getAccountId()));
             default -> {
                 // 其余科目无待入账与提现概念, 三金额不外露
             }

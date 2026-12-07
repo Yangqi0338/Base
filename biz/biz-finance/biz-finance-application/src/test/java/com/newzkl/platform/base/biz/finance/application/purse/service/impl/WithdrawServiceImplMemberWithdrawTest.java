@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyAuditReq
 import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
@@ -45,8 +46,8 @@ import static org.mockito.Mockito.when;
  * {@code WithdrawServiceImpl} 会员余额提现测试
  *
  * <p>锁定口径: 会员(MEMBER+BALANCE)与渠道商共用同一套提现规则配置(CHANNEL_CONFIG),
- * 校验项与手续费折算一致; 汇付实付金额会员为申请额减手续费, 渠道商维持申请全额;
- * 审核拒绝全额退回。</p>
+ * 校验项与手续费折算一致; 审核出款余额/CCI 走线下 (不调汇付直接置已到账),
+ * 渠道商 GOODS_INCOME 维持汇付全额打款; 审核拒绝全额退回。</p>
  *
  * @author noah
  */
@@ -169,22 +170,37 @@ class WithdrawServiceImplMemberWithdrawTest {
     }
 
     @Test
-    @DisplayName("审核出款: 会员实付金额为申请额减手续费")
-    void memberAuditShouldPayoutNetOfFee() {
+    @DisplayName("审核出款: 会员余额审核通过走线下, 不调汇付直接置已到账")
+    void memberBalanceAuditShouldSkipHuifuAndMarkArrived() {
         RollOutApplyAuditReq req = buildAuditReq(AuditEnum.State.SUCCESS);
         when(withdrawDomain.rollOutApplyAudit(req)).thenReturn(true);
         when(withdrawDomain.rollOutApplyDetail(1L)).thenReturn(buildApplyVO(
                 PurseEnum.User.MEMBER, PurseEnum.Type.BALANCE, Money.of(10000L), Money.of(1000L)));
 
         try (MockedStatic<HuiFuMethod> huiFu = Mockito.mockStatic(HuiFuMethod.class)) {
-            huiFu.when(() -> HuiFuMethod.rollOut(any())).thenReturn(mock(HuiFuRollOutRes.class));
-
             withdrawService.rollOutApplyAudit(req);
 
-            ArgumentCaptor<HuiFuRollOutReq> captor = ArgumentCaptor.forClass(HuiFuRollOutReq.class);
-            huiFu.verify(() -> HuiFuMethod.rollOut(captor.capture()));
-            assertEquals(9000L, captor.getValue().getApplyAmount().getCent());
+            huiFu.verify(() -> HuiFuMethod.rollOut(any()), never());
         }
+
+        verify(withdrawDomain).alterRollOutTripartiteState(1L, CommonEnum.YesOrNo.YES.getCode(), null);
+    }
+
+    @Test
+    @DisplayName("审核出款: 会员CCI审核通过走线下, 不调汇付直接置已到账")
+    void memberCciAuditShouldSkipHuifuAndMarkArrived() {
+        RollOutApplyAuditReq req = buildAuditReq(AuditEnum.State.SUCCESS);
+        when(withdrawDomain.rollOutApplyAudit(req)).thenReturn(true);
+        when(withdrawDomain.rollOutApplyDetail(1L)).thenReturn(buildApplyVO(
+                PurseEnum.User.MEMBER, PurseEnum.Type.CCI, Money.of(10000L)));
+
+        try (MockedStatic<HuiFuMethod> huiFu = Mockito.mockStatic(HuiFuMethod.class)) {
+            withdrawService.rollOutApplyAudit(req);
+
+            huiFu.verify(() -> HuiFuMethod.rollOut(any()), never());
+        }
+
+        verify(withdrawDomain).alterRollOutTripartiteState(1L, CommonEnum.YesOrNo.YES.getCode(), null);
     }
 
     @Test
