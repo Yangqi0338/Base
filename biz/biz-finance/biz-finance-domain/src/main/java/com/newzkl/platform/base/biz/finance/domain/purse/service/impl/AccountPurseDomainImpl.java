@@ -186,8 +186,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      *
      * <p>待入账口径为分佣记录表 state=WAIT_ENTRY 的金额合计 (跨域读经 facade, 余额科目 sum 余额奖励、
      * CCI 科目 sum CCI 奖励, 按当前账户过滤); 提现中/已提现口径为转出申请审核状态 AUDITING/SUCCESS
-     * 的申请金额合计, 不扣手续费, 无记录返回 0; 仅余额科目回填三个金额, CCI 科目仅回填待入账
-     * (CCI 无提现场景), 其余科目不外露。</p>
+     * 的申请金额合计, 不扣手续费, 无记录返回 0; 余额与 CCI 科目均回填三个金额 (CCI 提现走同一转出
+     * 流程), 其余科目不外露。</p>
      *
      * @param purseVO    账户视图, 原地填充
      * @param accountType 客户类型 (转出申请查询条件)
