@@ -35,6 +35,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockDeductCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
+import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuStateCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
@@ -1092,6 +1093,20 @@ public class SpuDomainImpl implements SpuDomain {
         ThrowsException.isTrue(spuQuery == null || CollUtil.isEmpty(spuQuery.getAccountIdList())
                 || spuQuery.getAccountIdList().stream().anyMatch(java.util.Objects::isNull), BaseErrorCode.PARAM, "SPU 计数必须指定非空账号范围");
         return spuRepository.countSpu(spuQuery);
+    }
+
+    @Override
+    public List<SpuStateCountRes> spuStateCounts(Long accountId) {
+        ThrowsException.isTrue(accountId == null, BaseErrorCode.PARAM, "SPU 状态统计必须指定账号");
+        Map<SpuEnum.State, Long> countMap = spuRepository.stateCountMap(accountId);
+        return Arrays.stream(SpuEnum.State.values())
+                .map(state -> {
+                    SpuStateCountRes result = new SpuStateCountRes();
+                    result.setState(state);
+                    result.setCount(countMap.getOrDefault(state, 0L));
+                    return result;
+                })
+                .toList();
     }
 
     /**

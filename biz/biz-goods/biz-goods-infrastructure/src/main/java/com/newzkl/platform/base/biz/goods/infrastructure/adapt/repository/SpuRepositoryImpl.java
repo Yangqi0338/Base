@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -27,6 +28,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -160,6 +163,30 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     @Override
     public long countSpu(SpuQuery spuQuery) {
         return spuDAO.selectCount(spuDAO.getLw(spuQuery));
+    }
+
+    @Override
+    public Map<SpuEnum.State, Long> stateCountMap(Long accountId) {
+        QueryWrapper<SpuDO> wrapper = new QueryWrapper<>();
+        wrapper.select("state", "COUNT(*) AS total")
+                .eq("account_id", accountId)
+                .groupBy("state");
+        List<Map<String, Object>> rows = spuDAO.selectMaps(wrapper);
+        Map<SpuEnum.State, Long> result = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            Object stateValue = row.get("state");
+            Object countValue = row.get("total");
+            if (stateValue == null || countValue == null) {
+                continue;
+            }
+            Integer stateCode = Integer.valueOf(stateValue.toString());
+            SpuEnum.State state = Arrays.stream(SpuEnum.State.values())
+                    .filter(item -> item.getCode().equals(stateCode))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("未知 SPU 状态: " + stateCode));
+            result.put(state, Long.valueOf(countValue.toString()));
+        }
+        return result;
     }
 
     @Override

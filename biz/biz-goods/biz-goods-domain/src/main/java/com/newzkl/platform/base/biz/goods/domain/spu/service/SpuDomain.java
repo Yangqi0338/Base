@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockDeductCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
+import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuStateCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
@@ -157,6 +158,14 @@ public interface SpuDomain {
      * @return SPU 数量
      */
     long countSpu(SpuQuery spuQuery);
+
+    /**
+     * 统计账号全部 SPU 的销售状态数量
+     *
+     * @param accountId 供应商账号
+     * @return 全部状态计数，未命中状态数量为 0
+     */
+    List<SpuStateCountRes> spuStateCounts(Long accountId);
 
     /**
      * spu审核分页查询

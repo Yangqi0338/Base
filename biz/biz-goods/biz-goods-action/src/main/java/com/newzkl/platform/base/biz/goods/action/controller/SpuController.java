@@ -15,6 +15,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuVideoBindCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockAddCommand;
+import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuStateCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.MarketSimpleSpuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
@@ -266,23 +267,14 @@ public class SpuController {
     }
 
     /**
-     * 供应商商品统计
+     * 统计当前供应商全部 SPU 的销售状态数量
      *
-     * <p>仅供应商角色可用, 强制按自身账号过滤。</p>
-     *
-     * @param spuQuery 商品查询条件
-     * @return 带统计字段的商品分页
+     * @return 全量状态计数，未命中状态数量为 0
      */
     @PostMapping("spuCount")
-    @ApiPending
-    public PlatformResult<Page<SpuVO>> spuCount(@RequestBody SpuQuery spuQuery) {
-        AccountEnum.Identity identity = SecurityUtils.getIdentity();
-        if (AccountEnum.Identity.SUPPLIER == identity) {
-            spuQuery.setAccountId(SecurityUtils.getAccountId());
-        } else {
-            ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
-        }
-        return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
+    @RoleLimit({AccountEnum.Identity.SUPPLIER})
+    public PlatformResult<List<SpuStateCountRes>> spuCount() {
+        return PlatformResult.success(spuDomain.spuStateCounts(SecurityUtils.getAccountId()));
     }
 
     /**

@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
+import java.util.Map;
 
 /**
 * spu
@@ -109,6 +110,14 @@ public interface SpuRepository {
      * @return SPU 数量
      */
     long countSpu(SpuQuery spuQuery);
+
+    /**
+     * 按账号分组统计全部 SPU 的销售状态数量
+     *
+     * @param accountId 供应商账号
+     * @return 状态到数量的映射，无数据返回空映射
+     */
+    Map<SpuEnum.State, Long> stateCountMap(Long accountId);
 
     /**
      * 统计供应商在售商品下的 SKU 数量
