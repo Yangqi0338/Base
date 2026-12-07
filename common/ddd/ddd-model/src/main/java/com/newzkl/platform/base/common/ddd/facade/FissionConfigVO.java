@@ -64,6 +64,7 @@ public class FissionConfigVO implements Serializable {
         WithdrawSettings withdrawSettings = new WithdrawSettings();
         withdrawSettings.setBalanceWithdraw(Boolean.TRUE);
         withdrawSettings.setCciWithdraw(Boolean.FALSE);
+        withdrawSettings.setCciCoinWithdraw(Boolean.FALSE);
         config.setWithdrawSettings(withdrawSettings);
         TeamSettings teamSettings = new TeamSettings();
         teamSettings.setShowDirect(Boolean.TRUE);
@@ -120,8 +121,9 @@ public class FissionConfigVO implements Serializable {
         private Boolean cciWithdraw;
 
         /**
-         * todo CCI提现到金豆
+         * CCI币提现到金豆入口
          */
+        private Boolean cciCoinWithdraw;
     }
 
     /**

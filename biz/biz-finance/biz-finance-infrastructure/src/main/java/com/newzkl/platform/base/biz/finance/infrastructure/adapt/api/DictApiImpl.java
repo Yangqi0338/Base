@@ -162,6 +162,23 @@ public class DictApiImpl implements DictApi {
     }
 
     /**
+     * 查询 CCI 币提现到金豆入口开关
+     *
+     * <p>仅二期读取裂变配置 1016 的 {@code cciCoinWithdraw}; 一期恒 false,
+     * 不回退一期 CCI 提现开关, 配置缺失或损坏按未开放处理</p>
+     *
+     * @return true 表示入口开放
+     */
+    @Override
+    public boolean cciCoinWithdrawEnabled() {
+        if (!AppMarketProperties.isPhase2()) {
+            return false;
+        }
+        FissionConfigVO.WithdrawSettings settings = queryFissionConfig().getWithdrawSettings();
+        return settings != null && Boolean.TRUE.equals(settings.getCciCoinWithdraw());
+    }
+
+    /**
      * 查询裂变配置
      *
      * <p>字典值缺失或 JSON 非法时返回空配置对象, 开关保持 null 由调用方按未开放处理</p>

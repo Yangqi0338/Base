@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.biz.finance.domain.cci.service.CciIncomeDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
@@ -54,12 +55,15 @@ class PurseServiceImplPlatformRechargeTest {
     private AccountApi accountApi;
     @Mock
     private DictApi dictApi;
+    @Mock
+    private CciIncomeDomain cciIncomeDomain;
 
     private PurseServiceImpl purseService;
 
     @BeforeEach
     void setUp() {
-        purseService = new PurseServiceImpl(accountPurseService, accountPurseConfigDomain, accountApi, dictApi);
+        purseService = new PurseServiceImpl(accountPurseService, accountPurseConfigDomain, accountApi, dictApi,
+                cciIncomeDomain);
     }
 
     @Test

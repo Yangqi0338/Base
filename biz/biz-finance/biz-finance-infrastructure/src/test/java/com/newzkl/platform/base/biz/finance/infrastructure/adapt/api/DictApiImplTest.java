@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -226,6 +227,47 @@ class DictApiImplTest {
         assertNull(withdraw.getBalanceWithdraw());
         assertNotNull(transfer);
         assertNull(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("CCI币提现开关: 二期读 1016 新字段")
+    void cciCoinWithdrawEnabled_phase2ShouldReadFissionConfig() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":false,\"cciCoinWithdraw\":true}}");
+
+        assertTrue(dictApi.cciCoinWithdrawEnabled());
+    }
+
+    @Test
+    @DisplayName("CCI币提现开关: 二期字段缺省关闭, 与 cciWithdraw 独立")
+    void cciCoinWithdrawEnabled_phase2MissingFieldShouldBeFalse() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true}}");
+
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
+    }
+
+    @Test
+    @DisplayName("CCI币提现开关: 二期配置缺失或损坏按未开放")
+    void cciCoinWithdrawEnabled_phase2MissingOrBrokenShouldBeFalse() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), null);
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
+
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("not-a-json");
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
+    }
+
+    @Test
+    @DisplayName("CCI币提现开关: 一期恒 false, 不读任何配置")
+    void cciCoinWithdrawEnabled_phase1ShouldAlwaysBeFalse() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_1;
+
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
+
+        verify(dictFacade, never()).get(any(DictRpcQuery.class));
     }
 
     @Test

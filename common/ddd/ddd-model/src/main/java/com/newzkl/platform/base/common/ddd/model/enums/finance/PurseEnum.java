@@ -243,6 +243,8 @@ public class PurseEnum implements Serializable {
         TRANSFER_IN(41, "转赠转入"),
         /** 应用市场奖励 (金豆/CCI币共用, 币种由动账科目区分) */
         APPMARKET_REWARD(42, "应用市场奖励"),
+        /** CCI币提现 (CCI币账户出账/金豆入账共用, 币种由动账科目区分) */
+        CCI_COIN_WITHDRAW(43, "CCI币提现"),
         ;
 
         @EnumValue
