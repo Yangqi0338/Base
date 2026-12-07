@@ -67,6 +67,11 @@ public class MaterialFacadeImpl implements MaterialFacade {
     }
 
     @Override
+    public List<MaterialSpuVideoCountRpcVO> spuVideoCounts(MaterialSpuIdsRpcQuery query) {
+        return materialDomain.spuVideoCounts(query.getSpuIdList());
+    }
+
+    @Override
     public MaterialFileVO verify(MaterialFileRpcQuery query) {
         String url = query.getUrl();
         MaterialFileMeta meta = materialFileApi.verify(url);

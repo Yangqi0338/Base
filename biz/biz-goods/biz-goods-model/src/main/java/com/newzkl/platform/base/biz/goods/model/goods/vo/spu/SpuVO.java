@@ -238,6 +238,11 @@ public class SpuVO extends BaseRes implements Serializable {
     private Integer uploadVideoFlag;
 
     /**
+     * 绑定的不同视频素材数量
+     */
+    private Integer videoCount;
+
+    /**
      * 让利比例
      */
     private Integer discountRate;

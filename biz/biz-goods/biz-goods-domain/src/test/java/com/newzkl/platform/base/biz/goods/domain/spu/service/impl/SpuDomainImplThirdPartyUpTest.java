@@ -75,7 +75,8 @@ class SpuDomainImplThirdPartyUpTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsPalletApiProvider);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsPalletApiProvider,
+                SpuDomainImplTestSupport.spuAssembler());
     }
 
     @Test

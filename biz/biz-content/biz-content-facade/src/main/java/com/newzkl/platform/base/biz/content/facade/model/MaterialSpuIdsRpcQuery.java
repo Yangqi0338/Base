@@ -6,7 +6,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * SPU 短视频标记批量查询入参
+ * SPU 短视频关系统计批量查询入参
  *
  * @author KC
  */

@@ -16,6 +16,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
+import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 
 import java.util.List;
@@ -57,6 +58,15 @@ public interface SpuDomain {
      * @param req 商品请求
      */
     void spuUpdate(SpuReq req);
+
+    /**
+     * 追加绑定 SPU 的素材视频
+     *
+     * @param accountId 当前供应商账号
+     * @param spuId SPU 主键
+     * @param video 素材引用列表，空列表不修改绑定
+     */
+    void appendSpuVideos(Long accountId, Long spuId, List<MaterialInfo> video);
 
     /**
      * 同步第三方商品快照

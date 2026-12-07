@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.domain.material;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoCountRpcVO;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialSpuStatQuery;
@@ -208,6 +209,14 @@ public interface MaterialDomain {
      * @return 商品统计, 无关联时集合为空
      */
     MaterialSpuStatRes spuStat(Long accountId, MaterialSpuStatQuery query);
+
+    /**
+     * 批量统计 SPU 绑定的不同视频素材数量
+     *
+     * @param spuIds SPU 主键列表
+     * @return 有绑定的 SPU 数量列表，无绑定时不返回对应项
+     */
+    List<MaterialSpuVideoCountRpcVO> spuVideoCounts(List<Long> spuIds);
 
     /**
      * 为商品追加多个短视频关联
