@@ -120,7 +120,7 @@ public class PurseServiceImpl implements PurseService {
                 BaseErrorCode.PARAM, "转赠金额不合法");
         ThrowsException.isTrue(req.getTargetAccountId() == null || req.getTargetAccountId().equals(selfId),
                 BaseErrorCode.PARAM, "转赠对象不合法");
-        // 转赠开关未开放直接拒绝, 与 C 端转赠入口展示同口径 (字典 CCI_ACTIVITY_CONFIG)
+        // 转赠开关未开放直接拒绝, 与 C 端转赠入口展示同口径 (字典 FISSION_CONFIG 1016)
         checkTransferSwitch(purseType);
 
         // 幂等: 转出流水五元组查重, 锁内执行兜双击/重试/并发窗口
@@ -165,7 +165,7 @@ public class PurseServiceImpl implements PurseService {
     @DistributedLock(key = "'purse:cciWithdraw:' + #req.bizNo")
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public CciCoinWithdrawRes cciCoinWithdraw(CciCoinWithdrawReq req) {
-        // 提现入口开关仅二期可开; 未开放直接拒绝, 与 C 端入口展示同口径
+        // 提现入口开关读裂变配置 1016; 未开放直接拒绝, 与 C 端入口展示同口径
         ThrowsException.isTrue(!dictApi.cciCoinWithdrawEnabled(), BaseErrorCode.CUSTOM, "CCI币提现入口未开放");
         ThrowsException.isTrue(StrUtil.isBlank(req.getBizNo()) || req.getQuantity() == null
                         || req.getQuantity().signum() <= 0,
@@ -229,8 +229,8 @@ public class PurseServiceImpl implements PurseService {
     /**
      * 校验转赠开关
      *
-     * <p>按 Nacos 阶段开关取当前生效转赠设置: 一期读 {@code CCI_ACTIVITY_CONFIG}, 二期读
-     * {@code FISSION_CONFIG}; 来源未配置/设置缺失/开关未开一律拒绝, 与 C 端转赠入口展示口径一致</p>
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的转赠设置; 配置缺失/设置缺失/开关未开
+     * 一律拒绝, 与 C 端转赠入口展示口径一致</p>
      *
      * @param purseType 转赠钱包科目
      */

@@ -9,8 +9,6 @@ import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
-import com.newzkl.platform.base.common.ddd.model.properties.AppMarketProperties;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,11 +49,6 @@ class DictApiImplTest {
         dictFacade = mock(IDictFacade.class);
         dictApi = new DictApiImpl();
         ReflectionTestUtils.setField(dictApi, "dictFacade", dictFacade);
-    }
-
-    @AfterEach
-    void resetPhase() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_1;
     }
 
     private void stubDict(Long code, String value) {
@@ -155,9 +147,9 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("阶段一期: 提现/转赠开关读 CCI 配置 1015")
-    void currentSwitch_phase1ShouldReadCciConfig() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_1;
+    @DisplayName("提现/转赠开关读裂变配置 1016")
+    void currentSwitch_shouldReadFissionConfig() {
+        // 1015 与 1016 取值相反, 断言只认 1016
         stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
                 "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":false},"
                         + "\"transferSettings\":{\"balanceTransfer\":false,\"cciTransfer\":true}}");
@@ -168,36 +160,15 @@ class DictApiImplTest {
         CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
         CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
 
-        assertTrue(withdraw.getBalanceWithdraw());
-        assertFalse(withdraw.getCciWithdraw());
-        assertFalse(transfer.getBalanceTransfer());
-        assertTrue(transfer.getCciTransfer());
-    }
-
-    @Test
-    @DisplayName("阶段二期: 提现/转赠开关读裂变配置 1016")
-    void currentSwitch_phase2ShouldReadFissionConfig() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
-        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
-                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
-                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
-        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
-                "{\"withdrawSettings\":{\"balanceWithdraw\":false,\"cciWithdraw\":true},"
-                        + "\"transferSettings\":{\"balanceTransfer\":false,\"cciTransfer\":true}}");
-
-        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
-        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
-
         assertFalse(withdraw.getBalanceWithdraw());
         assertTrue(withdraw.getCciWithdraw());
-        assertFalse(transfer.getBalanceTransfer());
-        assertTrue(transfer.getCciTransfer());
+        assertTrue(transfer.getBalanceTransfer());
+        assertFalse(transfer.getCciTransfer());
     }
 
     @Test
-    @DisplayName("阶段二期: 裂变配置缺失返回空开关, 不回退一期")
-    void currentSwitch_phase2MissingShouldReturnEmpty() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+    @DisplayName("裂变配置缺失返回空开关, 不回退一期")
+    void currentSwitch_missingShouldReturnEmpty() {
         stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
                 "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
                         + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
@@ -215,9 +186,11 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("阶段二期: 裂变配置损坏返回空开关, 不抛异常")
-    void currentSwitch_phase2BrokenShouldReturnEmpty() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+    @DisplayName("裂变配置损坏返回空开关, 不抛异常")
+    void currentSwitch_brokenShouldReturnEmpty() {
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
         stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), "not-a-json");
 
         CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
@@ -230,9 +203,8 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("CCI币提现开关: 二期读 1016 新字段")
-    void cciCoinWithdrawEnabled_phase2ShouldReadFissionConfig() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+    @DisplayName("CCI币提现开关读 1016")
+    void cciCoinWithdrawEnabled_shouldReadFissionConfig() {
         stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
                 "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":false,\"cciCoinWithdraw\":true}}");
 
@@ -240,9 +212,8 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("CCI币提现开关: 二期字段缺省关闭, 与 cciWithdraw 独立")
-    void cciCoinWithdrawEnabled_phase2MissingFieldShouldBeFalse() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+    @DisplayName("CCI币提现开关字段缺省关闭, 与 cciWithdraw 独立")
+    void cciCoinWithdrawEnabled_missingFieldShouldBeFalse() {
         stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
                 "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true}}");
 
@@ -250,24 +221,13 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("CCI币提现开关: 二期配置缺失或损坏按未开放")
-    void cciCoinWithdrawEnabled_phase2MissingOrBrokenShouldBeFalse() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+    @DisplayName("CCI币提现配置缺失或损坏按未开放")
+    void cciCoinWithdrawEnabled_missingOrBrokenShouldBeFalse() {
         stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), null);
         assertFalse(dictApi.cciCoinWithdrawEnabled());
 
         when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("not-a-json");
         assertFalse(dictApi.cciCoinWithdrawEnabled());
-    }
-
-    @Test
-    @DisplayName("CCI币提现开关: 一期恒 false, 不读任何配置")
-    void cciCoinWithdrawEnabled_phase1ShouldAlwaysBeFalse() {
-        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_1;
-
-        assertFalse(dictApi.cciCoinWithdrawEnabled());
-
-        verify(dictFacade, never()).get(any(DictRpcQuery.class));
     }
 
     @Test

@@ -16,7 +16,6 @@ import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
-import com.newzkl.platform.base.common.ddd.model.properties.AppMarketProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -145,35 +144,24 @@ public class DictApiImpl implements DictApi {
 
     @Override
     public CciActivityConfigVO.WithdrawSettings currentWithdrawSettings() {
-        if (AppMarketProperties.isPhase2()) {
-            return toWithdrawSettings(queryFissionConfig().getWithdrawSettings());
-        }
-        CciActivityConfigVO.WithdrawSettings settings = queryCciActivityConfig().getWithdrawSettings();
-        return settings == null ? new CciActivityConfigVO.WithdrawSettings() : settings;
+        return toWithdrawSettings(queryFissionConfig().getWithdrawSettings());
     }
 
     @Override
     public CciActivityConfigVO.TransferSettings currentTransferSettings() {
-        if (AppMarketProperties.isPhase2()) {
-            return toTransferSettings(queryFissionConfig().getTransferSettings());
-        }
-        CciActivityConfigVO.TransferSettings settings = queryCciActivityConfig().getTransferSettings();
-        return settings == null ? new CciActivityConfigVO.TransferSettings() : settings;
+        return toTransferSettings(queryFissionConfig().getTransferSettings());
     }
 
     /**
      * 查询 CCI 币提现到金豆入口开关
      *
-     * <p>仅二期读取裂变配置 1016 的 {@code cciCoinWithdraw}; 一期恒 false,
-     * 不回退一期 CCI 提现开关, 配置缺失或损坏按未开放处理</p>
+     * <p>读取裂变配置 1016 的 {@code cciCoinWithdraw}; 不回退一期 CCI 提现开关,
+     * 配置缺失或损坏按未开放处理</p>
      *
      * @return true 表示入口开放
      */
     @Override
     public boolean cciCoinWithdrawEnabled() {
-        if (!AppMarketProperties.isPhase2()) {
-            return false;
-        }
         FissionConfigVO.WithdrawSettings settings = queryFissionConfig().getWithdrawSettings();
         return settings != null && Boolean.TRUE.equals(settings.getCciCoinWithdraw());
     }

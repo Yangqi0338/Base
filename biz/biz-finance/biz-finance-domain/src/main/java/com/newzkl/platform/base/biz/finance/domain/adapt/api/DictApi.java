@@ -48,9 +48,8 @@ public interface DictApi {
     /**
      * 查询当前生效的提现开关
      *
-     * <p>按 Nacos 阶段开关选择配置来源: 一期读 {@code CCI_ACTIVITY_CONFIG} (1015),
-     * 二期读 {@code FISSION_CONFIG} (1016); 二期配置缺失或损坏时返回空开关,
-     * 调用方按未开放处理, 不回退一期</p>
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的提现开关; 配置缺失或损坏时返回空开关,
+     * 调用方按未开放处理, 不回退一期 {@code CCI_ACTIVITY_CONFIG} (1015)</p>
      *
      * @return 提现开关, 恒非 null
      */
@@ -59,9 +58,8 @@ public interface DictApi {
     /**
      * 查询当前生效的转赠开关
      *
-     * <p>按 Nacos 阶段开关选择配置来源: 一期读 {@code CCI_ACTIVITY_CONFIG} (1015),
-     * 二期读 {@code FISSION_CONFIG} (1016); 二期配置缺失或损坏时返回空开关,
-     * 调用方按未开放处理, 不回退一期</p>
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的转赠开关; 配置缺失或损坏时返回空开关,
+     * 调用方按未开放处理, 不回退一期 {@code CCI_ACTIVITY_CONFIG} (1015)</p>
      *
      * @return 转赠开关, 恒非 null
      */
@@ -70,8 +68,8 @@ public interface DictApi {
     /**
      * 查询 CCI 币提现到金豆入口开关
      *
-     * <p>仅二期生效: 读 {@code FISSION_CONFIG} (1016) 的 {@code withdrawSettings.cciCoinWithdraw},
-     * 未配置/损坏/字段非 true 均按未开放处理; 一期恒 false, 不回退一期 CCI 提现开关</p>
+     * <p>读取 {@code FISSION_CONFIG} (1016) 的 {@code withdrawSettings.cciCoinWithdraw},
+     * 未配置/损坏/字段非 true 均按未开放处理, 不回退一期 CCI 提现开关</p>
      *
      * @return true 表示入口开放
      */

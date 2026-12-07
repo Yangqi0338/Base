@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
  *
  * <p>余额提现场景出参: 余额科目回填待入账 (分佣记录 WAIT_ENTRY 按人汇总, 经 {@link CciCommissionApi}
  * 跨域读) 与提现中/已提现 (转出申请 AUDITING/SUCCESS 的 apply_amount 合计, 不扣手续费);
- * CCI 科目仅回填待入账 (CCI 无提现场景); 其余科目与缺账户上下文的行不外露三金额。</p>
+ * CCI 科目同口径回填三金额 (CCI 提现走余额同流程); 其余科目与缺账户上下文的行不外露三金额。</p>
  *
  * @author noah
  */
@@ -85,14 +85,18 @@ class AccountPurseDomainImplWithdrawStatsTest {
     }
 
     @Test
-    @DisplayName("CCI 账户: 仅回填待入账, 不查提现 (CCI 无提现场景)")
-    void queryAccountPurse_shouldFillOnlyPendingEntryForCci() {
+    @DisplayName("CCI 账户: 回填待入账 + 提现中 (AUDITING) + 已提现 (SUCCESS)")
+    void queryAccountPurse_shouldFillAllStatsForCci() {
         AccountPurseVO cci = new AccountPurseVO();
         cci.setPurseType(PurseEnum.Type.CCI);
         cci.setAccountId(ACCOUNT_ID);
         when(accountPurseRepository.queryAccountPurse(any(AccountPurseQuery.class)))
                 .thenReturn(List.of(cci));
         when(cciCommissionApi.sumPendingCommission(PurseEnum.Type.CCI, ACCOUNT_ID)).thenReturn(Money.of("60"));
+        when(withdrawRepository.sumRollOutApplyAmount(ACCOUNT_ID, PurseEnum.User.MEMBER, PurseEnum.Type.CCI,
+                List.of(AuditEnum.State.AUDITING))).thenReturn(Money.of("20"));
+        when(withdrawRepository.sumRollOutApplyAmount(ACCOUNT_ID, PurseEnum.User.MEMBER, PurseEnum.Type.CCI,
+                List.of(AuditEnum.State.SUCCESS))).thenReturn(Money.of("30"));
 
         AccountPurseQuery query = new AccountPurseQuery();
         query.setAccountType(PurseEnum.User.MEMBER);
@@ -100,9 +104,12 @@ class AccountPurseDomainImplWithdrawStatsTest {
 
         assertEquals(1, result.size());
         assertEquals(0, Money.of("60").getAmount().compareTo(result.get(0).getPendingEntryAmount().getAmount()));
-        assertNull(result.get(0).getWithdrawAuditingAmount());
-        assertNull(result.get(0).getWithdrawPassedAmount());
-        verifyNoInteractions(withdrawRepository);
+        assertEquals(0, Money.of("20").getAmount().compareTo(result.get(0).getWithdrawAuditingAmount().getAmount()));
+        assertEquals(0, Money.of("30").getAmount().compareTo(result.get(0).getWithdrawPassedAmount().getAmount()));
+        verify(withdrawRepository).sumRollOutApplyAmount(eq(ACCOUNT_ID), eq(PurseEnum.User.MEMBER),
+                eq(PurseEnum.Type.CCI), eq(List.of(AuditEnum.State.AUDITING)));
+        verify(withdrawRepository).sumRollOutApplyAmount(eq(ACCOUNT_ID), eq(PurseEnum.User.MEMBER),
+                eq(PurseEnum.Type.CCI), eq(List.of(AuditEnum.State.SUCCESS)));
     }
 
     @Test

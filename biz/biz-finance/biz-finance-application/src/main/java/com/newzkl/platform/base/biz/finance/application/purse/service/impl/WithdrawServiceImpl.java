@@ -112,7 +112,7 @@ public class WithdrawServiceImpl implements WithdrawService {
         ThrowsException.isTrue(req.getPurseType() == PurseEnum.Type.COMPUTING,
                 FinanceErrorCode.COMPUTING_WITHDRAW_NOT_ALLOWED);
 
-        // 会员余额/CCI 提现开关未开放直接拒绝, 与 C 端提现入口展示同口径 (字典 CCI_ACTIVITY_CONFIG)
+        // 会员余额/CCI 提现开关未开放直接拒绝, 与 C 端提现入口展示同口径 (字典 FISSION_CONFIG 1016)
         checkWithdrawSwitch(req);
 
         // 获取渠道商提现配置
@@ -169,9 +169,8 @@ public class WithdrawServiceImpl implements WithdrawService {
     /**
      * 校验会员提现开关
      *
-     * <p>按 Nacos 阶段开关取当前生效提现设置: 一期读 {@code CCI_ACTIVITY_CONFIG}, 二期读
-     * {@code FISSION_CONFIG}; 来源未配置/设置缺失/开关未开一律拒绝, 与 C 端提现入口展示口径一致;
-     * 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的提现设置; 配置缺失/设置缺失/开关未开
+     * 一律拒绝, 与 C 端提现入口展示口径一致; 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
      *
      * @param req 转出申请
      */
