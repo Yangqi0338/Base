@@ -28,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -72,7 +73,8 @@ class SpuDomainImplQuerySpuPageTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, null);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, null,
+                SpuDomainImplTestSupport.spuAssembler());
         when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
     }
 
@@ -99,6 +101,28 @@ class SpuDomainImplQuerySpuPageTest {
         ArgumentCaptor<SkuQuery> captor = ArgumentCaptor.forClass(SkuQuery.class);
         verify(spuRepository).skuVOList(captor.capture());
         assertTrue(captor.getValue().getSpuIdList().containsAll(List.of(1L, 2L)), "按当前页 SPU 批量查 SKU");
+    }
+
+    @Test
+    @DisplayName("页内批量回填素材视频数量与上传标记")
+    void shouldFillVideoCounts() {
+        when(spuRepository.querySpuPage(any())).thenReturn(page(spuDto(1L), spuDto(2L), spuDto(3L)));
+        when(spuRepository.skuVOList(any())).thenReturn(List.of());
+        when(materialVideoApi.spuVideoCounts(List.of(1L, 2L, 3L)))
+                .thenReturn(Map.of(1L, 2, 2L, 1));
+
+        try (MockedStatic<SecurityUtils> security = mockStatic(SecurityUtils.class)) {
+            security.when(SecurityUtils::getClient).thenReturn(AccountEnum.Client.ADMIN);
+
+            Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
+
+            assertEquals(2, record(result, 1L).getVideoCount());
+            assertEquals(1, record(result, 2L).getVideoCount());
+            assertEquals(0, record(result, 3L).getVideoCount());
+            assertEquals(1, record(result, 1L).getUploadVideoFlag());
+            assertEquals(1, record(result, 2L).getUploadVideoFlag());
+            assertEquals(0, record(result, 3L).getUploadVideoFlag());
+        }
     }
 
     @Test
@@ -132,6 +156,7 @@ class SpuDomainImplQuerySpuPageTest {
             assertTrue(result.getRecords().isEmpty());
         }
         verify(spuRepository, never()).skuVOList(any());
+        verify(materialVideoApi, never()).spuVideoCounts(any());
     }
 
     private static SpuVO record(Page<SpuVO> page, Long id) {

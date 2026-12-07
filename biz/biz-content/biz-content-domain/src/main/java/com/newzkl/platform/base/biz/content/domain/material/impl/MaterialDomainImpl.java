@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoReposit
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoCountRpcVO;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.*;
 import com.newzkl.platform.base.biz.content.model.event.MaterialCreatedEvent;
@@ -984,6 +985,30 @@ public class MaterialDomainImpl implements MaterialDomain {
         if (ids.isEmpty()) {
             return;
         }
+        List<MaterialDTO> materials = validatedSpuVideoMaterials(accountId, ids);
+        SpuSimpleVO spuSnapshot = requiredSpuSnapshot(accountId, spuId);
+        MaterialRelationQuery relationQuery = spuVideoRelationQuery(spuId);
+        List<MaterialRelationDTO> existing = materialRelationRepository.list(relationQuery);
+        List<Long> existingIds = existing.stream().map(MaterialRelationDTO::getMaterialId).toList();
+        int sort = existing.stream().map(MaterialRelationDTO::getSort).filter(Objects::nonNull)
+                .mapToInt(Integer::intValue).max().orElse(-1) + 1;
+        Map<Long, String> materialNames = materials.stream()
+                .collect(Collectors.toMap(MaterialDTO::getId, MaterialDTO::getName));
+        List<MaterialRelationDTO> added = new ArrayList<>();
+        for (Long materialId : ids) {
+            if (!existingIds.contains(materialId)) {
+                added.add(newSpuVideoRelation(spuId, materialId, sort++, materialNames.get(materialId), spuSnapshot));
+            }
+        }
+        materialRelationRepository.insertBatch(added);
+        publishRelationsCreated(accountId, added);
+        appendSpuMaterialRelations(accountId, spuId, MaterialEnum.MediaType.VIDEO, materials);
+    }
+
+    private List<MaterialDTO> validatedSpuVideoMaterials(Long accountId, List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
         List<MaterialDTO> materials = materialsByIds(accountId, ids);
         if (materials.size() != ids.size()) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
@@ -992,40 +1017,37 @@ public class MaterialDomainImpl implements MaterialDomain {
                 || material.getMediaType() != MaterialEnum.MediaType.VIDEO)) {
             throw new BusinessException(BaseErrorCode.PARAM, "素材必须为商品短视频");
         }
+        return materials;
+    }
 
+    private SpuSimpleVO requiredSpuSnapshot(Long accountId, Long spuId) {
         List<SpuSimpleDTO> spuList = spuInfoApi.listByIds(accountId, List.of(spuId));
         if (spuList.size() != 1 || !Objects.equals(accountId, spuList.get(0).getAccountId())) {
             throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
         }
-        SpuSimpleVO spuSnapshot = toSpuSimpleVO(spuList.get(0));
+        return toSpuSimpleVO(spuList.get(0));
+    }
+
+    private MaterialRelationQuery spuVideoRelationQuery(Long spuId) {
         MaterialRelationQuery relationQuery = new MaterialRelationQuery();
         relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
         relationQuery.setBizId(spuId);
         relationQuery.addSortField(MaterialRelationQuery.SortField.DEFAULT);
-        List<MaterialRelationDTO> existing = materialRelationRepository.list(relationQuery);
-        List<Long> existingIds = existing.stream().map(MaterialRelationDTO::getMaterialId).toList();
-        int sort = existing.stream().map(MaterialRelationDTO::getSort).filter(Objects::nonNull)
-                .mapToInt(Integer::intValue).max().orElse(-1) + 1;
-        Map<Long, String> materialNames = materials.stream()
-                .collect(Collectors.toMap(MaterialDTO::getId, MaterialDTO::getName));
-        List<MaterialRelationDTO> added = new ArrayList<>();
-        for (Long materialId : materialIds.stream().distinct().toList()) {
-            if (!existingIds.contains(materialId)) {
-                MaterialRelationDTO relation = new MaterialRelationDTO();
-                relation.setMaterialId(materialId);
-                relation.setBizId(spuId);
-                relation.setType(MaterialEnum.BizType.SPU_VIDEO);
-                relation.setSort(sort++);
-                MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
-                expand.setMaterialName(materialNames.get(materialId));
-                expand.setSpuSnapshot(spuSnapshot);
-                relation.setExpand(expand);
-                added.add(relation);
-            }
-        }
-        materialRelationRepository.insertBatch(added);
-        publishRelationsCreated(accountId, added);
-        appendSpuMaterialRelations(accountId, spuId, MaterialEnum.MediaType.VIDEO, materials);
+        return relationQuery;
+    }
+
+    private MaterialRelationDTO newSpuVideoRelation(Long spuId, Long materialId, int sort, String materialName,
+                                                     SpuSimpleVO spuSnapshot) {
+        MaterialRelationDTO relation = new MaterialRelationDTO();
+        relation.setMaterialId(materialId);
+        relation.setBizId(spuId);
+        relation.setType(MaterialEnum.BizType.SPU_VIDEO);
+        relation.setSort(sort);
+        MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
+        expand.setMaterialName(materialName);
+        expand.setSpuSnapshot(spuSnapshot);
+        relation.setExpand(expand);
+        return relation;
     }
 
     @Override
@@ -1149,6 +1171,29 @@ public class MaterialDomainImpl implements MaterialDomain {
         MaterialRelationQuery query = new MaterialRelationQuery();
         query.setMaterialId(materialId);
         return materialRelationRepository.count(query) > 0;
+    }
+
+    @Override
+    public List<MaterialSpuVideoCountRpcVO> spuVideoCounts(List<Long> spuIds) {
+        if (CollUtil.isEmpty(spuIds)) {
+            return List.of();
+        }
+        MaterialRelationQuery query = new MaterialRelationQuery();
+        query.setBizType(MaterialEnum.BizType.SPU_VIDEO);
+        query.setBizIds(spuIds);
+        return materialRelationRepository.list(query).stream()
+                .filter(relation -> relation.getBizId() != null && relation.getMaterialId() != null)
+                .collect(Collectors.groupingBy(MaterialRelationDTO::getBizId,
+                        Collectors.mapping(MaterialRelationDTO::getMaterialId, Collectors.toSet())))
+                .entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> {
+                    MaterialSpuVideoCountRpcVO count = new MaterialSpuVideoCountRpcVO();
+                    count.setSpuId(entry.getKey());
+                    count.setVideoCount(entry.getValue().size());
+                    return count;
+                })
+                .toList();
     }
 
     @Override

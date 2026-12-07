@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuVideoBindCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockAddCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.MarketSimpleSpuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
@@ -116,6 +117,20 @@ public class SpuController {
         req.setIdentity(SecurityUtils.getIdentity());
         req.setAccountId(SecurityUtils.getAccountId());
         spuDomain.spuUpdate(req);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 追加绑定商品素材视频
+     *
+     * @param command 商品主键与素材视频列表，空列表不修改绑定
+     * @return 空结果
+     */
+    @RoleLimit({AccountEnum.Identity.SUPPLIER})
+    @PostMapping("video/bind")
+    @FuncPermission("修改商品")
+    public PlatformResult<Void> videoBind(@Validated @RequestBody SpuVideoBindCommand command) {
+        spuDomain.appendSpuVideos(SecurityUtils.getAccountId(), command.getSpuId(), command.getVideo());
         return PlatformResult.success();
     }
 

@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO
 import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * SPU 短视频关联端口
@@ -47,6 +48,14 @@ public interface MaterialVideoApi {
      * @return 已绑定短视频的 SPU 主键列表
      */
     List<Long> spuIdsWithVideos(List<Long> spuIds);
+
+    /**
+     * 批量统计 SPU 绑定的不同视频素材数量
+     *
+     * @param spuIds SPU 主键列表
+     * @return SPU 主键到视频数量的映射，无绑定的 SPU 不返回对应项
+     */
+    Map<Long, Integer> spuVideoCounts(List<Long> spuIds);
 
     /**
      * 通过商品当前关联的视频素材
