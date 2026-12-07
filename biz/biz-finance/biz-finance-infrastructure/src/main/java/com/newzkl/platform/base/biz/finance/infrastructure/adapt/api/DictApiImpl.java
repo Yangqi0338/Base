@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
@@ -118,6 +119,41 @@ public class DictApiImpl implements DictApi {
         orderConfig.setRechargeMinAmount(orderConfig.rechargeMinAmountOrDefault());
         orderConfig.setRechargeMaxAmount(orderConfig.rechargeMaxAmountOrDefault());
         return orderConfig;
+    }
+
+    /**
+     * 查询 CCI 币提现到金豆入口开关
+     *
+     * <p>读取裂变配置 1016 的 {@code cciCoinWithdraw}, 配置缺失或损坏按未开放处理</p>
+     *
+     * @return true 表示入口开放
+     */
+    @Override
+    public boolean cciCoinWithdrawEnabled() {
+        FissionConfigVO.WithdrawSettings settings = queryFissionConfig().getWithdrawSettings();
+        return settings != null && Boolean.TRUE.equals(settings.getCciCoinWithdraw());
+    }
+
+    /**
+     * 查询裂变配置
+     *
+     * <p>字典值缺失或 JSON 非法时返回空配置对象, 开关保持 null 由调用方按未开放处理</p>
+     *
+     * @return 裂变配置, 恒非 null
+     */
+    private FissionConfigVO queryFissionConfig() {
+        try {
+            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.FISSION_CONFIG.getCode()));
+            if (StrUtil.isNotBlank(value)) {
+                FissionConfigVO config = JSONUtil.toBean(value, FissionConfigVO.class);
+                if (config != null) {
+                    return config;
+                }
+            }
+        } catch (Exception e) {
+            log.error("[finance][dict] 裂变配置解析失败, 按未配置处理", e);
+        }
+        return new FissionConfigVO();
     }
 
     /**

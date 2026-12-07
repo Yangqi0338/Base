@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.finance.application.purse.service;
 
 
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.CciCoinWithdrawReq;
+import com.newzkl.platform.base.biz.finance.model.purse.res.CciCoinWithdrawRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 
 /**
@@ -18,4 +20,15 @@ public interface PurseService {
      * @return 处理结果
      */
     PlatformResult<Object> channelBalanceSync(AmountDistributionReq req);
+
+    /**
+     * CCI 币提现到金豆
+     *
+     * <p>提现方取当前登录会员: 校验 CCI币提现开关开启、CCI币余额充足后, 按资金池单价
+     * 换算并扣手续费入金豆余额; 资金池回写与钱包动账同事务, bizNo 幂等, 重复提交跳过</p>
+     *
+     * @param req 提现请求 (数量/幂等键)
+     * @return 提现结果 (数量/单价/金额/手续费/到账金额/新单价), 重复提交返回 null
+     */
+    CciCoinWithdrawRes cciCoinWithdraw(CciCoinWithdrawReq req);
 }

@@ -62,6 +62,7 @@ class FissionConfigControllerTest {
         assertEquals("间接店主", config.getRoles().get(6).getDisplayName());
         assertTrue(config.getWithdrawSettings().getBalanceWithdraw());
         assertFalse(config.getWithdrawSettings().getCciWithdraw());
+        assertFalse(config.getWithdrawSettings().getCciCoinWithdraw());
         assertTrue(config.getTeamSettings().getShowDirect());
         assertFalse(config.getTeamSettings().getShowIndirect());
         assertTrue(config.getTransferSettings().getBalanceTransfer());
@@ -88,7 +89,7 @@ class FissionConfigControllerTest {
     void fissionConfigGetShouldParseConfiguredValues() {
         DictRes dictRes = new DictRes();
         dictRes.setValue("{\"roles\":[{\"role\":0,\"displayName\":\"合伙人\"}],"
-                + "\"withdrawSettings\":{\"balanceWithdraw\":false,\"cciWithdraw\":true},"
+                + "\"withdrawSettings\":{\"balanceWithdraw\":false,\"cciWithdraw\":true,\"cciCoinWithdraw\":true},"
                 + "\"teamSettings\":{\"showDirect\":false,\"showIndirect\":true},"
                 + "\"transferSettings\":{\"balanceTransfer\":false,\"cciTransfer\":true},"
                 + "\"accountNames\":{\"commissionName\":\"佣金\",\"cciName\":\"CCI币\"}}");
@@ -100,6 +101,7 @@ class FissionConfigControllerTest {
         assertEquals("合伙人", config.getRoles().get(0).getDisplayName());
         assertFalse(config.getWithdrawSettings().getBalanceWithdraw());
         assertTrue(config.getWithdrawSettings().getCciWithdraw());
+        assertTrue(config.getWithdrawSettings().getCciCoinWithdraw());
         assertFalse(config.getTeamSettings().getShowDirect());
         assertTrue(config.getTeamSettings().getShowIndirect());
         assertFalse(config.getTransferSettings().getBalanceTransfer());
@@ -161,6 +163,20 @@ class FissionConfigControllerTest {
         assertEquals(7, result.getRoles().size());
         assertEquals("门店主", result.getRoles().get(5).getDisplayName());
         assertEquals("贡献值", result.getAccountNames().getCciName());
+    }
+
+    @Test
+    @DisplayName("fissionConfigSet: 整体写入包含 CCI币提现开关")
+    void fissionConfigSetShouldSaveCciCoinWithdraw() {
+        FissionConfigVO config = FissionConfigVO.defaultConfig();
+        config.getWithdrawSettings().setCciCoinWithdraw(true);
+
+        configController.fissionConfigSet(config);
+
+        ArgumentCaptor<DictReq> captor = ArgumentCaptor.forClass(DictReq.class);
+        verify(dictDomain).dictSave(captor.capture());
+        JSONObject saved = JSONUtil.parseObj(captor.getValue().getValue());
+        assertTrue(saved.getJSONObject("withdrawSettings").getBool("cciCoinWithdraw"));
     }
 
     @Test
