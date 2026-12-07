@@ -45,6 +45,16 @@ public interface DictApi {
     OrderConfigVO queryOrderConfig();
 
     /**
+     * 查询 CCI 币提现到金豆入口开关
+     *
+     * <p>读 {@code FISSION_CONFIG} (1016) 的 {@code withdrawSettings.cciCoinWithdraw},
+     * 未配置/损坏/字段非 true 均按未开放处理</p>
+     *
+     * @return true 表示入口开放
+     */
+    boolean cciCoinWithdrawEnabled();
+
+    /**
      * 查询 CCI 入账逻辑配置 ({@code DictEnum.Key.CCI_INCOME_CONFIG}, 字典码 1017)
      *
      * <p>字典 JSON 中初始单价按分存储, 实现回转为 Money; 未配置或 JSON 非法时
