@@ -58,30 +58,11 @@ public class WithdrawServiceImpl implements WithdrawService {
 
     private static HuiFuRollOutReq buildRollOutReq(RollOutApplyVO rollOutApplyVO) {
         HuiFuRollOutReq rollOutReq = new HuiFuRollOutReq();
-        rollOutReq.setApplyAmount(payoutAmount(rollOutApplyVO));
+        // 余额/CCI 已分流线下, 走汇付的仅其余科目, 按申请全额打款
+        rollOutReq.setApplyAmount(rollOutApplyVO.getApplyAmount());
         rollOutReq.setHuifuId(rollOutApplyVO.getTripartiteAccountId());
         rollOutReq.setRollOutId(rollOutApplyVO.getId());
         return rollOutReq;
-    }
-
-    /**
-     * 汇付实付金额: 会员余额提现扣完手续费再打款 (实付=申请-手续费), 其余角色维持申请全额
-     *
-     * <p>手续费为空或非正 (历史单/未配置) 时按申请全额打款; 退回路径始终退申请全额,
-     * 与申请时扣全额对称</p>
-     */
-    private static Money payoutAmount(RollOutApplyVO rollOutApplyVO) {
-        if (rollOutApplyVO.getAccountType() == PurseEnum.User.MEMBER
-                && rollOutApplyVO.getPurseType() == PurseEnum.Type.BALANCE
-                && rollOutApplyVO.getHandlingFee() != null
-                && rollOutApplyVO.getHandlingFee().greaterThanZero()) {
-            Money payout = rollOutApplyVO.getApplyAmount().subtract(rollOutApplyVO.getHandlingFee());
-            log.info("会员余额提现实付=申请-手续费, applyId={}, apply={}, fee={}, payout={}",
-                    rollOutApplyVO.getId(), rollOutApplyVO.getApplyAmount(),
-                    rollOutApplyVO.getHandlingFee(), payout);
-            return payout;
-        }
-        return rollOutApplyVO.getApplyAmount();
     }
 
     @Override
@@ -104,7 +85,15 @@ public class WithdrawServiceImpl implements WithdrawService {
 
         // 3、修改账户变动记录remark为审核结果 TODO
 
-        //4、提现 (dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
+        //4、出款路由: 余额/CCI 提现打款走线下, 审核通过即置已到账, 不调汇付
+        // (申请时已全额扣款, 单号留空; where 仅命中未到账行, 重复回写天然幂等)
+        if (rollOutApplyVO.getPurseType() == PurseEnum.Type.BALANCE
+                || rollOutApplyVO.getPurseType() == PurseEnum.Type.CCI) {
+            withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
+                    CommonEnum.YesOrNo.YES.getCode(), null);
+            return new HuiFuRollOutRes();
+        }
+        //5、汇付打款 (其余科目, dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
         HuiFuRollOutReq rollOutReq = buildRollOutReq(rollOutApplyVO);
         HuiFuRollOutRes rollOutRes = HuiFuMethod.rollOut(rollOutReq);
         // 到账态只在 trans_stat=S 时回写: isSuccess 仅表达「请求已被汇付受理」,
