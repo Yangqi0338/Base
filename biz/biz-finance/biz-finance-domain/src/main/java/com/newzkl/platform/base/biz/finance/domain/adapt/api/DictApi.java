@@ -84,4 +84,13 @@ public interface DictApi {
      * @return CCI 入账逻辑配置, 恒非 null
      */
     CciIncomeConfigVO queryCciIncomeConfig();
+
+    /**
+     * 保存 CCI 入账逻辑配置 (整体覆盖写字典 1017)
+     *
+     * <p>初始单价按分写入字典, 其余比例按原值保存; 字段完整性与范围由调用方在入口校验</p>
+     *
+     * @param config CCI 入账逻辑配置
+     */
+    void saveCciIncomeConfig(CciIncomeConfigVO config);
 }

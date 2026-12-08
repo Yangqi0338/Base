@@ -219,6 +219,21 @@ public class DictApiImpl implements DictApi {
     }
 
     /**
+     * 保存 CCI 入账逻辑配置
+     *
+     * <p>字典 {@code CCI_INCOME_CONFIG} (1017) 中初始单价写分, 与查询侧按分解析对称</p>
+     *
+     * @param config CCI 入账逻辑配置
+     */
+    @Override
+    public void saveCciIncomeConfig(CciIncomeConfigVO config) {
+        JSONObject raw = JSONUtil.parseObj(config);
+        // 字典口径存分; HuTool 对 Money 会序列化为元字符串, 必须覆盖为分值
+        raw.set("initialUnitPrice", config.getInitialUnitPrice().getCent());
+        dictFacade.set(DictRpcReq.of(DictEnum.Key.CCI_INCOME_CONFIG.getCode(), JSONUtil.toJsonStr(raw)));
+    }
+
+    /**
      * 裂变提现开关转生效开关结构
      *
      * @param source 裂变配置提现开关, 可空
