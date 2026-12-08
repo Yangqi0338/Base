@@ -236,7 +236,6 @@ public class PurseFacadeImpl implements PurseFacade {
     }
 
     @Override
-    @Override
     @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
     public void purseAdd(PurseAlterRpcReq rpcReq) {
         // 幂等: 同业务单号同类型的收益入账只入账一次, 兜住消费者重试与人工补单, 防重复加钱
