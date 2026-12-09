@@ -50,6 +50,16 @@ public class SecurityUtils {
         return NumberUtil.parseLong(s, null);
     }
 
+    /**
+     * 获取当前租户 ID
+     *
+     * @return 租户 ID，未设置返回 null
+     */
+    public static Long getTenantIdOrNull() {
+        String s = SecurityContextHolder.get(TokenConstants.DETAILS_TENANT_ID, String.class);
+        return NumberUtil.parseLong(s, null);
+    }
+
     public static Long getUpId() {
         String s = SecurityContextHolder.get(TokenConstants.DETAILS_UP_ID, String.class);
         return !StrUtil.isBlankOrUndefined(s) ? NumberUtil.parseLong(s) : 0L;

@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.store.facade.model;
 
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
-import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.facade.FacadePageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import lombok.Data;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class ChannelSelectedSpuRpcQuery extends BizPageQuery {
+public class ChannelSelectedSpuRpcQuery extends FacadePageQuery {
 
     /**
      * 渠道商账号ID

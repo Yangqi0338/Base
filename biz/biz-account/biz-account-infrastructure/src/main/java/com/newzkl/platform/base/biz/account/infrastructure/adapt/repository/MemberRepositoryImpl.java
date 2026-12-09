@@ -56,14 +56,6 @@ public class MemberRepositoryImpl extends RepositorySupport implements MemberRep
     }
 
     @Override
-    public List<MemberVO> selectMemberByAccountId(Long accountId) {
-        MemberQuery query = new MemberQuery();
-        query.setId(accountId);
-        List<MemberDO> memberDOList = memberDAO.selectList(memberDAO.getLw(query));
-        return TransferUtils.transfers(memberDOList, MemberVO.class);
-    }
-
-    @Override
     public List<MemberVO> selectMemberByAccountIdList(List<Long> accountIdList) {
         List<MemberDO> memberDOList = memberDAO.selectByIds(accountIdList);
         return TransferUtils.transfers(memberDOList, MemberVO.class);

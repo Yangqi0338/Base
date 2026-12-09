@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.account.facade.model;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
-import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.facade.FacadePageQuery;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -13,7 +13,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class ChannelRpcQuery extends BizPageQuery {
+public class ChannelRpcQuery extends FacadePageQuery {
 
     /**
      * 渠道商名称

@@ -171,10 +171,7 @@ public class UserClientDomainImpl implements UserClientDomain {
         // 物理删前按注销时保留的 identityList 逐身份清理: 删身份实体 + 解绑角色
         for (AccountVO account : accountList) {
             for (String code : StrUtil.split(account.getIdentityList(), ',', true, true)) {
-                AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(Long.valueOf(code));
-                if (policy != null) {
-                    policy.destroy(account, null);
-                }
+                AbsIdentityPolicySupport.getPolicy(Long.valueOf(code)).delete(account.getId());
             }
         }
         List<Long> idList = accountList.stream().map(AccountVO::getId).toList();

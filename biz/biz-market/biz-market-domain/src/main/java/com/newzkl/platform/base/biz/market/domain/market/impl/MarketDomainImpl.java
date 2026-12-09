@@ -165,6 +165,21 @@ public class MarketDomainImpl implements MarketDomain {
     }
 
     @Override
+    public Long queryExclusiveMarketIdByTenantId(Long tenantId) {
+        return marketRepository.queryExclusiveMarketIdByTenantId(tenantId);
+    }
+
+    @Override
+    public boolean existsMarketGoods(Long marketId, Long spuId) {
+        return marketRepository.existsMarketGoods(marketId, spuId);
+    }
+
+    @Override
+    public void createMarketGoods(Long marketId, Long spuId) {
+        marketRepository.createMarketGoods(marketId, spuId);
+    }
+
+    @Override
     public void removeMarketSuppliers(Long marketId, List<Long> supplierIds) {
         marketRepository.removeMarketSuppliers(marketId, supplierIds);
     }
@@ -322,4 +337,29 @@ public class MarketDomainImpl implements MarketDomain {
         return TransferUtils.transfers(list, MarketRpcVO.class);
     }
 
+    @Override
+    public Long queryExclusiveMarketId(Long channelId) {
+        if (channelId == null) {
+            return null;
+        }
+        MarketRelationQuery bindQuery = new MarketRelationQuery();
+        bindQuery.setTargetId(channelId);
+        bindQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        List<Long> marketIds = marketRepository.bindList(bindQuery).stream()
+                .map(MarketChannelRelationDTO::getMarketId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollUtil.isEmpty(marketIds)) {
+            return null;
+        }
+        MarketQuery query = new MarketQuery();
+        query.resetQueryList();
+        query.setIdList(marketIds);
+        query.setMarketType(MarketEnum.MarketTypeEnum.EXCLUSIVE);
+        return marketRepository.queryMarketList(query).getRecords().stream()
+                .map(MarketDTO::getId)
+                .findFirst()
+                .orElse(null);
+    }
 }

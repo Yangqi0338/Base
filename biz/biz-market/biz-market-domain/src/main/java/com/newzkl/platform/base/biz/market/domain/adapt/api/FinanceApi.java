@@ -19,12 +19,4 @@ public interface FinanceApi {
      * @return 选品范围: 1=全平台商品, 2=绑定的市场商品; 未配置返回 1
      */
     ChannelEnum.PalletScope getPalletScope(Long channelId);
-
-    /**
-     * 更新渠道商选品范围，不改变服务费配置
-     *
-     * @param channelId 渠道商账号ID
-     * @param palletScope 选品范围
-     */
-    void savePalletScope(Long channelId, ChannelEnum.PalletScope palletScope);
 }

@@ -21,6 +21,15 @@ import java.util.List;
  */
 public interface ChannelFacade {
 
+    /**
+     * 通过后台开户流程创建渠道账号及其渠道资料
+     *
+     * @param phone 登录手机号
+     * @param nickname 渠道账号昵称
+     * @return 渠道账号 ID
+     */
+    Long createChannelAccount(String phone, String nickname);
+
 
     List<ChannelOutVO> channelList(ChannelRpcQuery query);
 

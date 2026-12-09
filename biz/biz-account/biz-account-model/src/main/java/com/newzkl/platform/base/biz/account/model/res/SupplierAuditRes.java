@@ -1,24 +1,22 @@
 package com.newzkl.platform.base.biz.account.model.res;
 
-import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import com.newzkl.platform.base.biz.account.model.vo.CompanyInfoVO;
-import com.newzkl.platform.base.biz.account.model.vo.SupplierExt;
+import com.newzkl.platform.base.common.ddd.facade.CompanyInfoVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
+
 /**
  * 供应商审核出参
  *
- * <p>供应商审核列表/详情专用瘦出参, 仅透出审核决策必需字段, 去掉 {@code SupplierRes}/{@code SupplierVO}
- * 的销量/结算/收货地址等分析类冗余。id 与 createTime 继承自 {@link BaseRes};
- * companyInfo 为 {@link CompanyInfoVO} 结构对象; 金额以元为单位, 输出为两位小数字符串</p>
+ * <p>审核列表/详情专用瘦出参，只透出审核决策必需字段。</p>
  *
  * @author KC
  */
@@ -32,10 +30,7 @@ public class SupplierAuditRes extends BaseRes {
     private String username;
 
     /**
-     * 真实姓名 (联表 {@code account.real_name})
-     *
-     * <p>分页路径由 {@code SupplierDAO.pageListWithAccount} 联表下发; 详情路径当前主数据无此列,
-     * 需 domain 层补账号副数据后才有值</p>
+     * 真实姓名
      */
     private String realName;
 
@@ -45,12 +40,12 @@ public class SupplierAuditRes extends BaseRes {
     private AccountEnum.Identity identity;
 
     /**
-     * 状态
+     * 供应商状态
      */
     private SupplierEnum.State state;
 
     /**
-     * 审批状态 (0待用户提交/1待审核/2通过/3未通过)
+     * 资质审核状态
      */
     private AuditEnum.State auditState;
 
@@ -60,17 +55,22 @@ public class SupplierAuditRes extends BaseRes {
     private CompanyInfoVO companyInfo;
 
     /**
+     * 企业区域编码
+     */
+    private String companyAreaCode;
+
+    /**
      * 是否缴纳保证金
      */
     private CommonEnum.YesOrNo promisePayState;
 
     /**
-     * 保证金实缴金额 (元字符串两位小数)
+     * 保证金实缴金额
      */
     private Money promisePayAmount;
 
     /**
-     * 保证金审批状态 (0待用户提交/1待审核/2通过/3未通过)
+     * 保证金审核状态
      */
     private AuditEnum.State promisePayAuditState;
 
@@ -85,12 +85,12 @@ public class SupplierAuditRes extends BaseRes {
     private CommonEnum.YesOrNo periodSetState;
 
     /**
-     * 账期配置 JSON
+     * 账期配置
      */
     private SettlementConfigVO periodSetConfig;
 
     /**
-     * 应付保证金金额 (元字符串两位小数)
+     * 应付保证金金额
      */
     private Money shouldPromisePayAmount;
 
@@ -105,15 +105,12 @@ public class SupplierAuditRes extends BaseRes {
     private String industryIdList;
 
     /**
-     * 上级甄选师 ID
+     * 上级邀请人 ID
      */
     private Long inviteId;
 
     /**
-     * 扩展信息
-     *
-     * <p>申请时间等补充字段经 {@code @JsonUnwrapped} 平展到出参顶层, 前端按 {@code applyTime} 读取</p>
+     * 最近一次提交审核时间
      */
-    @JsonUnwrapped
-    private SupplierExt ext;
+    private LocalDateTime applyTime;
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.newzkl.platform.Base</groupId>
+        <artifactId>biz</artifactId>
+        <version>${base.revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.newzkl.platform.Base</groupId>
+    <artifactId>biz-supplier</artifactId>
+    <name>biz-supplier</name>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>biz-supplier-model</module>
+        <module>biz-supplier-domain</module>
+        <module>biz-supplier-infrastructure</module>
+        <module>biz-supplier-application</module>
+        <module>biz-supplier-action</module>
+    </modules>
+
+</project>
