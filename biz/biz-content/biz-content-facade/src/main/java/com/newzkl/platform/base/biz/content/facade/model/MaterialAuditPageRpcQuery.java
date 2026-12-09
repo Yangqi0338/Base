@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.facade.model;
 
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
-import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.facade.FacadePageQuery;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -13,7 +13,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class MaterialAuditPageRpcQuery extends BizPageQuery {
+public class MaterialAuditPageRpcQuery extends FacadePageQuery {
 
     /**
      * 素材业务号

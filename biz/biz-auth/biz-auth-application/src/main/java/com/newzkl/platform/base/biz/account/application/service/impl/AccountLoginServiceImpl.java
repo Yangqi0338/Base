@@ -562,7 +562,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
             // 邀请人为空或为自己
             ThrowsException.isTrue(inviteAccount == null || inviteAccount.getId().equals(registerRpcReq.getId()), AccountErrorCode.PARAM_YQM);
             // 若已经注册且有邀请人，不能再被邀请
-            ThrowsException.isFalse(isRegisterOnce && existAccount.getInviteAccountId() != null, AccountErrorCode.PARAM_YQM);
+            ThrowsException.isTrue(existAccount != null && existAccount.getInviteAccountId() != null, AccountErrorCode.PARAM_YQM);
             Long inviteAccountId = inviteAccount.getId();
             log.info("邀请人信息：{}", JSONUtil.toJsonStr(inviteAccount));
             registerRpcReq.setInviteAccountId(inviteAccountId);

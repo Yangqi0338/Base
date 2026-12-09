@@ -2,7 +2,12 @@ package com.newzkl.platform.base.biz.account.application.service.policy.identity
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.newzkl.platform.base.biz.account.domain.adapt.api.*;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.DeveloperApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.DeveloperInitReq;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.FinanceConfigApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.MarketApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.ChannelRepository;
@@ -14,9 +19,12 @@ import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,9 +34,12 @@ import java.util.Collections;
 import java.util.TreeMap;
 
 /**
+ * 渠道商身份策略
+ *
+ * <p>渠道商注册时初始化来源市场及选品范围</p>
+ *
  * @author muc_fang
- * @Description: 
- * @date 
+ * @date
  */
 @Slf4j
 @Component
@@ -40,9 +51,9 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
     private final AccountRepository accountRepository;
     private final DictApi dictApi;
     private final FinanceConfigApi financeConfigApi;
+    private final MarketApi marketApi;
     private final StoreApi storeApi;
     private final DeveloperApi developerApi;
-    private final MarketApi marketApi;
 
     @Override
     public AccountEnum.Identity support() {
@@ -50,13 +61,22 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public IdentityRegisterRes customRegister(IdentityCustomSaveReq customSaveReq) {
+    public IdentityRegisterRes register(IdentityCustomSaveReq customSaveReq) {
         Long accountId = customSaveReq.getId();
+        Long marketSupplierId = customSaveReq.getMarketSupplierId();
 
         TreeMap<Integer, Double> platformConfig = dictApi.getChannelServiceFee();
         ChargeConfigChannelReq configReq = new ChargeConfigChannelReq();
         configReq.setChannelId(accountId);
         configReq.setPlatformConfig(platformConfig);
+        if (marketSupplierId != null) {
+            AccountVO supplier = accountRepository.account(AccountEnum.Client.SUPPLIER, marketSupplierId);
+            boolean hasSupplierIdentity = supplier != null
+                    && StrUtil.split(supplier.getIdentityList(), ',', true, true)
+                            .contains(AccountEnum.Identity.SUPPLIER.getCodeStr());
+            ThrowsException.isFalse(hasSupplierIdentity, BaseErrorCode.PARAM, "市场供应商不存在或不具备供应商身份");
+            configReq.setPalletScope(ChannelEnum.PalletScope.BIND_MARKET);
+        }
         financeConfigApi.saveChannelChargeConfig(configReq);
 
         ChannelCustomSaveReq channelCustomSaveReq = new ChannelCustomSaveReq();
@@ -74,8 +94,8 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
         channelCustomSaveReq.setOpenId(customSaveReq.getOpenId());
         channelCustomSaveReq.setUnionId(customSaveReq.getUnionId());
         channelDomain.channelCustomSave(channelCustomSaveReq);
-        if (customSaveReq.getMarketSupplierId() != null) {
-            marketApi.bindSupplierMarkets(accountId, customSaveReq.getMarketSupplierId());
+        if (marketSupplierId != null) {
+            marketApi.bindChannelToSupplierMarkets(accountId, marketSupplierId);
         }
         if (storePermission == CommonEnum.YesOrNo.YES) {
             storeApi.openStore(accountId, null, channelCustomSaveReq.getStoreName(), null);
@@ -98,10 +118,9 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public boolean destroy(AccountVO accountVO, String destroyReason) {
+    public void delete(Long id) {
         // 移除渠道商身份: 删 channel 行
-        channelRepository.channelDelete(Collections.singletonList(accountVO.getId()));
-        return true;
+        channelRepository.channelDelete(Collections.singletonList(id));
     }
 
     /**

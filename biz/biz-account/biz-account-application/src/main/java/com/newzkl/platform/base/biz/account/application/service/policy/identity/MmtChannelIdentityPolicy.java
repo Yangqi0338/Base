@@ -4,7 +4,6 @@ import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
-import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -28,13 +27,12 @@ public class MmtChannelIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public IdentityRegisterRes customRegister(IdentityCustomSaveReq customSaveReq) {
+    public IdentityRegisterRes register(IdentityCustomSaveReq customSaveReq) {
         return new IdentityRegisterRes(null, customSaveReq.getId());
     }
 
     @Override
-    public boolean destroy(AccountVO accountVO, String destroyReason) {
-        return true;
+    public void delete(Long id) {
     }
 
     @Override

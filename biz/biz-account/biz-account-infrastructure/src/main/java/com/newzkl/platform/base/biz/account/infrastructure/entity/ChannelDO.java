@@ -19,58 +19,58 @@ public class ChannelDO extends BaseDO {
      * 名称
      * @ext 账号真实姓名
      */
-    private String name;
+    protected String name;
     /**
      * 状态
      */
-    private ChannelEnum.State state;
+    protected ChannelEnum.State state;
     /**
      * 企业信息
      */
-    private String companyInfo;
+    protected String companyInfo;
     /**
      * 审批拒绝原因
      */
-    private String auditRefuseReason;
+    protected String auditRefuseReason;
     /**
      * 平台服务费
      */
     @TableField(exist = false)
-    private String platformNowValue;
+    protected String platformNowValue;
     /**
      * 数字门店权限
      */
-    private CommonEnum.YesOrNo storePermission;
+    protected CommonEnum.YesOrNo storePermission;
     /**
      * 店铺地址, 省 CODE, 6 位
      */
-    private Integer shipProvinceCode;
+    protected Integer shipProvinceCode;
     /**
      * 店铺地址, 市 CODE, 6 位
      */
-    private Integer shipCityCode;
+    protected Integer shipCityCode;
     /**
      * 店铺地址, 区 CODE, 6 位
      */
-    private Integer shipAreaCode;
+    protected Integer shipAreaCode;
     /**
      * 联系方式
      */
-    private String contactsWay;
+    protected String contactsWay;
     /**
      * 联系人名称
      */
-    private String contactsName;
+    protected String contactsName;
     /**
      * 店铺名称
      */
-    private String storeName;
+    protected String storeName;
     /**
      * 微信 openId
      */
-    private String openId;
+    protected String openId;
     /**
      * 微信 unionId
      */
-    private String unionId;
+    protected String unionId;
 }

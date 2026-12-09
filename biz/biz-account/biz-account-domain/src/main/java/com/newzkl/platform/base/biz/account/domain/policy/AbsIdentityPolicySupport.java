@@ -1,48 +1,60 @@
 package com.newzkl.platform.base.biz.account.domain.policy;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
+ * 账号身份策略注册与查找
+ *
  * @author fang
  */
 @Component
-@Slf4j
 public class AbsIdentityPolicySupport implements InitializingBean, ApplicationContextAware {
 
-    private static final Map<AccountEnum.Identity, AbsIdentityPolicy> POLICY_MAP = new HashMap<>();
+    private static volatile Map<AccountEnum.Identity, AbsIdentityPolicy> policies = Map.of();
 
     private ApplicationContext appContext;
 
     /**
-     * 根据类型获取对应的处理器
+     * 根据身份编码获取策略
      *
-     * @param roleId 类型
-     * @return 类型对应的处理器
+     * @param identityCode 账号身份编码
+     * @return 已注册的身份策略
      */
-    public static AbsIdentityPolicy getPolicy(Long roleId) {
-        return POLICY_MAP.get(AccountEnum.Identity.getByCode(roleId));
+    public static AbsIdentityPolicy getPolicy(Long identityCode) {
+        return getPolicy(AccountEnum.Identity.getByCode(identityCode));
     }
 
+    /**
+     * 获取指定身份的策略
+     *
+     * @param identity 账号身份
+     * @return 已注册的身份策略
+     */
     public static AbsIdentityPolicy getPolicy(AccountEnum.Identity identity) {
-        return POLICY_MAP.get(identity);
+        ThrowsException.isNull(identity, AccountErrorCode.NO_ROLE, AccountErrorCode.NO_ROLE.getMessage());
+        AbsIdentityPolicy policy = policies.get(identity);
+        if (policy == null) {
+            return ThrowsException.exception(AccountErrorCode.NOT_AVAIL_ROLE.getCode(),
+                    "未配置" + identity.getValue() + "的身份策略");
+        }
+        return policy;
     }
 
     @Override
-    public void afterPropertiesSet() throws Exception {
-        // 将 Spring 容器中所有的 LoginHandler 注册到 POLICY_MAP
-        appContext.getBeansOfType(AbsIdentityPolicy.class)
-                .values()
-                .forEach(handler -> POLICY_MAP.put(handler.support(), handler));
-        log.info("afterPropertiesSet");
+    public void afterPropertiesSet() {
+        policies = appContext.getBeansOfType(AbsIdentityPolicy.class).values().stream()
+                .collect(Collectors.toUnmodifiableMap(AbsIdentityPolicy::support, Function.identity()));
     }
 
     @Override

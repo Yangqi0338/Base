@@ -8,7 +8,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 身份角色初始化请求参数(account 侧)
  *
- * <p>供 {@code AbsIdentityPolicy#customRegister} 消费, 仅承载各角色初始化所需的业务字段,
+ * <p>供 {@code AbsIdentityPolicy#register} 消费, 仅承载各角色初始化所需的业务字段,
  * 不含 username/password/code 等账号注册凭证(那些属 auth 侧入参)。account 已由上游注册完成,
  * 此处只按 id 补充角色专属数据</p>
  *

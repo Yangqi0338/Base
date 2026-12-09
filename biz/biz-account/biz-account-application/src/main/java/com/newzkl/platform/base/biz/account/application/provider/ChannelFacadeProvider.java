@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseRpcQuery;
@@ -10,9 +11,11 @@ import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.account.model.assembler.identity.ChannelAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
+import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -31,6 +34,18 @@ public class ChannelFacadeProvider implements ChannelFacade {
 
     @Autowired
     private  ChannelClientDomain channelClientDomain;
+
+    @Autowired
+    private AccountService accountService;
+
+    @Override
+    public Long createChannelAccount(String phone, String nickname) {
+        AdminRegisterIdentityReq req = new AdminRegisterIdentityReq();
+        req.setPhone(phone);
+        req.setNickname(nickname);
+        req.setIdentity(AccountEnum.Identity.CHANNEL);
+        return accountService.identityCreate(req);
+    }
 
     @Override
     public List<ChannelOutVO> channelList(ChannelRpcQuery query) {

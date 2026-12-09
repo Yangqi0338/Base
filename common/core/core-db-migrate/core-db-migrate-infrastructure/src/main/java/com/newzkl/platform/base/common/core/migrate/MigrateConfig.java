@@ -2,6 +2,7 @@ package com.newzkl.platform.base.common.core.migrate;
 
 import com.newzkl.platform.base.common.core.utils.common.FeiShuMessageSendUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.autotable.core.AutoTableClassScanner;
 import org.dromara.autotable.core.AutoTableMetadataAdapter;
 import org.dromara.mpe.autotable.IgnoreExt;
 import org.flywaydb.core.api.FlywayException;
@@ -29,6 +30,19 @@ public class MigrateConfig {
     @Primary
     public AutoTableMetadataAdapter autoTableOrmFrameAdapter(List<IgnoreExt> ignoreExts) {
         return new AutoTableAdapter(ignoreExts);
+    }
+
+    /**
+     * 注册支持插件 DO 继承覆盖的实体扫描器
+     *
+     * <p>覆盖 MPE 默认扫描器, 让插件 DO 继承 biz DO 共用一张表</p>
+     *
+     * @return AutoTableClassScanner 实例
+     */
+    @Bean
+    @Primary
+    public AutoTableClassScanner extendableAutoTableClassScanner() {
+        return new ExtendableAutoTableClassScanner();
     }
 
     @Bean

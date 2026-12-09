@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>当前全局一个租户(不分用户), 租户 id 走配置热刷新</p>
  */
-@RestController
+@RestController("imTenantController")
 @RequestMapping
 @Slf4j
 @RequiredArgsConstructor

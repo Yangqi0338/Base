@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.ChannelRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.EmpRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
-import com.newzkl.platform.base.biz.account.domain.repository.SupplierRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.AccountAssembler;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
@@ -24,11 +23,11 @@ import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
 import com.newzkl.platform.base.biz.account.model.vo.AppAccountRes;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
+import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.biz.account.model.vo.EmpVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
-import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.Identity;
 import org.springframework.transaction.annotation.Transactional;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -41,7 +40,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -49,7 +47,7 @@ import java.util.*;
 /**
  * @author muc_fang
  * @Description:
- 
+
  */
 @Slf4j
 @Service
@@ -62,10 +60,8 @@ public class AccountServiceImpl implements AccountService {
     private final PermissionApi permissionApi;
     private final MemberRepository memberRepository;
     private final EmpRepository empRepository;
-    private final SupplierRepository supplierRepository;
     private final ChannelRepository channelRepository;
     private final StoreApi storeApi;
-
 
     @Override
     public Page<AccountAggRes> aggPage(AccountQuery query) {
@@ -75,7 +71,7 @@ public class AccountServiceImpl implements AccountService {
         query.setClient(null);
 
         Page<AccountVO> accountPage = accountRepository.accountPage(query);
-        if (accountPage == null || CollectionUtils.isEmpty(accountPage.getRecords())) {
+        if (accountPage == null || CollUtil.isEmpty(accountPage.getRecords())) {
             return new Page<>();
         }
         List<Long> idList = CollUtil.map(accountPage.getRecords(), AccountVO::getId, true);
@@ -102,12 +98,12 @@ public class AccountServiceImpl implements AccountService {
     }
 
     /**
- * 按传入身份批量加载各身份表
- *
- * @param identityList 身份列表, 决定查哪几张身份表
- * @param idList       账号 ID 列表, 调用方保证非空
- * @return identity 到 (account id → 身份视图) 的映射
- */
+     * 按传入身份批量加载各身份表
+     *
+     * @param identityList 身份列表, 决定查哪几张身份表
+     * @param idList       账号 ID 列表, 调用方保证非空
+     * @return identity 到 (account id → 身份视图) 的映射
+     */
     private Map<Identity, Map<Long, Object>> loadIdentityMaps(
             List<Identity> identityList, List<Long> idList) {
         Map<Identity, Map<Long, Object>> maps = new HashMap<>();
@@ -118,8 +114,12 @@ public class AccountServiceImpl implements AccountService {
                         .forEach(vo -> m.put(vo.getId(), vo));
                 case EMP -> empRepository.listByIdList(idList)
                         .forEach(vo -> m.put(vo.getId(), vo));
-                case SUPPLIER -> supplierRepository.listByIdList(idList)
-                        .forEach(vo -> m.put(vo.getId(), vo));
+                case SUPPLIER -> {
+                    if (CollUtil.isNotEmpty(idList)) {
+                        AbsIdentityPolicySupport.getPolicy(identity).listByIds(idList)
+                                .forEach(vo -> m.put(vo.getId(), vo));
+                    }
+                }
                 case CHANNEL -> channelRepository.listByIdList(idList)
                         .forEach(vo -> m.put(vo.getId(), vo));
                 default -> {
@@ -132,11 +132,11 @@ public class AccountServiceImpl implements AccountService {
     }
 
     /**
- * 按账号各自 client 分组查角色编码列表
- *
- * @param accountList 本页账号视图列表
- * @return account id 到角色编码列表的映射
- */
+     * 按账号各自 client 分组查角色编码列表
+     *
+     * @param accountList 本页账号视图列表
+     * @return account id 到角色编码列表的映射
+     */
     private Map<Long, List<String>> loadRoleCodes(List<AccountVO> accountList) {
         Map<AccountEnum.Client, List<Long>> clientGroups = new HashMap<>();
         for (AccountVO vo : accountList) {
@@ -152,11 +152,11 @@ public class AccountServiceImpl implements AccountService {
     }
 
     /**
- * 解析账号身份 csv 为身份枚举列表
- *
- * @param csv 账号身份 csv (如 "1000,1001")
- * @return 身份枚举列表, 空串或无法识别时返回空列表
- */
+     * 解析账号身份 csv 为身份枚举列表
+     *
+     * @param csv 账号身份 csv (如 "1000,1001")
+     * @return 身份枚举列表, 空串或无法识别时返回空列表
+     */
     private List<Identity> parseIdentityList(String csv) {
         if (StrUtil.isBlank(csv)) {
             return new ArrayList<>();
@@ -168,14 +168,14 @@ public class AccountServiceImpl implements AccountService {
     }
 
     /**
- * 装配单行账号聚合根
- *
- * @param identityList 本次查询传入的身份列表, 决定回填哪些槽
- * @param accountVO    账号视图, 非 null
- * @param identityMaps identity 到 (account id → 身份视图) 的映射
- * @param roleCodes    角色编码列表, 无角色传空列表
- * @return 聚合根, 永不为 null
- */
+     * 装配单行账号聚合根
+     *
+     * @param identityList 本次查询传入的身份列表, 决定回填哪些槽
+     * @param accountVO    账号视图, 非 null
+     * @param identityMaps identity 到 (account id → 身份视图) 的映射
+     * @param roleCodes    角色编码列表, 无角色传空列表
+     * @return 聚合根, 永不为 null
+     */
     private AccountAggRes assembleAgg(List<Identity> identityList, AccountVO accountVO,
                                       Map<Identity, Map<Long, Object>> identityMaps,
                                       List<String> roleCodes) {
@@ -189,7 +189,7 @@ public class AccountServiceImpl implements AccountService {
             switch (identity) {
                 case MEMBER -> agg.setMember((MemberVO) vo);
                 case EMP -> agg.setEmp((EmpVO) vo);
-                case SUPPLIER -> agg.setSupplier((SupplierVO) vo);
+                case SUPPLIER -> agg.setSupplier(TransferUtils.transfer(vo, SupplierOutVO.class));
                 case CHANNEL -> agg.setChannel((ChannelVO) vo);
                 default -> {
                     // PLATFORM / PARTNER / MMT_CHANNEL 无身份表, 无槽可填
@@ -215,6 +215,7 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @DistributedLock(key = "'account:phone:' + #req.phone", waitTime = 10, leaseTime = 30)
     public Long identityCreate(AdminRegisterIdentityReq req) {
         Identity identity = req.getIdentity();
@@ -254,7 +255,7 @@ public class AccountServiceImpl implements AccountService {
         IdentityCustomSaveReq saveReq = accountAssembler.register2CustomSaveReq(req);
         saveReq.setId(account.getId());
         IdentityRegisterRes registerRes = AbsIdentityPolicySupport.getPolicy(identity)
-                .customRegister(saveReq);
+                .register(saveReq);
 
         // 注册失败则抛出异常
         ThrowsException.isTrue(registerRes.getErrorCode() != null, registerRes.getErrorCode());
@@ -444,5 +445,6 @@ public class AccountServiceImpl implements AccountService {
         ThrowsException.isTrue(sub.getMainAccountId() == null || !sub.getMainAccountId().equals(mainId), BaseErrorCode.CUSTOM, "非本主账号的子账号, 禁止操作");
         return sub;
     }
+
 
 }

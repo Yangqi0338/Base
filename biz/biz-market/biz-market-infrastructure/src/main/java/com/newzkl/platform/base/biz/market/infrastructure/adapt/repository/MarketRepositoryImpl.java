@@ -87,12 +87,18 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
 
     @Override
     public MarketDTO queryMarket(Long marketId) {
-        return TransferUtils.transfer(marketDAO.selectById(marketId), MarketDTO.class);
+        MarketDO marketDO = marketDAO.selectById(marketId);
+        if (marketDO == null || MarketEnum.MarketTypeEnum.EXCLUSIVE == marketDO.getMarketType()) {
+            return null;
+        }
+        return TransferUtils.transfer(marketDO, MarketDTO.class);
     }
 
     @Override
     public void saveMarket(MarketDTO marketDTO) {
-        marketDAO.insert(TransferUtils.transfer(marketDTO, MarketDO::new));
+        MarketDO marketDO = TransferUtils.transfer(marketDTO, MarketDO::new);
+        marketDAO.insert(marketDO);
+        marketDTO.setId(marketDO.getId());
     }
 
     @Override
@@ -177,6 +183,38 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
             bind.setExpand(expand);
         }
         marketRelationDAO.insert(bind);
+    }
+
+    @Override
+    public Long queryExclusiveMarketIdByTenantId(Long tenantId) {
+        if (tenantId == null) {
+            return null;
+        }
+        MarketDO marketDO = marketDAO.selectOne(Wrappers.<MarketDO>lambdaQuery()
+                .eq(MarketDO::getTenantId, tenantId)
+                .eq(MarketDO::getMarketType, MarketEnum.MarketTypeEnum.EXCLUSIVE)
+                .last("LIMIT 1"));
+        return marketDO == null ? null : marketDO.getId();
+    }
+
+    @Override
+    public boolean existsMarketGoods(Long marketId, Long spuId) {
+        if (marketId == null || spuId == null) {
+            return false;
+        }
+        return marketRelationDAO.selectCount(Wrappers.<MarketRelationDO>lambdaQuery()
+                .eq(MarketRelationDO::getMarketId, marketId)
+                .eq(MarketRelationDO::getTargetId, spuId)
+                .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_GOODS)) > 0;
+    }
+
+    @Override
+    public void createMarketGoods(Long marketId, Long spuId) {
+        MarketRelationDO relation = new MarketRelationDO();
+        relation.setMarketId(marketId);
+        relation.setTargetId(spuId);
+        relation.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
+        marketRelationDAO.insert(relation);
     }
 
     @Override

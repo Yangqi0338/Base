@@ -15,6 +15,10 @@ import java.time.LocalDateTime;
 @Data
 public class MarketDTO extends BaseDTO {
     /**
+     * 租户 ID
+     */
+    private Long tenantId;
+    /**
      * 市场名称
      */
     private String marketName;

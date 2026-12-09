@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 // TODO[infra-auth satoken]: import cn.dev33.satoken.stp.StpUtil; (登出属 auth 基础设施)
 
 import cn.hutool.core.util.StrUtil;
-import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
@@ -175,10 +174,7 @@ public class UserClientDomainImpl implements UserClientDomain {
         // 物理删前按注销时保留的 identityList 逐身份清理: 删身份实体 + 解绑角色
         for (AccountVO account : accountList) {
             for (String code : StrUtil.split(account.getIdentityList(), ',', true, true)) {
-                AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(Long.valueOf(code));
-                if (policy != null) {
-                    policy.destroy(account, null);
-                }
+                AbsIdentityPolicySupport.getPolicy(Long.valueOf(code)).delete(account.getId());
             }
         }
         List<Long> idList = accountList.stream().map(AccountVO::getId).toList();

@@ -22,8 +22,6 @@ public interface MemberRepository {
 
     MemberVO member(Long memberId);
 
-    List<MemberVO> selectMemberByAccountId(Long accountId);
-
     List<MemberVO> selectMemberByAccountIdList(List<Long> accountIdList);
 
 }
