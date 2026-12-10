@@ -39,7 +39,7 @@ public class TenantPurchaseApiImpl implements TenantPurchaseApi {
     }
 
     @Override
-    public Map<Long, Long> queryChannelPurchaseBalances(List<Long> channelIds) {
+    public Map<Long, Money> queryChannelPurchaseBalances(List<Long> channelIds) {
         if (channelIds.isEmpty()) {
             return Map.of();
         }
@@ -48,55 +48,37 @@ public class TenantPurchaseApiImpl implements TenantPurchaseApi {
         query.setIdentity(AccountEnum.Identity.CHANNEL);
         query.setPurseType(PurseEnum.Type.CHANNEL_PURCHASE);
         return purseFacade.queryAccountPurse(query).stream()
-                .collect(Collectors.toMap(PurseBalanceRpcVO::getAccountId, purse -> purse.getAmount().getCent()));
+                .collect(Collectors.toMap(PurseBalanceRpcVO::getAccountId,
+                        purse -> purse.getAmount() == null ? Money.ZERO : purse.getAmount()));
     }
 
     @Override
-    public void deductChannelPurchase(Long channelId, long amount, String orderNo) {
-        deduct(channelId, PurseEnum.Type.CHANNEL_PURCHASE, amount, orderNo, "分发订单派发扣款");
+    public void deductChannelPurchase(Long channelId, Money amount, String orderNo) {
+        deduct(channelId, PurseEnum.AlterType.CHANNEL_ORDER_PAY, amount, orderNo, null);
     }
 
     @Override
-    public long queryPurchaseBalance(Long accountId) {
-        AccountPurseRpcQuery query = new AccountPurseRpcQuery();
-        query.setAccountId(accountId);
-        query.setIdentity(AccountEnum.Identity.CHANNEL);
-        query.setPurseType(PurseEnum.Type.PURCHASE);
-
-        List<PurseBalanceRpcVO> balances = purseFacade.queryAccountPurse(query);
-        if (CollUtil.isEmpty(balances)) {
-            return 0L;
-        }
-        PurseBalanceRpcVO purchasePurse = CollUtil.getFirst(balances);
-        if (purchasePurse == null || purchasePurse.getAmount() == null) {
-            return 0L;
-        }
-        return purchasePurse.getAmount().getCent();
-    }
-
-    @Override
-    public void rechargePurchase(Long accountId, long amount) {
+    public void rechargePurchase(Long accountId, Money amount) {
         PurseRechargeWithTermRpcReq request = new PurseRechargeWithTermRpcReq();
         request.setAccountId(accountId);
         request.setIdentity(AccountEnum.Identity.CHANNEL);
-        request.setAmount(Money.of(amount));
-        request.setAlterType(PurseEnum.AlterType.RECHARGE);
-        request.setRemark("租户采购金充值");
+        request.setAmount(amount);
+        request.setAlterType(PurseEnum.AlterType.CHANNEL_RECHARGE);
         purseFacade.purseRechargeWithTerm(request);
     }
 
     @Override
-    public void deductPurchase(Long accountId, long amount, String remark) {
-        deduct(accountId, PurseEnum.Type.PURCHASE, amount, null, remark);
+    public void deductPurchase(Long accountId, Money amount, String remark) {
+        deduct(accountId, PurseEnum.AlterType.CHANNEL_DEDUCT, amount, null, remark);
     }
 
-    private void deduct(Long accountId, PurseEnum.Type purseType, long amount, String orderNo, String remark) {
+    private void deduct(Long accountId, PurseEnum.AlterType alterType, Money amount, String orderNo, String remark) {
         PurseAlterRpcReq request = new PurseAlterRpcReq();
         request.setAccountId(accountId);
         request.setIdentity(AccountEnum.Identity.CHANNEL);
-        request.setPurseType(purseType);
-        request.setAmount(Money.of(amount));
-        request.setAlterType(PurseEnum.AlterType.ORDER_PAY);
+        request.setPurseType(PurseEnum.Type.CHANNEL_PURCHASE);
+        request.setAmount(amount);
+        request.setAlterType(alterType);
         request.setBizNo(orderNo);
         request.setRemark(remark);
         purseFacade.purseDeduct(request);

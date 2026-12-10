@@ -29,6 +29,14 @@ public interface TenantRepository {
     int edit(TenantDTO tenant);
 
     /**
+     * 按 ID 逻辑删除租户
+     *
+     * @param id 租户 ID
+     * @return 影响行数
+     */
+    int deleteById(Long id);
+
+    /**
      * 按 ID 查询租户
      *
      * @param id 租户 ID

@@ -17,7 +17,7 @@ import java.util.List;
  *
  * @author KC
  */
-@Component
+@Component("supplierAccountApi")
 public class AccountApiImpl implements AccountApi {
 
     @RpcReference

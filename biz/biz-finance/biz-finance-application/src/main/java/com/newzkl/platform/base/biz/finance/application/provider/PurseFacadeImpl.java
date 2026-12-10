@@ -365,6 +365,7 @@ public class PurseFacadeImpl implements PurseFacade {
             case RECHARGE -> PurseEnum.Type.PURCHASE;
             case GOODS_POSITION_BUY, PLATFORM_GIFT_GOODS_SEAT -> PurseEnum.Type.GOODS_SEAT;
             case SUPPLIER_PROMISE -> PurseEnum.Type.PROMISE;
+            case CHANNEL_RECHARGE -> PurseEnum.Type.CHANNEL_PURCHASE;
             default -> null;
         };
     }
