@@ -245,6 +245,60 @@
                 <version>${base.revision}</version>
             </dependency>
 
+            <!-- ===== biz-tenant / 租户服务域 (渠道平台客户) ===== -->
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-tenant-model</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-tenant-domain</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-tenant-application</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-tenant-infrastructure</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-tenant-action</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+
+            <!-- ===== biz-supplier / 供应商聚合 ===== -->
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-supplier-model</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-supplier-domain</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-supplier-infrastructure</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-supplier-application</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-supplier-action</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+
             <!-- ===== biz / 其余服务域 (骨架, 逐个迁移填充) ===== -->
             <dependency>
                 <groupId>com.newzkl.platform.Base</groupId>
