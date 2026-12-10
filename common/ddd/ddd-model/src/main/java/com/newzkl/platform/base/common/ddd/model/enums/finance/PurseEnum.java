@@ -77,6 +77,8 @@ public class PurseEnum implements Serializable {
         SUPPLIER_INCOME(13, true, true, "商品货款结余账户"),
         /** 采购金账户 */
         PURCHASE(2, true, "采购金账户"),
+        /** 租户在总平台的渠道采购金账户 */
+        CHANNEL_PURCHASE(8, false, true, "渠道采购金账户"),
         /** 保证金账户 */
         PROMISE(3, true, "保证金账户"),
         /** 营销账户 */
