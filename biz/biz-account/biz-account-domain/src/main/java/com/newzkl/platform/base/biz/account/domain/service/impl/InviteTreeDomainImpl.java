@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.account.domain.service.InviteTreeDomain;
 import com.newzkl.platform.base.biz.account.model.invitetree.dto.InviteTreeDTO;
 import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +40,6 @@ public class InviteTreeDomainImpl implements InviteTreeDomain {
     private final AccountRepository accountRepository;
 
     @Override
-    @DistributedLock(key = "'invite-tree:bind:' + #descendantAccountId", waitTime = 10, leaseTime = 30)
     @Transactional(rollbackFor = Exception.class)
     public void bind(Long descendantAccountId, Long ancestorAccountId) {
         ThrowsException.isTrue(descendantAccountId == null || ancestorAccountId == null,
