@@ -219,6 +219,10 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
         /** 服务套餐购买 */
         SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
+        /** 保证金充值 */
+        CHANNEL_RECHARGE(36, "渠道采购金充值"),
+        CHANNEL_ORDER_PAY(37, "分发订单派发扣款"),
+        CHANNEL_DEDUCT(38, "渠道采购金扣款"),
         ;
 
         @EnumValue

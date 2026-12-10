@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.tenant.model.req.TenantQuery;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantSaveReq;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 
 /**
  * 租户领域服务
@@ -56,19 +57,19 @@ public interface TenantDomain {
     /**
      * 充值采购金
      *
-     * @param id     租户 ID
-     * @param amount 充值金额 (分)
+     * @param channelId 渠道账号 ID
+     * @param amount    充值金额
      */
-    void recharge(Long id, long amount);
+    void recharge(Long channelId, Money amount);
 
     /**
      * 扣减采购金
      *
-     * @param id          租户 ID
-     * @param amount      扣减金额 (分)
+     * @param channelId   渠道账号 ID
+     * @param amount      扣减金额
      * @param description 描述
      */
-    void deduct(Long id, long amount, String description);
+    void deduct(Long channelId, Money amount, String description);
 
     /**
      * 扣减渠道采购金
@@ -77,7 +78,7 @@ public interface TenantDomain {
      * @param amount    扣减金额 (分)
      * @param orderNo   渠道订单号
      */
-    void deductChannelPurchase(Long channelId, long amount, String orderNo);
+    void deductChannelPurchase(Long channelId, Money amount, String orderNo);
 
     /**
      * 根据请求域名解析租户 ID

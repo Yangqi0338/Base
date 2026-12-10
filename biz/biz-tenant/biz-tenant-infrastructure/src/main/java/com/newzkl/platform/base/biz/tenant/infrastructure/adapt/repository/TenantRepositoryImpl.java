@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.tenant.infrastructure.dao.TenantDAO;
 import com.newzkl.platform.base.biz.tenant.infrastructure.entity.TenantDO;
 import com.newzkl.platform.base.biz.tenant.model.dto.TenantDTO;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantQuery;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -36,13 +37,18 @@ public class TenantRepositoryImpl implements TenantRepository {
     }
 
     @Override
+    public int deleteById(Long id) {
+        return tenantDAO.deleteById(id);
+    }
+
+    @Override
     public TenantDTO getById(Long id) {
         return TransferUtils.transfer(tenantDAO.selectById(id), TenantDTO.class);
     }
 
     @Override
     public Page<TenantDTO> page(TenantQuery query) {
-        Page<TenantDO> doPage = new Page<>(query.getPageNum(), query.getPageSize());
+        Page<TenantDO> doPage = RepositorySupport.page(query);
         LambdaQueryWrapper<TenantDO> wrapper = new LambdaQueryWrapper<TenantDO>()
                 .eq(TenantDO::getDelFlag, 0)
                 .like(StrUtil.isNotBlank(query.getName()), TenantDO::getName, query.getName())

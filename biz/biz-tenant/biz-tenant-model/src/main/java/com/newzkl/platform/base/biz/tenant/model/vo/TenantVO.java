@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.tenant.model.vo;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
@@ -22,6 +24,21 @@ public class TenantVO {
     private String code;
 
     /**
+     * 渠道平台账号 ID (租户采购金账户)
+     */
+    private Long channelId;
+
+    /**
+     * 渠道平台应用 ID
+     */
+    private String appId;
+
+    /**
+     * 渠道平台应用密钥
+     */
+    private String appSecret;
+
+    /**
      * 请求域名
      */
     private String requestDomain;
@@ -29,9 +46,9 @@ public class TenantVO {
     private String remark;
 
     /**
-     * 租户渠道商在总平台的渠道采购金当前余额，单位为分，可为负数
+     * 租户渠道采购金余额
      */
-    private long channelPurchaseBalance;
+    private Money channelPurchaseBalance;
 
     private LocalDateTime gmtCreate;
 }

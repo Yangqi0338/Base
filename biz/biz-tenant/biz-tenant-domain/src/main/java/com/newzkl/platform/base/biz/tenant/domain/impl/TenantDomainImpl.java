@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -88,16 +89,13 @@ public class TenantDomainImpl implements TenantDomain {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         requireExist(id);
-        TenantDTO tenant = new TenantDTO();
-        tenant.setId(id);
-        tenant.setDelFlag(1);
-        tenantRepository.edit(tenant);
+        tenantRepository.deleteById(id);
     }
 
     @Override
     public TenantVO detail(Long id) {
         TenantDTO tenant = requireExist(id);
-        Map<Long, Long> balances = tenant.getChannelId() == null ? Map.of()
+        Map<Long, Money> balances = tenant.getChannelId() == null ? Map.of()
                 : tenantPurchaseApi.queryChannelPurchaseBalances(List.of(tenant.getChannelId()));
         return toTenantVO(tenant, balances);
     }
@@ -110,7 +108,7 @@ public class TenantDomainImpl implements TenantDomain {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        Map<Long, Long> balances = tenantPurchaseApi.queryChannelPurchaseBalances(channelIds);
+        Map<Long, Money> balances = tenantPurchaseApi.queryChannelPurchaseBalances(channelIds);
         Page<TenantVO> voPage = new Page<>(dtoPage.getCurrent(), dtoPage.getSize(), dtoPage.getTotal());
         voPage.setRecords(dtoPage.getRecords().stream()
                 .map(tenant -> toTenantVO(tenant, balances))
@@ -119,27 +117,20 @@ public class TenantDomainImpl implements TenantDomain {
     }
 
     @Override
-    public void recharge(Long id, long amount) {
-        ThrowsException.isTrue(amount <= 0, AccountErrorCode.PARAM_ERROR, "充值金额必须为正数");
-        requireExist(id);
-        tenantPurchaseApi.rechargePurchase(id, amount);
-        log.info("[TenantDomain] 租户 {} 充值 {} 分", id, amount);
+    public void recharge(Long channelId, Money amount) {
+        tenantPurchaseApi.rechargePurchase(channelId, amount);
+        log.info("[TenantDomain] 渠道 {} 充值 {} 元", channelId, amount.getAmount());
     }
 
     @Override
-    public void deduct(Long id, long amount, String description) {
-        ThrowsException.isTrue(amount <= 0, AccountErrorCode.PARAM_ERROR, "扣减金额必须为正数");
-        requireExist(id);
-        long current = tenantPurchaseApi.queryPurchaseBalance(id);
-        ThrowsException.isTrue(current < amount, AccountErrorCode.PARAM_ERROR,
-                "采购金不足: 当前 {} 分, 需扣减 {} 分", current, amount);
+    public void deduct(Long id, Money amount, String description) {
         tenantPurchaseApi.deductPurchase(id, amount, description);
         log.info("[TenantDomain] 租户 {} 扣减 {} 分, 操作: {}", id, amount, description);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deductChannelPurchase(Long channelId, long amount, String orderNo) {
+    public void deductChannelPurchase(Long channelId, Money amount, String orderNo) {
         TenantDTO tenant = tenantRepository.getByChannelIdForUpdate(channelId);
         ThrowsException.isNull(tenant, BaseErrorCode.NO_AUTH, "渠道账号未关联有效租户");
         tenantPurchaseApi.initChannelPurchase(channelId, tenant.getName());
@@ -186,12 +177,11 @@ public class TenantDomainImpl implements TenantDomain {
 
     // ---- private ----
 
-    private TenantVO toTenantVO(TenantDTO tenant, Map<Long, Long> balances) {
+    private TenantVO toTenantVO(TenantDTO tenant, Map<Long, Money> balances) {
         TenantVO vo = TransferUtils.transfer(tenant, TenantVO.class);
         vo.setGmtCreate(tenant.getCreateTime());
-        if (tenant.getChannelId() != null) {
-            vo.setChannelPurchaseBalance(balances.getOrDefault(tenant.getChannelId(), 0L));
-        }
+        vo.setChannelPurchaseBalance(tenant.getChannelId() == null ? Money.ZERO
+                : balances.getOrDefault(tenant.getChannelId(), Money.ZERO));
         return vo;
     }
 
