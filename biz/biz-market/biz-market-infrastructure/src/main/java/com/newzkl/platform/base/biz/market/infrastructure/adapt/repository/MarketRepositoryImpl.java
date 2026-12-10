@@ -191,7 +191,7 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
             return null;
         }
         MarketDO marketDO = marketDAO.selectOne(Wrappers.<MarketDO>lambdaQuery()
-                .eq(MarketDO::getTenantId, tenantId)
+//                .eq(MarketDO::getTenantId, tenantId)
                 .eq(MarketDO::getMarketType, MarketEnum.MarketTypeEnum.EXCLUSIVE)
                 .last("LIMIT 1"));
         return marketDO == null ? null : marketDO.getId();

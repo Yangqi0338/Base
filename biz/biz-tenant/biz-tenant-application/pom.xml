@@ -19,11 +19,11 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-tenant-model</artifactId>
+            <artifactId>biz-tenant-domain</artifactId>
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-tenant-domain</artifactId>
+            <artifactId>ddd-application</artifactId>
         </dependency>
     </dependencies>
 </project>

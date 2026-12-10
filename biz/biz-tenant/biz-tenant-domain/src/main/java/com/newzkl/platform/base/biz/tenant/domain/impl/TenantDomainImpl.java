@@ -5,11 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.tenant.domain.TenantDomain;
-import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantChannelApi;
-import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantInitSqlApi;
-import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantInitYamlApi;
-import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantMarketApi;
-import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantPurchaseApi;
+import com.newzkl.platform.base.biz.tenant.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.tenant.domain.adapt.repository.TenantRepository;
 import com.newzkl.platform.base.biz.tenant.model.dto.TenantChannelDTO;
 import com.newzkl.platform.base.biz.tenant.model.dto.TenantDTO;
@@ -22,10 +18,7 @@ import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
-import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,8 +49,6 @@ public class TenantDomainImpl implements TenantDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    // 共用渠道开户的手机号锁，覆盖租户事务提交
-    @DistributedLock(key = "'account:phone:' + #req.phone", waitTime = 10, leaseTime = 30)
     public Long create(TenantCreateReq req) {
         TenantChannelApi channelApi = tenantChannelApiProvider.getIfAvailable();
         ThrowsException.isTrue(channelApi == null, BaseErrorCode.NOT_SERVICE);
@@ -206,8 +197,7 @@ public class TenantDomainImpl implements TenantDomain {
 
     private TenantDTO requireExist(Long id) {
         TenantDTO tenant = tenantRepository.getById(id);
-        ThrowsException.isTrue(tenant == null || (tenant.getDelFlag() != null && tenant.getDelFlag() == 1),
-                AccountErrorCode.PARAM_ERROR, "租户不存在: {}", id);
+        ThrowsException.isNull(tenant, "租户");
         return tenant;
     }
 }

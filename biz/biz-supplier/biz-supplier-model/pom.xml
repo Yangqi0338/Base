@@ -19,6 +19,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-model</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>ddd-facade</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

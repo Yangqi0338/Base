@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.tenant.model.req.TenantSaveReq;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +36,7 @@ import java.util.zip.ZipOutputStream;
 @RestController
 @RequestMapping("/tenant")
 @RequiredArgsConstructor
+@RoleLimit(client= AccountEnum.Client.ADMIN)
 public class TenantController {
 
     private static final String ZIP_FORMAT = "zip";
@@ -45,7 +47,7 @@ public class TenantController {
      * 创建租户
      */
     @PostMapping("create")
-    @RoleLimit(AccountEnum.Identity.PLATFORM)
+    @DistributedLock(key = "'account:phone:' + #req.phone", waitTime = 10, leaseTime = 30)
     public PlatformResult<Long> create(@RequestBody @Valid TenantCreateReq req) {
         return PlatformResult.success(tenantDomain.create(req));
     }
@@ -110,7 +112,6 @@ public class TenantController {
      * @return 租户初始化信息及部署包下载地址
      */
     @GetMapping(value = "initConfig", params = "format!=" + ZIP_FORMAT)
-    @RoleLimit(AccountEnum.Identity.PLATFORM)
     public PlatformResult<TenantInitConfigVO> initConfig(@RequestParam Long id, HttpServletRequest request) {
         TenantInitConfigVO config = tenantDomain.getInitConfig(id);
         config.setDownloadUrl(request.getRequestURI() + "?id=" + id + "&format=" + ZIP_FORMAT);
@@ -125,7 +126,6 @@ public class TenantController {
      * @throws IOException 写出部署包失败
      */
     @GetMapping(value = "initConfig", params = "format=" + ZIP_FORMAT)
-    @RoleLimit(AccountEnum.Identity.PLATFORM)
     public void downloadInitZip(@RequestParam Long id, HttpServletResponse response) throws IOException {
         TenantInitFilesDTO files = tenantDomain.getInitFiles(id);
         String disposition = ContentDisposition.attachment().filename("tenant-" + id + "-init.zip").build().toString();

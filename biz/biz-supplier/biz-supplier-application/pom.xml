@@ -21,10 +21,6 @@
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-supplier-model</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-account-domain</artifactId>
         </dependency>
         <dependency>
@@ -33,7 +29,7 @@
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-infrastructure</artifactId>
+            <artifactId>ddd-application</artifactId>
         </dependency>
     </dependencies>
 

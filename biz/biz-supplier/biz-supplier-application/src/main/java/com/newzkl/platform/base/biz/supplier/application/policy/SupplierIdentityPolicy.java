@@ -18,7 +18,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.CompanyInfoVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
-import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,7 +40,7 @@ public class SupplierIdentityPolicy extends AbsIdentityPolicy {
 
     private final SupplierDomain supplierDomain;
 
-    @RpcReference
+//    @RpcReference
     private AccountFacade accountFacade;
 
     @Override
