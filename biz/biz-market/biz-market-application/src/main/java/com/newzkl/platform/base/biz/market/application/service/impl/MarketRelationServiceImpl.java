@@ -20,6 +20,7 @@ import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ import java.util.Map;
  *
  * @author KC
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MarketRelationServiceImpl implements MarketRelationService {
@@ -100,12 +102,12 @@ public class MarketRelationServiceImpl implements MarketRelationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void publishSpuToExclusiveMarket(Long tenantId, Long spuId) {
-        ThrowsException.isNull(tenantId, BaseErrorCode.PARAM, "租户ID不能为空");
+    public void publishSpuToExclusiveMarket(Long channelId, Long spuId) {
+        ThrowsException.isNull(channelId, BaseErrorCode.PARAM, "渠道账号ID不能为空");
         ThrowsException.isNull(spuId, BaseErrorCode.PARAM, "SPU ID不能为空");
-        Long marketId = marketDomain.queryExclusiveMarketIdByTenantId(tenantId);
+        Long marketId = marketDomain.queryExclusiveMarketId(channelId);
         if (marketId == null) {
-            log.warn("[MarketRelation] 租户 {} 未找到专属市场, SPU {}", tenantId, spuId);
+            log.warn("[MarketRelation] 渠道 {} 未找到专属市场, SPU {}", channelId, spuId);
             return;
         }
         if (marketDomain.existsMarketGoods(marketId, spuId)) {

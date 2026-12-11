@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.tenant.domain.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -10,15 +11,19 @@ import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantInitSqlApi;
 import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantInitYamlApi;
 import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantMarketApi;
 import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantPurchaseApi;
+import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantSupplierApi;
+import com.newzkl.platform.base.biz.tenant.domain.adapt.api.TenantSupplierStatApi;
 import com.newzkl.platform.base.biz.tenant.domain.adapt.repository.TenantRepository;
 import com.newzkl.platform.base.biz.tenant.model.dto.TenantChannelDTO;
 import com.newzkl.platform.base.biz.tenant.model.dto.TenantDTO;
 import com.newzkl.platform.base.biz.tenant.model.dto.TenantInitFilesDTO;
+import com.newzkl.platform.base.biz.tenant.model.dto.TenantSupplierStatDTO;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantCreateReq;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantQuery;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantSaveReq;
+import com.newzkl.platform.base.biz.tenant.model.req.TenantSupplierQuery;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantExt;
-import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
+import com.newzkl.platform.base.biz.tenant.model.vo.TenantSupplierVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -54,6 +59,8 @@ public class TenantDomainImpl implements TenantDomain {
     private final TenantInitSqlApi tenantInitSqlApi;
     private final ObjectProvider<TenantInitYamlApi> tenantInitYamlApiProvider;
     private final ObjectProvider<TenantChannelApi> tenantChannelApiProvider;
+    private final ObjectProvider<TenantSupplierApi> tenantSupplierApiProvider;
+    private final ObjectProvider<TenantSupplierStatApi> tenantSupplierStatApiProvider;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -104,37 +111,51 @@ public class TenantDomainImpl implements TenantDomain {
     @Override
     public TenantVO detail(Long id) {
         TenantDTO tenant = requireExist(id);
-        Map<Long, Money> balances = tenant.getChannelId() == null ? Map.of()
-                : tenantPurchaseApi.queryChannelPurchaseBalances(List.of(tenant.getChannelId()));
-        return toTenantVO(tenant, balances);
+        List<Long> channelIds = tenant.getChannelId() == null ? List.of() : List.of(tenant.getChannelId());
+        Map<Long, Money> balances = channelIds.isEmpty() ? Map.of()
+                : tenantPurchaseApi.queryChannelPurchaseBalances(channelIds);
+        return toTenantVO(tenant, balances,
+                querySupplierCounts(List.of(tenant.getId())),
+                queryChannelStats(channelIds));
     }
 
     @Override
     public Page<TenantVO> page(TenantQuery query) {
         Page<TenantDTO> dtoPage = tenantRepository.page(query);
+        List<Long> tenantIds = dtoPage.getRecords().stream()
+                .map(TenantDTO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
         List<Long> channelIds = dtoPage.getRecords().stream()
                 .map(TenantDTO::getChannelId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
         Map<Long, Money> balances = tenantPurchaseApi.queryChannelPurchaseBalances(channelIds);
+        Map<Long, Long> supplierCounts = querySupplierCounts(tenantIds);
+        Map<Long, TenantSupplierStatDTO> stats = queryChannelStats(channelIds);
         Page<TenantVO> voPage = new Page<>(dtoPage.getCurrent(), dtoPage.getSize(), dtoPage.getTotal());
         voPage.setRecords(dtoPage.getRecords().stream()
-                .map(tenant -> toTenantVO(tenant, balances))
+                .map(tenant -> toTenantVO(tenant, balances, supplierCounts, stats))
                 .toList());
         return voPage;
+    }
+
+    @Override
+    public Page<TenantSupplierVO> supplierPage(TenantSupplierQuery query) {
+        TenantDTO tenant = requireExist(query.getTenantId());
+        TenantSupplierApi supplierApi = tenantSupplierApiProvider.getIfAvailable();
+        ThrowsException.isTrue(supplierApi == null, BaseErrorCode.NOT_SERVICE);
+        Page<TenantSupplierVO> page = supplierApi.page(tenant.getId(), query);
+        fillSupplierStats(tenant.getChannelId(), page.getRecords());
+        return page;
     }
 
     @Override
     public void recharge(Long channelId, Money amount) {
         tenantPurchaseApi.rechargePurchase(channelId, amount);
         log.info("[TenantDomain] 渠道 {} 充值 {} 元", channelId, amount.getAmount());
-    }
-
-    @Override
-    public void deduct(Long id, Money amount, String description) {
-        tenantPurchaseApi.deductPurchase(id, amount, description);
-        log.info("[TenantDomain] 租户 {} 扣减 {} 分, 操作: {}", id, amount, description);
     }
 
     @Override
@@ -165,13 +186,12 @@ public class TenantDomainImpl implements TenantDomain {
     }
 
     @Override
-    public TenantInitConfigVO getInitConfig(Long id) {
-        TenantDTO tenant = requireExist(id);
-        TenantInitConfigVO vo = new TenantInitConfigVO();
-        vo.setTenantId(id);
-        vo.setTenantName(tenant.getName());
-        vo.setOpenapiBaseUrl("/openapi/v1");
-        return vo;
+    public Long resolveChannelIdByTenantId(Long tenantId) {
+        if (tenantId == null) {
+            return null;
+        }
+        TenantDTO tenant = tenantRepository.getById(tenantId);
+        return tenant == null ? null : tenant.getChannelId();
     }
 
     @Override
@@ -186,11 +206,60 @@ public class TenantDomainImpl implements TenantDomain {
 
     // ---- private ----
 
-    private TenantVO toTenantVO(TenantDTO tenant, Map<Long, Money> balances) {
+    private Map<Long, Long> querySupplierCounts(List<Long> tenantIds) {
+        TenantSupplierApi supplierApi = tenantSupplierApiProvider.getIfAvailable();
+        if (supplierApi == null || CollUtil.isEmpty(tenantIds)) {
+            return Map.of();
+        }
+        return supplierApi.countByTenantIds(tenantIds);
+    }
+
+    private Map<Long, TenantSupplierStatDTO> queryChannelStats(List<Long> channelIds) {
+        TenantSupplierStatApi statApi = tenantSupplierStatApiProvider.getIfAvailable();
+        if (statApi == null || CollUtil.isEmpty(channelIds)) {
+            return Map.of();
+        }
+        return statApi.summaryByChannelIds(channelIds);
+    }
+
+    private void fillSupplierStats(Long channelId, List<TenantSupplierVO> records) {
+        if (channelId == null || CollUtil.isEmpty(records)) {
+            return;
+        }
+        TenantSupplierStatApi statApi = tenantSupplierStatApiProvider.getIfAvailable();
+        if (statApi == null) {
+            return;
+        }
+        List<Long> supplierIds = records.stream()
+                .map(TenantSupplierVO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (supplierIds.isEmpty()) {
+            return;
+        }
+        Map<Long, TenantSupplierStatDTO> stats = statApi.summaryBySupplierIds(channelId, supplierIds);
+        for (TenantSupplierVO record : records) {
+            TenantSupplierStatDTO stat = stats.get(record.getId());
+            if (stat == null) {
+                continue;
+            }
+            record.setGoodsCount(stat.getGoodsCount());
+            record.setTradeAmount(stat.getTradeAmount());
+        }
+    }
+
+    private TenantVO toTenantVO(TenantDTO tenant, Map<Long, Money> balances,
+                                Map<Long, Long> supplierCounts,
+                                Map<Long, TenantSupplierStatDTO> stats) {
         TenantVO vo = TransferUtils.transfer(tenant, TenantVO.class);
         vo.setGmtCreate(tenant.getCreateTime());
         vo.setChannelPurchaseBalance(tenant.getChannelId() == null ? Money.ZERO
                 : balances.getOrDefault(tenant.getChannelId(), Money.ZERO));
+        vo.setSupplierCount(supplierCounts.getOrDefault(tenant.getId(), 0L));
+        TenantSupplierStatDTO stat = tenant.getChannelId() == null ? null : stats.get(tenant.getChannelId());
+        vo.setGoodsCount(stat == null || stat.getGoodsCount() == null ? 0L : stat.getGoodsCount());
+        vo.setTradeAmount(stat == null || stat.getTradeAmount() == null ? Money.ZERO : stat.getTradeAmount());
         return vo;
     }
 

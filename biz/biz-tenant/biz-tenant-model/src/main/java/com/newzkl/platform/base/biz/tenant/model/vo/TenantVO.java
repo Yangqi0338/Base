@@ -50,5 +50,20 @@ public class TenantVO {
      */
     private Money channelPurchaseBalance;
 
+    /**
+     * 供应商数量
+     */
+    private Long supplierCount;
+
+    /**
+     * 售出商品件数
+     */
+    private Long goodsCount;
+
+    /**
+     * 成交金额
+     */
+    private Money tradeAmount;
+
     private LocalDateTime gmtCreate;
 }

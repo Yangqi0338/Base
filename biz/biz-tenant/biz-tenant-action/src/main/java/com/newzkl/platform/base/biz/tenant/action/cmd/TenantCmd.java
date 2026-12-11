@@ -26,18 +26,4 @@ public class TenantCmd {
         private Money amount;
     }
 
-    /**
-     * 扣减采购金请求
-     */
-    @Data
-    public static class DeductReq {
-        @NotNull(message = "渠道账号ID不能为空")
-        private Long id;
-
-        @Positive
-        @NotNull(message = "扣减金额不能为空")
-        private Money amount;
-
-        private String description;
-    }
 }

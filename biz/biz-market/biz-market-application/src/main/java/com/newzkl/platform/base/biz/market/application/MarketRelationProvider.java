@@ -34,6 +34,6 @@ public class MarketRelationProvider implements MarketRelationFacade {
 
     @Override
     public void publishSpuToExclusiveMarket(MarketSpuPublishRpcReq req) {
-        marketRelationService.publishSpuToExclusiveMarket(req.getTenantId(), req.getSpuId());
+        marketRelationService.publishSpuToExclusiveMarket(req.getChannelId(), req.getSpuId());
     }
 }

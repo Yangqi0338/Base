@@ -44,13 +44,4 @@ public interface TenantPurchaseApi {
      * @param amount    充值金额
      */
     void rechargePurchase(Long accountId, Money amount);
-
-    /**
-     * 扣减租户采购金
-     *
-     * @param accountId 钱包账户 ID
-     * @param amount    扣减金额
-     * @param remark    操作备注
-     */
-    void deductPurchase(Long accountId, Money amount, String remark);
 }

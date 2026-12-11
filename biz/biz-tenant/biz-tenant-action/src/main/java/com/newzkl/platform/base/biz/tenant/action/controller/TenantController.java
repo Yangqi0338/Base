@@ -7,12 +7,12 @@ import com.newzkl.platform.base.biz.tenant.model.dto.TenantInitFilesDTO;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantCreateReq;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantQuery;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantSaveReq;
-import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
+import com.newzkl.platform.base.biz.tenant.model.req.TenantSupplierQuery;
+import com.newzkl.platform.base.biz.tenant.model.vo.TenantSupplierVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -85,36 +85,24 @@ public class TenantController {
     }
 
     /**
+     * 分页查询租户下供应商
+     *
+     * @param query 查询条件
+     * @return 供应商分页
+     */
+    @PostMapping("supplier/page")
+    @RoleLimit(AccountEnum.Identity.PLATFORM)
+    public PlatformResult<Page<TenantSupplierVO>> supplierPage(@RequestBody @Valid TenantSupplierQuery query) {
+        return PlatformResult.success(tenantDomain.supplierPage(query));
+    }
+
+    /**
      * 充值采购金
      */
     @PostMapping("recharge")
     public PlatformResult<Void> recharge(@RequestBody @Valid TenantCmd.RechargeReq req) {
         tenantDomain.recharge(req.getId(), req.getAmount());
         return PlatformResult.success();
-    }
-
-    /**
-     * 扣减采购金
-     */
-    @PostMapping("deduct")
-    public PlatformResult<Void> deduct(@RequestBody @Valid TenantCmd.DeductReq req) {
-        tenantDomain.deduct(req.getId(), req.getAmount(), req.getDescription());
-        return PlatformResult.success();
-    }
-
-    /**
-     * 获取新租户初始化配置
-     *
-     * @param id 租户 ID
-     * @param request 当前请求
-     * @return 租户初始化信息及部署包下载地址
-     */
-    @GetMapping(value = "initConfig", params = "format!=" + ZIP_FORMAT)
-    @RoleLimit(AccountEnum.Identity.PLATFORM)
-    public PlatformResult<TenantInitConfigVO> initConfig(@RequestParam Long id, HttpServletRequest request) {
-        TenantInitConfigVO config = tenantDomain.getInitConfig(id);
-        config.setDownloadUrl(request.getRequestURI() + "?id=" + id + "&format=" + ZIP_FORMAT);
-        return PlatformResult.success(config);
     }
 
     /**
