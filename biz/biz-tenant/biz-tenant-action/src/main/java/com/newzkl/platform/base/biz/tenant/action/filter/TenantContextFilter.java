@@ -6,8 +6,10 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.common.net.InetAddresses;
 import com.newzkl.platform.base.biz.tenant.domain.TenantDomain;
 import com.newzkl.platform.base.biz.tenant.domain.context.TenantContext;
+import com.newzkl.platform.base.biz.tenant.infrastructure.config.TenantInitProperties;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +17,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -40,6 +44,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
     private static final long NOT_TENANT = -1L;
 
     private final TenantDomain tenantDomain;
+
+    private final TenantInitProperties tenantInitProperties;
 
     /**
      * 域名 -> 租户 ID 缓存，避免每个请求都查 tenant 表
@@ -92,9 +98,12 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
     private Long resolveDomainTenantId(HttpServletRequest request) {
         String domain = resolveDomain(request);
-        // IP 地址不参与租户域名解析，避免无意义的租户查询
-        if (StrUtil.isBlank(domain) || InetAddresses.isInetAddress(domain)) {
+        if (StrUtil.isBlank(domain)) {
             return null;
+        }
+        // IP 地址默认不查租户表，测试环境走 Nacos IP 映射
+        if (InetAddresses.isInetAddress(domain)) {
+            return resolveIpTenantId(domain);
         }
         Long cached = tenantDomainCache.getIfPresent(domain);
         if (cached != null) {
@@ -102,6 +111,23 @@ public class TenantContextFilter extends OncePerRequestFilter {
         }
         Long tenantId = tenantDomain.resolveClientId(domain);
         tenantDomainCache.put(domain, tenantId == null ? NOT_TENANT : tenantId);
+        return tenantId;
+    }
+
+    /**
+     * 测试环境按 Nacos 配置的 IP -> tenantId 返回租户
+     *
+     * @param ip 请求 IP
+     * @return 租户 ID，未命中或生产环境返回 null
+     */
+    private Long resolveIpTenantId(String ip) {
+        if (SecurityContextHolder.isProd()) {
+            return null;
+        }
+        Long tenantId = tenantInitProperties.getIpTenantMapping().get(ip);
+        if (tenantId != null) {
+            log.debug("[TenantContext] test ip {} -> tenantId={}", ip, tenantId);
+        }
         return tenantId;
     }
 
