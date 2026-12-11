@@ -23,7 +23,7 @@
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-utils</artifactId>
+            <artifactId>ddd-facade</artifactId>
         </dependency>
     </dependencies>
 </project>

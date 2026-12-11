@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.model.entity;
 
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.AllArgsConstructor;
@@ -118,4 +119,14 @@ public class MaterialDTO extends BaseDTO {
      * @ext AI 来源时存生成任务号, 本地上传为空
      */
     private String sourceBizNo;
+
+    /**
+     * 所属文件夹
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private AiEnum.PromptCategory scene;
 }

@@ -276,7 +276,8 @@ public class QuerySupport {
                 }
                 field = sortFieldEnum.getField();
                 String enumMode = sortFieldEnum.getMode();
-                if (StrUtil.isNotBlank(enumMode)) {
+                // 方向优先级: 前端 sortMode > 枚举 mode > getSortItems 兜底 DESC
+                if (StrUtil.isBlank(mode) && StrUtil.isNotBlank(enumMode)) {
                     mode = enumMode;
                 }
             }

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 // TODO[infra-auth satoken]: import cn.dev33.satoken.stp.StpUtil; (登出属 auth 基础设施)
 
 import cn.hutool.core.util.StrUtil;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.SmsApi;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
@@ -21,9 +22,7 @@ import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
 import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -54,6 +53,7 @@ public class UserClientDomainImpl implements UserClientDomain {
     private final MemberAssembler memberAssembler;
 
     private final AccountDomain accountDomain;
+    private final SmsApi smsApi;
 
     @Override
     public Long memberSave(MemberReq memberCommand) {
@@ -145,11 +145,7 @@ public class UserClientDomainImpl implements UserClientDomain {
             ThrowsException.exception(AccountErrorCode.PARAM_ERROR, "用户不存在");
         }
 
-        VerificationCodeReq codeReq = new VerificationCodeReq();
-        codeReq.setPhone(account.getPhone());
-        codeReq.setCode(req.getCode());
-        codeReq.setType(SmsEnum.Type.IM_DEL);
-        accountRepository.verificationCode(codeReq);
+        smsApi.imDel(account.getPhone(), req.getCode());
 
         account.setState(AccountEnum.State.DESTROY);
         account.setCancelTime(LocalDateTime.now());

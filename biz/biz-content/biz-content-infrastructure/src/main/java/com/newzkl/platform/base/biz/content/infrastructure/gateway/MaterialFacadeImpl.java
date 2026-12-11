@@ -67,6 +67,11 @@ public class MaterialFacadeImpl implements MaterialFacade {
     }
 
     @Override
+    public List<MaterialSpuVideoCountRpcVO> spuVideoCounts(MaterialSpuIdsRpcQuery query) {
+        return materialDomain.spuVideoCounts(query.getSpuIdList());
+    }
+
+    @Override
     public MaterialFileVO verify(MaterialFileRpcQuery query) {
         String url = query.getUrl();
         MaterialFileMeta meta = materialFileApi.verify(url);
@@ -85,5 +90,16 @@ public class MaterialFacadeImpl implements MaterialFacade {
     @Override
     public void passSpuVideos(MaterialAuditReq command) {
         materialDomain.passSpuVideos(command.getSpuId());
+    }
+
+    @Override
+    public MaterialVideoVO prepareSpuImage(MaterialSpuImageBindRpcCommand command) {
+        return materialDomain.copyOrCreateSpuMaterial(command.getAccountId(), MaterialEnum.MediaType.IMAGE,
+                command.getMaterialId(), command.getUrl());
+    }
+
+    @Override
+    public void appendSpuImageRelations(MaterialSpuImageRelationsRpcCommand command) {
+        materialDomain.appendSpuImageRelations(command.getAccountId(), command.getSpuId(), command.getMaterialIds());
     }
 }

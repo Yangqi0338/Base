@@ -50,4 +50,10 @@ public class MaterialUploadReq {
      */
     @Size(max = 64)
     private String sourceBizNo;
+
+    /**
+     * 目标文件夹
+     * @ext 仅普通素材生效; 为空落默认文件夹
+     */
+    private Long folderId;
 }

@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
 import com.newzkl.platform.base.biz.account.model.level.vo.LevelVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.model.constant.EntitlementErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
@@ -21,14 +20,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -247,16 +244,6 @@ class AccountEntitlementDomainImplTest {
         when(entitlementRepository.expire(any())).thenReturn(3);
 
         assertEquals(3, entitlementDomain.expire());
-    }
-
-    @Test
-    @DisplayName("激活按账号+端+场景加分布式锁")
-    void shouldLockActivationByAccountClientPlan() throws NoSuchMethodException {
-        Method activate = AccountEntitlementDomainImpl.class.getMethod("activate", EntitlementActivateReq.class);
-        DistributedLock lock = activate.getAnnotation(DistributedLock.class);
-
-        assertNotNull(lock, "activate 必须声明 @DistributedLock");
-        assertEquals("'entitlement:' + #req.accountId + ':' + #req.client + ':' + #req.planType", lock.key());
     }
 
     private EntitlementActivateReq req(Long levelId, Integer validityHours) {

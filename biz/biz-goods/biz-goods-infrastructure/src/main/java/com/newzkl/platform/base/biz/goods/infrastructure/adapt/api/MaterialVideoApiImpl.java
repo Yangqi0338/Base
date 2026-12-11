@@ -3,7 +3,10 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.content.facade.MaterialFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialAuditReq;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuImageBindRpcCommand;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuImageRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoCountRpcVO;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
@@ -16,11 +19,13 @@ import org.springframework.stereotype.Component;
 import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * SPU 短视频关联端口实现
  *
- * <p>跨域只在此触碰 content 域 {@code MaterialRelationFacade}, 绑定规则与存储均在内容域</p>
+ * <p>跨域只在此触碰 content 域 {@code MaterialFacade}, 绑定规则与存储均在内容域</p>
  *
  * @author KC
  */
@@ -78,9 +83,39 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
     }
 
     @Override
+    public Map<Long, Integer> spuVideoCounts(List<Long> spuIds) {
+        if (spuIds == null || spuIds.isEmpty()) {
+            return Map.of();
+        }
+        MaterialSpuIdsRpcQuery query = new MaterialSpuIdsRpcQuery();
+        query.setSpuIdList(spuIds);
+        return materialFacade.spuVideoCounts(query).stream()
+                .collect(Collectors.toMap(MaterialSpuVideoCountRpcVO::getSpuId,
+                        MaterialSpuVideoCountRpcVO::getVideoCount));
+    }
+
+    @Override
     public void passSpuVideos(Long spuId) {
         MaterialAuditReq auditReq = new MaterialAuditReq();
         auditReq.setSpuId(spuId);
         materialFacade.passSpuVideos(auditReq);
+    }
+
+    @Override
+    public MaterialVideoDTO prepareSpuImage(Long accountId, MaterialInfo material) {
+        MaterialSpuImageBindRpcCommand command = new MaterialSpuImageBindRpcCommand();
+        command.setAccountId(accountId);
+        command.setMaterialId(material.getId());
+        command.setUrl(material.getUrl());
+        return TransferUtils.transfer(materialFacade.prepareSpuImage(command), MaterialVideoDTO.class);
+    }
+
+    @Override
+    public void appendSpuImageRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        MaterialSpuImageRelationsRpcCommand command = new MaterialSpuImageRelationsRpcCommand();
+        command.setAccountId(accountId);
+        command.setSpuId(spuId);
+        command.setMaterialIds(materialIds);
+        materialFacade.appendSpuImageRelations(command);
     }
 }

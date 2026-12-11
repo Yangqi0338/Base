@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -34,7 +35,8 @@ import java.time.LocalDateTime;
         @TableIndex(name = "account_url", type = IndexTypeEnum.UNIQUE,
                 fields = {"accountId", "bizTypeKey", "url", "delFlag"}),
         @TableIndex(name = "account_type_id", fields = {"accountId", "mediaType", "delFlag", "id"}),
-        @TableIndex(name = "account_biz_id", fields = {"accountId", "bizType", "delFlag", "id"})
+        @TableIndex(name = "account_biz_id", fields = {"accountId", "bizType", "delFlag", "id"}),
+        @TableIndex(name = "account_folder_id", fields = {"accountId", "folderId", "delFlag", "id"})
 })
 public class MaterialDO extends BaseDO {
 
@@ -160,4 +162,15 @@ public class MaterialDO extends BaseDO {
      */
     @ColumnType(length = 64)
     private String sourceBizNo;
+
+    /**
+     * 所属文件夹
+     * @ext biz-sys 文件夹主键, 普通素材未选文件夹时落默认文件夹
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private AiEnum.PromptCategory scene;
 }

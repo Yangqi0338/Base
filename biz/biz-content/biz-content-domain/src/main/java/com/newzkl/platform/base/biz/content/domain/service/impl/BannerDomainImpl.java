@@ -12,6 +12,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.properties.BannerProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,9 +32,10 @@ public class BannerDomainImpl implements BannerDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void createBanner(BannerReq req, int maxEnabledCount) {
+    public void createBanner(BannerReq req) {
+        BannerBizType bizType = req.getBizType();
         CommonEnum.YesOrNo isEnabled = req.getIsEnabled() == null ? CommonEnum.YesOrNo.NO : req.getIsEnabled();
-        assertEnabledCount(req.getBizType(), null, isEnabled, maxEnabledCount);
+        assertEnabledCount(bizType, null, isEnabled, BannerProperties.maxEnabledCount(bizType));
 
         BannerDTO banner = TransferUtils.transfer(req, BannerDTO::new);
         banner.setId(null);
@@ -44,12 +46,13 @@ public class BannerDomainImpl implements BannerDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateBanner(BannerReq req, int maxEnabledCount) {
+    public void updateBanner(BannerReq req) {
         BannerDTO existing = bannerRepository.getById(req.getId());
         ThrowsException.isNull(existing, BaseErrorCode.NODATA, "轮播图记录不存在");
 
+        BannerBizType bizType = req.getBizType();
         CommonEnum.YesOrNo isEnabled = req.getIsEnabled() == null ? existing.getIsEnabled() : req.getIsEnabled();
-        assertEnabledCount(req.getBizType(), req.getId(), isEnabled, maxEnabledCount);
+        assertEnabledCount(bizType, req.getId(), isEnabled, BannerProperties.maxEnabledCount(bizType));
 
         BannerDTO banner = TransferUtils.transfer(req, BannerDTO::new);
         banner.setIsEnabled(isEnabled);
@@ -78,8 +81,8 @@ public class BannerDomainImpl implements BannerDomain {
     }
 
     @Override
-    public List<BannerRes> listEnabled(BannerBizType bizType, int limit) {
-        return TransferUtils.transfers(bannerRepository.listEnabled(bizType, limit), BannerRes.class);
+    public List<BannerRes> listEnabled(BannerBizType bizType) {
+        return TransferUtils.transfers(bannerRepository.listEnabled(bizType, BannerProperties.maxEnabledCount(bizType)), BannerRes.class);
     }
 
     /**

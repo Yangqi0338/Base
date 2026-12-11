@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.model.req;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -81,4 +83,10 @@ public class MaterialUploadItemReq {
      */
     @Size(max = 255)
     private String videoShowSpuName;
+
+    /**
+     * 使用场景
+     * @ext 编辑未传时保留原值
+     */
+    private AiEnum.PromptCategory scene;
 }

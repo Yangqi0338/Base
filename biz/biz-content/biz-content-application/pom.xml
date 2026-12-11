@@ -17,5 +17,9 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-content-domain</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>ddd-application</artifactId>
+        </dependency>
     </dependencies>
 </project>

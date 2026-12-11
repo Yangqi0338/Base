@@ -1,13 +1,17 @@
 package com.newzkl.platform.base.biz.content.domain.material;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoCountRpcVO;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.query.MaterialSpuStatQuery;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.req.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.req.ProjectSaveReq.ProjectVideoReq;
 import com.newzkl.platform.base.biz.content.model.req.SpuVideoUploadReq;
 import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialCapacityRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialSpuStatRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialVideoInfo;
@@ -30,14 +34,29 @@ public interface MaterialDomain {
      *
      * <p>同账号、同业务类型下按地址复用素材。同业务类型换地址时，若新地址未被使用，更新原素材</p>
      *
-     * @param accountId 当前账号 ID
+     * @param accountId     当前账号 ID
      * @param targetBizType 目标业务类型
-     * @param materialId 源素材 ID，可空
-     * @param url 视频地址，可空；有值时优先于源素材地址
+     * @param materialId    源素材 ID，可空
+     * @param url           视频地址，可空；有值时优先于源素材地址
      * @return 目标视频素材，未指定账号或目标业务类型时返回 null
      */
     MaterialVideoVO copyOrCreateVideo(Long accountId, MaterialEnum.BizType targetBizType,
                                       Long materialId, String url);
+
+    /**
+     * 按媒体类型复制或创建 SPU 绑定素材
+     *
+     * <p>图片走普通素材（bizType 为空），视频对应 {@link MaterialEnum.BizType#SPU_VIDEO}；
+     * 同账号、同业务类型下按地址复用素材</p>
+     *
+     * @param accountId  当前账号 ID
+     * @param mediaType  媒体类型
+     * @param materialId 源素材 ID，可空
+     * @param url        素材地址，可空；有值时优先于源素材地址
+     * @return 目标素材，未指定账号或媒体类型时返回 null
+     */
+    MaterialVideoVO copyOrCreateSpuMaterial(Long accountId, MaterialEnum.MediaType mediaType,
+                                            Long materialId, String url);
 
     /**
      * 上传商品短视频素材并绑定多个 SPU
@@ -153,13 +172,51 @@ public interface MaterialDomain {
     /**
      * 批量逻辑删除素材
      *
-     * <p>整批校验通过后一次性删除, 任一素材不存在或已被业务引用则整批失败</p>
+     * <p>整批校验通过后一次性删除。普通素材连带删除商品引用关系(商品 video 字段不动)并扣减文件夹计数;
+     * 业务素材已被引用则整批失败</p>
      *
      * @param accountId   账号 ID
      * @param materialNos 素材业务号列表, 重复业务号按一条处理
-     * @throws BusinessException 素材不存在或不属于当前账号、已被业务引用时抛出
+     * @throws BusinessException 素材不存在或不属于当前账号、业务素材已被引用时抛出
      */
     void delete(Long accountId, List<String> materialNos);
+
+    /**
+     * 批量移动普通素材到指定文件夹
+     *
+     * @param accountId   当前账号 ID
+     * @param materialNos 素材业务号列表
+     * @param folderId    目标文件夹
+     * @throws BusinessException 素材不存在、含业务素材或文件夹不属于当前账号时抛出
+     */
+    void move(Long accountId, List<String> materialNos, Long folderId);
+
+    /**
+     * 查询素材库容量
+     *
+     * @param accountId 当前账号 ID
+     * @return 已用条数(仅普通素材)与容量上限
+     */
+    MaterialCapacityRes capacity(Long accountId);
+
+    /**
+     * 统计普通素材关联的商品
+     *
+     * <p>聚合商品引用关系, 按关联素材数降序、商品主键升序; 返回前 N 个商品与全部商品主键</p>
+     *
+     * @param accountId 当前账号 ID
+     * @param query     媒体类型、文件夹与返回数量
+     * @return 商品统计, 无关联时集合为空
+     */
+    MaterialSpuStatRes spuStat(Long accountId, MaterialSpuStatQuery query);
+
+    /**
+     * 批量统计 SPU 绑定的不同视频素材数量
+     *
+     * @param spuIds SPU 主键列表
+     * @return 有绑定的 SPU 数量列表，无绑定时不返回对应项
+     */
+    List<MaterialSpuVideoCountRpcVO> spuVideoCounts(List<Long> spuIds);
 
     /**
      * 为商品追加多个短视频关联
@@ -169,6 +226,15 @@ public interface MaterialDomain {
      * @param materialIds 已校验的商品短视频 ID，按展示顺序
      */
     void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds);
+
+    /**
+     * 为商品追加多个图片素材关联
+     *
+     * @param accountId   当前账号 ID
+     * @param spuId       商品 ID
+     * @param materialIds 已校验的商品图片素材 ID，按展示顺序
+     */
+    void appendSpuImageRelations(Long accountId, Long spuId, List<Long> materialIds);
 
     /**
      * 查素材关联的业务主键列表

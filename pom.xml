@@ -60,6 +60,7 @@
         <druid.version>1.2.22</druid.version>
 
         <qiniu.version>7.5.0</qiniu.version>
+        <aliyun-oss.version>3.17.4</aliyun-oss.version>
         <huaweicloud.version>3.1.60</huaweicloud.version>
         <zxing.version>3.5.3</zxing.version>
         <easyexcel.version>4.0.3</easyexcel.version>
@@ -67,6 +68,8 @@
         <jsoup.version>1.15.3</jsoup.version>
         <qdox.version>2.1.0</qdox.version>
         <jetbrains-annotations.version>24.1.0</jetbrains-annotations.version>
+
+        <spring-ai.version>1.1.8</spring-ai.version>
 
         <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
     </properties>
@@ -117,6 +120,15 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!--
             <dependency>
                 <groupId>org.apache.dubbo</groupId>
@@ -225,7 +237,15 @@
                         <groupId>org.dromara.autotable</groupId>
                         <artifactId>auto-table-strategy-all</artifactId>
                     </exclusion>
+                    <exclusion>
+                        <groupId>org.apache.commons</groupId>
+                        <artifactId>commons-lang3</artifactId>
+                    </exclusion>
                 </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-spring-boot</artifactId>
             </dependency>
             <dependency>
                 <groupId>com.mysql</groupId>
@@ -277,6 +297,11 @@
                 <groupId>com.qiniu</groupId>
                 <artifactId>qiniu-java-sdk</artifactId>
                 <version>${qiniu.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aliyun.oss</groupId>
+                <artifactId>aliyun-sdk-oss</artifactId>
+                <version>${aliyun-oss.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.alibaba</groupId>
@@ -339,6 +364,16 @@
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.soabase.record-builder</groupId>
+            <artifactId>record-builder-core</artifactId>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 
     <repositories>
@@ -394,6 +429,13 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading</argLine>
+                </configuration>
             </plugin>
         </plugins>
 

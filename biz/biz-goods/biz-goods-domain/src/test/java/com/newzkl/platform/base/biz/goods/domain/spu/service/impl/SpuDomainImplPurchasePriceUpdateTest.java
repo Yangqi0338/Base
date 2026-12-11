@@ -93,7 +93,8 @@ class SpuDomainImplPurchasePriceUpdateTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, null);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, null,
+                SpuDomainImplTestSupport.spuAssembler());
         when(spuRepository.skuUpdate(any())).thenReturn(1);
     }
 

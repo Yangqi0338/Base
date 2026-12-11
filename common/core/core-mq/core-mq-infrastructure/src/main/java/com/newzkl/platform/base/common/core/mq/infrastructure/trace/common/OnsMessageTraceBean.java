@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.common.core.mq.infrastructure.trace.common;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.RandomStringUtils;
 
 import org.apache.rocketmq.common.message.Message;
 import org.slf4j.MDC;
@@ -31,7 +31,7 @@ public class OnsMessageTraceBean {
         try {
             String traceId = message.getUserProperty(TRACE_ID);
             if (StrUtil.isBlank(traceId)) {
-                traceId = RandomStringUtils.random(16, true, true).toLowerCase();
+                traceId = RandomUtil.randomString(16).toLowerCase();
             }
             MDC.put(TRACE_ID, traceId);
         } catch (Exception e) {

@@ -91,4 +91,17 @@ public interface MaterialRepository {
      * @return 影响行数
      */
     int delete(MaterialQuery query);
+
+    /**
+     * 将指定素材从原文件夹移到目标文件夹
+     *
+     * <p>仅命中当前仍在原文件夹的素材, 返回值即实际移动条数</p>
+     *
+     * @param accountId    账号 ID
+     * @param materialIds  素材主键
+     * @param fromFolderId 原文件夹, 为空表示未归档
+     * @param toFolderId   目标文件夹
+     * @return 实际移动条数
+     */
+    int moveFolder(Long accountId, List<Long> materialIds, Long fromFolderId, Long toFolderId);
 }

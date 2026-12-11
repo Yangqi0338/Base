@@ -18,7 +18,7 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.util.StrUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -161,11 +161,11 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                 dto.setPrice(vo.getSellPrice());
             }
             dto.setSellNum(vo.getSellNum());
-            if (StringUtils.isNotBlank(vo.getSpuName())) {
+            if (StrUtil.isNotBlank(vo.getSpuName())) {
                 dto.setSpuName(vo.getSpuName());
             }
-            String img = StringUtils.isNotBlank(vo.getSkuImg()) ? vo.getSkuImg() : vo.getSpuImg();
-            if (StringUtils.isNotBlank(img)) {
+            String img = StrUtil.isNotBlank(vo.getSkuImg()) ? vo.getSkuImg() : vo.getSpuImg();
+            if (StrUtil.isNotBlank(img)) {
                 dto.setMainImage(img);
             }
             if (vo.getStoreId() != null) {

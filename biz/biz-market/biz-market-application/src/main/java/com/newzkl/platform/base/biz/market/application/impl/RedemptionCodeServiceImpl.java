@@ -2,8 +2,8 @@ package com.newzkl.platform.base.biz.market.application.impl;
 
 import com.newzkl.platform.base.biz.market.application.RedemptionCodeService;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.AccountEntitlementApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.CacheApi;
 import com.newzkl.platform.base.biz.market.domain.market.RedemptionCodeDomain;
-import com.newzkl.platform.base.biz.market.domain.market.support.RedemptionCodeRedeemLimiter;
 import com.newzkl.platform.base.biz.market.model.dto.market.AccountEntitlementActivateDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.AccountEntitlementDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.RedemptionCodeRedeemDTO;
@@ -33,20 +33,20 @@ public class RedemptionCodeServiceImpl implements RedemptionCodeService {
 
     private final AccountEntitlementApi accountEntitlementApi;
 
-    private final RedemptionCodeRedeemLimiter redemptionCodeRedeemLimiter;
+    private final CacheApi cacheApi;
 
     @Override
     @DistributedLock(key = "'redemption:account:' + #accountId")
     @Transactional(rollbackFor = Exception.class)
     public RedemptionCodeRedeemRes redeem(String code, Long accountId, String phone,
                                           AccountEnum.Identity identity) {
-        redemptionCodeRedeemLimiter.checkNotFrozen(accountId);
+        cacheApi.checkRedemptionCodeNotFrozen(accountId);
         RedemptionCodeRedeemDTO result;
         try {
             result = redemptionCodeDomain.redeem(code, accountId, phone, identity);
         } catch (BusinessException e) {
             if (e.equalsCode(RedemptionCodeErrorCode.CODE_NOT_FOUND)) {
-                redemptionCodeRedeemLimiter.recordFailure(accountId);
+                cacheApi.recordRedemptionCodeFailure(accountId);
             }
             throw e;
         }
@@ -64,7 +64,7 @@ public class RedemptionCodeServiceImpl implements RedemptionCodeService {
             log.info("[market][redemption] 券码核销完成 batchId={} accountId={} packageId={}",
                     result.getBatchId(), accountId, result.getPackageId());
         }
-        redemptionCodeRedeemLimiter.clear(accountId);
+        cacheApi.redemptionCodeClear(accountId);
         return TransferUtils.transfer(result, RedemptionCodeRedeemRes::new);
     }
 }

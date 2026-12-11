@@ -163,6 +163,11 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
+         * 文件夹:条目数量增减(素材新增/删除/移动)
+         */
+        String FOLDER_COUNT_EVENT = "folder:count";
+        String FOLDER_COUNT_SYS_MESSAGE = "folder-count-sys-message";
+        /**
          * 素材:展示信息编辑后同步正常渠道视频
          */
         String MATERIAL_EDIT_EVENT = "material:edit";
@@ -177,6 +182,11 @@ public interface MQ {
          */
         String MATERIAL_RELATION_CREATE_EVENT = "material:relation:create";
         String MATERIAL_RELATION_CREATE_BI_MESSAGE = "material-relation-create-bi-message";
+        /**
+         * 素材保存事件(新增/编辑，含 folderId 触发文件夹计数更新)
+         */
+        String MATERIAL_SAVE_EVENT = "material:save";
+        String MATERIAL_SAVE_SYS_MESSAGE = "material-save-sys-message";
         /**
          * 渠道正常视频引用新增
          */

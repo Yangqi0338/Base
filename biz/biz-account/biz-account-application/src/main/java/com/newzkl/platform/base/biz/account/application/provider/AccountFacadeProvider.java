@@ -36,6 +36,7 @@ import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
@@ -360,6 +361,7 @@ public class AccountFacadeProvider implements AccountFacade {
      * <p>透传 {@link InviteTreeDomain#bind}, 防环校验与锁在 domain; 校验不通过直接抛业务异常</p>
      */
     @Override
+    @DistributedLock(key = "'invite-tree:bind:' + #req.descendantAccountId", waitTime = 10, leaseTime = 30)
     public boolean bindInvite(InviteTreeBindRpcReq req) {
         inviteTreeDomain.bind(req.getDescendantAccountId(), req.getAncestorAccountId());
         return true;

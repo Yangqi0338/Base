@@ -29,4 +29,9 @@ public class MaterialCreatedEvent implements Serializable {
      * 业务发生时间
      */
     private LocalDateTime occurredAt;
+
+    /**
+     * 文件夹主键（普通素材），可空
+     */
+    private Long folderId;
 }

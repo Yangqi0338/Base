@@ -21,19 +21,10 @@
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-job-domain</artifactId>
         </dependency>
-        <!-- @XxlJob / XxlJobSpringExecutor / XxlJobHelper -->
-        <dependency>
-            <groupId>com.xuxueli</groupId>
-            <artifactId>xxl-job-core</artifactId>
-        </dependency>
         <!-- #126: fill 路径末发 JOB_CONTEXT_CLEAR 通知 (MQUtil) -->
         <dependency>
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-mq-infrastructure</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base.core</groupId>
-            <artifactId>core-mq-model</artifactId>
         </dependency>
     </dependencies>
 </project>

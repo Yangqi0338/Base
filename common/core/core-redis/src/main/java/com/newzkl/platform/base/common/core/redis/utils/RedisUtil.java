@@ -84,6 +84,10 @@ public class RedisUtil extends RedisInternalUtil {
         return RedisListUtil.pushLast(key, values);
     }
 
+    public static void lTrim(String key, int start, int end) {
+        RedisListUtil.trim(key, start, end);
+    }
+
     public static List<Object> lRange(String key, long start, long end) {
         return RedisListUtil.range(key, start, end);
     }

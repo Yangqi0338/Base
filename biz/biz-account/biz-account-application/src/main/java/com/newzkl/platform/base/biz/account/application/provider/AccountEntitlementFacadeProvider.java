@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcVO
 import com.newzkl.platform.base.biz.account.model.entitlement.req.EntitlementActivateReq;
 import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
 import com.newzkl.platform.base.biz.account.model.entitlement.vo.EntitlementVO;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class AccountEntitlementFacadeProvider implements AccountEntitlementFacad
     private final AccountEntitlementService accountEntitlementService;
 
     @Override
+    @DistributedLock(key = "'entitlement:' + #req.accountId + ':' + #req.client + ':' + #req.planType")
     public AccountEntitlementRpcVO activate(AccountEntitlementActivateRpcReq req) {
         EntitlementActivateReq activateReq = TransferUtils.transfer(req, EntitlementActivateReq::new);
         EntitlementVO entitlement = entitlementDomain.activate(activateReq);

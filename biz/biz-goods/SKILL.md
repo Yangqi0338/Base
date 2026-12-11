@@ -87,6 +87,8 @@ version: "1.2"
 
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 触发条件 | 身份/权限 | 下游链路 | CodeGraph 证据 |
 |---|---|---|---|---|---|---|
+| HTTP POST | SpuController.spuCount | /goods/spu/spuCount | 当前账号全部 SPU 按销售状态计数，旧查询 body 忽略 | SUPPLIER，当前登录 accountId | SpuDomain.spuStateCounts → SpuRepository.stateCountMap；一次分组查询，五状态补零 | 2026-12-07 SpuControllerStateCountTest |
+| HTTP POST | SpuController.videoBind | /goods/spu/video/bind | 按 spuId 与 List<MaterialInfo> 追加绑定，空列表不修改 | SUPPLIER，当前登录 accountId | SpuDomain.appendSpuVideos → MaterialVideoApi.prepareSpuVideo / SpuRepository.spuUpdate / MaterialFacade.appendSpuVideoRelations | 2026-12-07 SpuControllerVideoBindTest |
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。

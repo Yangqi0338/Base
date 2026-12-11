@@ -1,4 +1,4 @@
-﻿<!-- generated: project-skill-docs-v1 -->
+<!-- generated: project-skill-docs-v1 -->
 # biz-sys 参考资料索引
 
 本目录是 biz-sys 的按需参考库，不是独立规则入口。施工时先读取同级 SKILL.md 与 rules/ 三份规则，再按任务类型和业务关键词加载最少必要文档；不得把整目录当作代码事实。

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
 import cn.hutool.core.bean.copier.CopyOptions;
 import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
@@ -34,6 +35,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockDeductCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
+import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuStateCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
@@ -102,6 +104,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
     private final ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
+    private final SpuAssembler spuAssembler;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -137,23 +140,17 @@ public class SpuDomainImpl implements SpuDomain {
     @Transactional(rollbackFor = Exception.class)
     public Long spuCreate(SpuReq req) {
         SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
-                CopyOptions.create().setIgnoreProperties("video"));
+                CopyOptions.create().setIgnoreProperties("video", "img", "scrollImg", "detail"));
         spuDTO.setChannelType(SpuEnum.ChannelType.SELECTION);
         spuDTO.setSkuList(TransferUtils.transfers(req.getSkuList(), SkuDTO::new));
-        List<Long> materialIds = new ArrayList<>();
-        Map<Long, String> resolvedUrls = new HashMap<>();
-        List<String> videos = new ArrayList<>();
-        if (CollUtil.isNotEmpty(req.getVideo())) {
-            for (MaterialInfo material : req.getVideo()) {
-                MaterialVideoDTO prepared = materialVideoApi.prepareSpuVideo(req.getAccountId(), material);
-                String previousUrl = resolvedUrls.putIfAbsent(prepared.getId(), prepared.getUrl());
-                ThrowsException.isTrue(previousUrl != null && !previousUrl.equals(prepared.getUrl()),
-                        BaseErrorCode.PARAM, "同一视频素材不能指定不同地址");
-                materialIds.add(prepared.getId());
-                videos.add(prepared.getUrl());
-            }
-        }
-        spuDTO.setVideo(videos);
+        PreparedMaterials videoMaterials = prepareSpuVideos(req.getAccountId(), req.getVideo());
+        List<Long> videoMaterialIds = videoMaterials.materialIds();
+        spuDTO.setVideo(videoMaterials.urls());
+        spuDTO.setImg(req.getImg());
+        PreparedMaterials scrollImgMaterials = prepareSpuImages(req.getAccountId(), req.getScrollImg());
+        spuDTO.setScrollImg(scrollImgMaterials.urls());
+        PreparedMaterials detailMaterials = prepareSpuImages(req.getAccountId(), req.getDetail());
+        spuDTO.setDetail(detailMaterials.urls());
         // 构建并保存SKU
         List<SkuDTO> skuDTOList = buildSkuList(spuDTO);
 
@@ -173,8 +170,14 @@ public class SpuDomainImpl implements SpuDomain {
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
-        if (!materialIds.isEmpty()) {
-            materialVideoApi.appendSpuVideoRelations(spu.getAccountId(), spuId, materialIds);
+        if (!videoMaterialIds.isEmpty()) {
+            materialVideoApi.appendSpuVideoRelations(spu.getAccountId(), spuId, videoMaterialIds);
+        }
+        List<Long> allImageMaterialIds = new ArrayList<>();
+        allImageMaterialIds.addAll(scrollImgMaterials.materialIds());
+        allImageMaterialIds.addAll(detailMaterials.materialIds());
+        if (!allImageMaterialIds.isEmpty()) {
+            materialVideoApi.appendSpuImageRelations(spu.getAccountId(), spuId, allImageMaterialIds);
         }
         log.info("[goods][spu] 商品创建完成 spuId={} accountId={} skuCount={}",
                 spuId, spu.getAccountId(), skuDTOList.size());
@@ -463,10 +466,10 @@ public class SpuDomainImpl implements SpuDomain {
         }
         if (CollUtil.isNotEmpty(snapshot.getImageList())) {
             spu.setImg(CollUtil.getFirst(snapshot.getImageList()));
-            spu.setScrollImg(CollUtil.join(snapshot.getImageList(), ","));
+            spu.setScrollImg(List.copyOf(snapshot.getImageList()));
         }
         if (StrUtil.isNotBlank(snapshot.getRichDesc())) {
-            spu.setDetail(snapshot.getRichDesc());
+            spu.setDetail(List.of(snapshot.getRichDesc()));
         }
         if (CollUtil.isNotEmpty(snapshot.getSellingPoints())) {
             spu.setSearchKey(CollUtil.join(snapshot.getSellingPoints(), ","));
@@ -580,37 +583,67 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void spuUpdate(SpuReq req) {
-        // 准备素材并收集素材ID
-        List<Long> materialIds = new ArrayList<>();
-        Map<Long, String> resolvedUrls = new HashMap<>();
-        List<String> videos = new ArrayList<>();
-        if (CollUtil.isNotEmpty(req.getVideo())) {
-            for (MaterialInfo material : req.getVideo()) {
-                MaterialVideoDTO prepared = materialVideoApi.prepareSpuVideo(req.getAccountId(), material);
-                String previousUrl = resolvedUrls.putIfAbsent(prepared.getId(), prepared.getUrl());
-                ThrowsException.isTrue(previousUrl != null && !previousUrl.equals(prepared.getUrl()),
-                        BaseErrorCode.PARAM, "同一视频素材不能指定不同地址");
-                materialIds.add(prepared.getId());
-                videos.add(prepared.getUrl());
-            }
-        }
+        // 准备视频素材并收集素材ID
+        PreparedMaterials videoMaterials = prepareSpuVideos(req.getAccountId(), req.getVideo());
+        List<Long> videoMaterialIds = videoMaterials.materialIds();
+
+        // 准备轮播图/详情素材
+        PreparedMaterials scrollImgMaterials = prepareSpuImages(req.getAccountId(), req.getScrollImg());
+        PreparedMaterials detailMaterials = prepareSpuImages(req.getAccountId(), req.getDetail());
 
         // 转换为 SpuDTO
         SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
-                CopyOptions.create().setIgnoreProperties("video"));
-        spuDTO.setVideo(videos);
+                CopyOptions.create().setIgnoreProperties("video", "img", "scrollImg", "detail"));
+        spuDTO.setVideo(videoMaterials.urls());
+        spuDTO.setImg(req.getImg());
+        spuDTO.setScrollImg(scrollImgMaterials.urls());
+        spuDTO.setDetail(detailMaterials.urls());
         spuDTO.setSkuList(TransferUtils.transfers(req.getSkuList(), SkuDTO::new));
 
         // 调用原有更新逻辑
         spuUpdate(spuDTO);
 
         // 更新素材关联
-        if (!materialIds.isEmpty()) {
-            materialVideoApi.appendSpuVideoRelations(req.getAccountId(), req.getId(), materialIds);
+        if (!videoMaterialIds.isEmpty()) {
+            materialVideoApi.appendSpuVideoRelations(req.getAccountId(), req.getId(), videoMaterialIds);
+        }
+        List<Long> allImageMaterialIds = new ArrayList<>();
+        allImageMaterialIds.addAll(scrollImgMaterials.materialIds());
+        allImageMaterialIds.addAll(detailMaterials.materialIds());
+        if (!allImageMaterialIds.isEmpty()) {
+            materialVideoApi.appendSpuImageRelations(req.getAccountId(), req.getId(), allImageMaterialIds);
         }
 
-        log.info("[goods][spu] 商品更新完成 spuId={} accountId={} materialCount={}",
-                req.getId(), req.getAccountId(), materialIds.size());
+        log.info("[goods][spu] 商品更新完成 spuId={} accountId={} videoCount={} imageCount={}",
+                req.getId(), req.getAccountId(), videoMaterialIds.size(), allImageMaterialIds.size());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void appendSpuVideos(Long accountId, Long spuId, List<MaterialInfo> video) {
+        SpuDTO spu = spuRepository.detail(spuId);
+        ThrowsException.isTrue(spu == null || !Objects.equals(accountId, spu.getAccountId()),
+                BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
+        PreparedMaterials prepared = prepareSpuVideos(accountId, video);
+        if (prepared.materialIds().isEmpty()) {
+            return;
+        }
+        Map<Long, String> distinctVideos = new LinkedHashMap<>();
+        for (int index = 0; index < prepared.materialIds().size(); index++) {
+            distinctVideos.putIfAbsent(prepared.materialIds().get(index), prepared.urls().get(index));
+        }
+        Set<String> mergedUrls = new LinkedHashSet<>();
+        if (spu.getVideo() != null) {
+            mergedUrls.addAll(spu.getVideo());
+        }
+        mergedUrls.addAll(distinctVideos.values());
+        SpuDTO patch = new SpuDTO();
+        patch.setId(spuId);
+        patch.setVideo(List.copyOf(mergedUrls));
+        spuRepository.spuUpdate(patch);
+        materialVideoApi.appendSpuVideoRelations(accountId, spuId, List.copyOf(distinctVideos.keySet()));
+        log.info("[goods][spu] 商品视频追加绑定完成 spuId={} accountId={} videoCount={}",
+                spuId, accountId, distinctVideos.size());
     }
 
 
@@ -1027,15 +1060,19 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public Page<SpuVO> querySpuPage(SpuQuery spuQuery) {
-        Page<SpuVO> spuPage = TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuVO.class);
-        // 是否已关联短视频: 列表页仅需标记, 一次批量查关联表
+        Page<SpuVO> spuPage = TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), spuAssembler::req2VO);
+        // 是否已关联短视频: 列表页一次批量查关联表, 同时回填数量与标记
         List<Long> spuIdList = spuPage.getRecords().stream()
                 .map(SpuVO::getId)
                 .filter(Objects::nonNull)
                 .toList();
-        Set<Long> spuIdsWithVideos = new HashSet<>(materialVideoApi.spuIdsWithVideos(spuIdList));
-        spuPage.getRecords().forEach(vo ->
-                vo.setUploadVideoFlag(spuIdsWithVideos.contains(vo.getId()) ? 1 : 0));
+        Map<Long, Integer> videoCounts = spuIdList.isEmpty()
+                ? Map.of() : materialVideoApi.spuVideoCounts(spuIdList);
+        spuPage.getRecords().forEach(vo -> {
+            int videoCount = videoCounts.getOrDefault(vo.getId(), 0);
+            vo.setVideoCount(videoCount);
+            vo.setUploadVideoFlag(videoCount > 0 ? 1 : 0);
+        });
         if (SecurityUtils.getClient() == AccountEnum.Client.CHANNEL) {
             List<Long> goodsIdList = distributionApi.getDistributedGoodsIdList(SecurityUtils.getAccountId());
             spuPage.getRecords().forEach(marketAllSpuVO -> {
@@ -1056,6 +1093,20 @@ public class SpuDomainImpl implements SpuDomain {
         ThrowsException.isTrue(spuQuery == null || CollUtil.isEmpty(spuQuery.getAccountIdList())
                 || spuQuery.getAccountIdList().stream().anyMatch(java.util.Objects::isNull), BaseErrorCode.PARAM, "SPU 计数必须指定非空账号范围");
         return spuRepository.countSpu(spuQuery);
+    }
+
+    @Override
+    public List<SpuStateCountRes> spuStateCounts(Long accountId) {
+        ThrowsException.isTrue(accountId == null, BaseErrorCode.PARAM, "SPU 状态统计必须指定账号");
+        Map<SpuEnum.State, Long> countMap = spuRepository.stateCountMap(accountId);
+        return Arrays.stream(SpuEnum.State.values())
+                .map(state -> {
+                    SpuStateCountRes result = new SpuStateCountRes();
+                    result.setState(state);
+                    result.setCount(countMap.getOrDefault(state, 0L));
+                    return result;
+                })
+                .toList();
     }
 
     /**
@@ -1186,12 +1237,12 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public SpuVO voByQuery(SpuQuery spuQuery) {
-        return TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);
+        return TransferUtils.transfer(spuRepository.detail(spuQuery), spuAssembler::req2VO);
     }
 
     @Override
     public List<SpuVO> listSelect(SpuQuery spuQuery) {
-        return TransferUtils.transfers(spuRepository.listSelect(spuQuery), SpuVO.class);
+        return TransferUtils.transfers(spuRepository.listSelect(spuQuery), spuAssembler::req2VO);
     }
 
     @Override
@@ -1901,6 +1952,74 @@ public class SpuDomainImpl implements SpuDomain {
         Long spuId = spu != null ? spu.getId() : null;
         eventApi.publishStockChange(skuId, spuId, quantity, null);
         log.info("[goods][stock] 库存追加成功 skuId={} qty={} operatorId={}", skuId, quantity, operatorId);
+    }
+
+    /**
+     * 预解析的素材集合
+     *
+     * @param materialIds 素材主键, 按展示顺序
+     * @param urls        素材地址, 与 materialIds 同序
+     */
+    private record PreparedMaterials(List<Long> materialIds, List<String> urls) {
+
+        /**
+         * 空集合
+         */
+        static PreparedMaterials empty() {
+            return new PreparedMaterials(List.of(), List.of());
+        }
+    }
+
+    /**
+     * 批量预解析视频素材并校验地址一致性
+     *
+     * @param accountId 当前账号 ID
+     * @param materials 素材入参，可空
+     * @return 预解析结果，保留原输入顺序与重复项
+     */
+    private PreparedMaterials prepareSpuVideos(Long accountId, List<MaterialInfo> materials) {
+        if (CollUtil.isEmpty(materials)) {
+            return PreparedMaterials.empty();
+        }
+        List<Long> materialIds = new ArrayList<>(materials.size());
+        List<String> urls = new ArrayList<>(materials.size());
+        Map<Long, String> resolvedUrls = new HashMap<>();
+        for (MaterialInfo material : materials) {
+            MaterialVideoDTO prepared = materialVideoApi.prepareSpuVideo(accountId, material);
+            String previousUrl = resolvedUrls.putIfAbsent(prepared.getId(), prepared.getUrl());
+            ThrowsException.isTrue(previousUrl != null && !previousUrl.equals(prepared.getUrl()),
+                    BaseErrorCode.PARAM, "同一视频素材不能指定不同地址");
+            materialIds.add(prepared.getId());
+            urls.add(prepared.getUrl());
+        }
+        return new PreparedMaterials(materialIds, urls);
+    }
+
+    /**
+     * 批量预解析图片素材并校验地址一致性
+     *
+     * <p>同一素材 ID 出现不同地址视为入参冲突; 返回素材主键与解析后地址, 供 SPU 字段落值与关系追加</p>
+     *
+     * @param accountId  当前账号 ID
+     * @param materials  素材入参, 可空
+     * @return 预解析结果, 入参为空时返回空集合
+     */
+    private PreparedMaterials prepareSpuImages(Long accountId, List<MaterialInfo> materials) {
+        if (CollUtil.isEmpty(materials)) {
+            return PreparedMaterials.empty();
+        }
+        List<Long> materialIds = new ArrayList<>(materials.size());
+        List<String> urls = new ArrayList<>(materials.size());
+        Map<Long, String> resolvedUrls = new HashMap<>();
+        for (MaterialInfo material : materials) {
+            MaterialVideoDTO prepared = materialVideoApi.prepareSpuImage(accountId, material);
+            String previousUrl = resolvedUrls.putIfAbsent(prepared.getId(), prepared.getUrl());
+            ThrowsException.isTrue(previousUrl != null && !previousUrl.equals(prepared.getUrl()),
+                    BaseErrorCode.PARAM, "同一图片素材不能指定不同地址");
+            materialIds.add(prepared.getId());
+            urls.add(prepared.getUrl());
+        }
+        return new PreparedMaterials(materialIds, urls);
     }
 
 }

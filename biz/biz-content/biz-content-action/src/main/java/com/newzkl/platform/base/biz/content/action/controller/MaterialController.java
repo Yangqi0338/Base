@@ -4,9 +4,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.query.MaterialSpuStatQuery;
 import com.newzkl.platform.base.biz.content.model.req.*;
 import com.newzkl.platform.base.biz.content.model.req.command.SpuVideoUnbindCommand;
 import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialCapacityRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialSpuStatRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -121,6 +124,39 @@ public class MaterialController {
     public PlatformResult<Boolean> delete(@Valid @RequestBody MaterialNoListReq req) {
         materialDomain.delete(SecurityUtils.getAccountId(), req.getMaterialNoList());
         return PlatformResult.success(Boolean.TRUE);
+    }
+
+    /**
+     * 批量移动普通素材到其他文件夹
+     *
+     * @param req 素材业务号列表与目标文件夹
+     * @return 是否移动成功
+     */
+    @PostMapping("/move")
+    public PlatformResult<Boolean> move(@Valid @RequestBody MaterialMoveReq req) {
+        materialDomain.move(SecurityUtils.getAccountId(), req.getMaterialNoList(), req.getFolderId());
+        return PlatformResult.success(Boolean.TRUE);
+    }
+
+    /**
+     * 查询素材库容量
+     *
+     * @return 已用条数与容量上限
+     */
+    @PostMapping("/capacity")
+    public PlatformResult<MaterialCapacityRes> capacity() {
+        return PlatformResult.success(materialDomain.capacity(SecurityUtils.getAccountId()));
+    }
+
+    /**
+     * 统计普通素材关联的商品
+     *
+     * @param query 媒体类型、文件夹与返回数量
+     * @return 前 N 个商品及数量、全部关联商品主键
+     */
+    @PostMapping("/spuStat")
+    public PlatformResult<MaterialSpuStatRes> spuStat(@Valid @RequestBody MaterialSpuStatQuery query) {
+        return PlatformResult.success(materialDomain.spuStat(SecurityUtils.getAccountId(), query));
     }
 
     /**

@@ -28,6 +28,11 @@ public class MaterialEnum {
         SPU_VIDEO(1, "商品短视频", CommonEnum.YesOrNo.NO),
         /** 项目视频 */
         PROJECT_VIDEO(2, "项目视频"),
+        /**
+         * 商品引用的普通素材
+         * <p>仅作关系类型: 商品选用已有普通素材时挂在原素材上, 素材本身 bizType 仍为空</p>
+         */
+        SPU_MATERIAL(3, "商品引用素材"),
         ;
 
         @EnumValue

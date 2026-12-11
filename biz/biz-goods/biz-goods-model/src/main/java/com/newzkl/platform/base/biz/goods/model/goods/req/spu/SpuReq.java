@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -41,15 +42,15 @@ public class SpuReq extends BaseDTO {
     /**
      * 轮播图
      */
-    private String scrollImg;
+    private List<@NotNull(message = "轮播图素材不能为空") MaterialInfo> scrollImg;
     /**
      * ** 搜索关键字,逗号隔开
      */
     private String searchKey;
     /**
-     * 图片
+     * 主图 (前端直传 URL)
      */
-    @NotEmpty
+    @NotBlank
     private String img;
     /**
      * 视频
@@ -58,7 +59,7 @@ public class SpuReq extends BaseDTO {
     /**
      * 详情
      */
-    private String detail;
+    private List<@NotNull(message = "详情素材不能为空") MaterialInfo> detail;
     /**
      * 自定义类型. 0 供应商商品 (查询)
      */

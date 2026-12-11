@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -77,4 +78,10 @@ public class AiImageSceneGenerateReq {
      * @ext 选填; 仅随任务请求快照落库, 不参与生成逻辑
      */
     private Long spuId;
+
+    /**
+     * 模板类目（使用场景）
+     * @ext 前端选择模板类目后传入，AI创建时保存在任务中，前端经 /material/upload 转素材时携带
+     */
+    private AiEnum.PromptCategory category;
 }

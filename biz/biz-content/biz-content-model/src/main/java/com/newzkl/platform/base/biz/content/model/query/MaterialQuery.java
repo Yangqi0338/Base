@@ -2,10 +2,10 @@ package com.newzkl.platform.base.biz.content.model.query;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -25,13 +25,17 @@ public class MaterialQuery extends BizPageQuery {
     /**
      * 媒体类型
      */
-    @NotNull
     private MaterialEnum.MediaType mediaType;
 
     /**
      * 素材来源
      */
     private MaterialEnum.Source source;
+
+    /**
+     * 素材名称（模糊匹配）
+     */
+    private String name;
 
     /**
      * 素材业务类型
@@ -65,6 +69,22 @@ public class MaterialQuery extends BizPageQuery {
      * 审核状态列表
      */
     private List<AuditEnum.State> auditStateList;
+
+    /**
+     * 文件夹主键
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private AiEnum.PromptCategory scene;
+
+    /**
+     * 关联商品主键列表
+     * @ext 非空时只返回关联了任一商品的素材
+     */
+    private List<Long> spuIdList;
 
     /**
      * 校验分页边界

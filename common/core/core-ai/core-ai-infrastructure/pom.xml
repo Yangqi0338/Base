@@ -16,34 +16,10 @@
     <name>core-ai-infrastructure</name>
     <description>AI 基础设施层（Spring AI 适配 + 向量库 + 自动装配）</description>
 
-    <properties>
-        <spring-ai.version>1.1.8</spring-ai.version>
-    </properties>
-
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.springframework.ai</groupId>
-                <artifactId>spring-ai-bom</artifactId>
-                <version>${spring-ai.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-ai-domain</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-ai-application</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
         </dependency>
         <!-- Spring AI OpenAI starter（含 spring-ai-openai + autoconfigure；手动创建 ChatModel/EmbeddingModel，指向 Kimi/百炼兼容端点） -->
         <dependency>
@@ -65,11 +41,6 @@
             <groupId>io.grpc</groupId>
             <artifactId>grpc-api</artifactId>
             <version>1.65.1</version>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

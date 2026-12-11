@@ -13,7 +13,6 @@ import com.newzkl.platform.base.biz.account.model.vo.AccountStructureVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.core.redis.utils.SmsMethod;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
@@ -40,11 +39,6 @@ import java.util.Objects;
 public class AccountRepositoryImpl extends RepositorySupport implements AccountRepository {
 
     private final AccountDAO accountDAO;
-
-    @Override
-    public Long findId(AccountQuery accountQuery) {
-        return findOneField(accountDAO, accountDAO.getLw(accountQuery), AccountDO::getId);
-    }
 
     @Override
     public List<Long> findIdList(AccountQuery accountQuery) {
@@ -180,18 +174,6 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
     @Override
     public <T> T getOne(AccountQuery query, Class<T> clazz) {
         return getOne(accountDAO, accountDAO.getLw(query), clazz);
-    }
-
-    @Override
-    public int accountCountByQuery(AccountQuery accountQuery) {
-//        return accountDAO.countByQuery(accountQuery);
-        return 0;
-    }
-
-    @Override
-    public void verificationCode(VerificationCodeReq verificationCodeReq) {
-        boolean isRight = SmsMethod.verificationCode(verificationCodeReq);
-        ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
     }
 
 }

@@ -80,4 +80,10 @@ public class AiImageDrawRequest {
      * @ext 选填; 仅随任务请求快照落库, 不参与生成逻辑
      */
     private Long spuId;
+
+    /**
+     * 模板类目（使用场景）
+     * @ext 前端选择模板类目传入; 仅随任务落库, 供前端转素材时回读, 不参与生成逻辑
+     */
+    private AiEnum.PromptCategory category;
 }

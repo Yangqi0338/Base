@@ -45,10 +45,19 @@ public class RedisListUtil extends RedisInternalUtil {
     public static <T> List<T> range(String key, long start, long end) {
         try {
             RList<T> list = redissonClient.getList(key);
+            int size = list.size();
+            if (size == 0) {
+                return new ArrayList<>();
+            }
             if (end == -1) {
                 return new ArrayList<>(list);
             }
-            return list.subList((int) start, (int) end + 1);
+            int from = (int) start;
+            int to = (int) Math.min(end + 1, size);
+            if (from >= to) {
+                return new ArrayList<>();
+            }
+            return list.subList(from, to);
         } catch (RedisException e) {
             throw new RuntimeException("Redis列表获取范围元素失败: key=" + key, e);
         }
@@ -93,9 +102,10 @@ public class RedisListUtil extends RedisInternalUtil {
     public static <T> void trim(String key, int start, int end) {
         try {
             RList<T> list = redissonClient.getList(key);
-            list.subList(start, end + 1);
+            list.trim(start, end);
         } catch (RedisException e) {
             throw new RuntimeException("Redis修剪列表失败: key=" + key, e);
         }
     }
+
 }
