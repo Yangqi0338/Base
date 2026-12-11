@@ -5,7 +5,8 @@ import com.newzkl.platform.base.biz.tenant.model.dto.TenantInitFilesDTO;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantCreateReq;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantQuery;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantSaveReq;
-import com.newzkl.platform.base.biz.tenant.model.vo.TenantInitConfigVO;
+import com.newzkl.platform.base.biz.tenant.model.req.TenantSupplierQuery;
+import com.newzkl.platform.base.biz.tenant.model.vo.TenantSupplierVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
@@ -55,21 +56,20 @@ public interface TenantDomain {
     Page<TenantVO> page(TenantQuery query);
 
     /**
+     * 分页查询租户下供应商
+     *
+     * @param query 查询条件
+     * @return 供应商分页
+     */
+    Page<TenantSupplierVO> supplierPage(TenantSupplierQuery query);
+
+    /**
      * 充值采购金
      *
      * @param channelId 渠道账号 ID
      * @param amount    充值金额
      */
     void recharge(Long channelId, Money amount);
-
-    /**
-     * 扣减采购金
-     *
-     * @param channelId   渠道账号 ID
-     * @param amount      扣减金额
-     * @param description 描述
-     */
-    void deduct(Long channelId, Money amount, String description);
 
     /**
      * 扣减渠道采购金
@@ -97,12 +97,12 @@ public interface TenantDomain {
     Long resolveTenantIdByChannelId(Long channelId);
 
     /**
-     * 获取租户初始化配置
+     * 根据租户 ID 查询渠道账号 ID
      *
-     * @param id 租户 ID
-     * @return 初始化配置
+     * @param tenantId 租户 ID
+     * @return 渠道账号 ID，不存在返回 null
      */
-    TenantInitConfigVO getInitConfig(Long id);
+    Long resolveChannelIdByTenantId(Long tenantId);
 
     /**
      * 获取租户初始化文件

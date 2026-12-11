@@ -67,11 +67,6 @@ public class TenantPurchaseApiImpl implements TenantPurchaseApi {
         purseFacade.purseRechargeWithTerm(request);
     }
 
-    @Override
-    public void deductPurchase(Long accountId, Money amount, String remark) {
-        deduct(accountId, PurseEnum.AlterType.CHANNEL_DEDUCT, amount, null, remark);
-    }
-
     private void deduct(Long accountId, PurseEnum.AlterType alterType, Money amount, String orderNo, String remark) {
         PurseAlterRpcReq request = new PurseAlterRpcReq();
         request.setAccountId(accountId);
