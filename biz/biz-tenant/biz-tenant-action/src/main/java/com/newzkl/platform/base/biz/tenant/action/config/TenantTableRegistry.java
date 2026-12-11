@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.tenant.action.config;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.tenant.infrastructure.tenant.TenantTable;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.stereotype.Component;
@@ -34,7 +35,7 @@ public class TenantTableRegistry {
                 .map(String::trim)
                 .filter(packageName -> !packageName.isEmpty())
                 .flatMap(packageName -> scanner.findCandidateComponents(packageName).stream())
-                .map(definition -> definition.getBeanClassName())
+                .map(BeanDefinition::getBeanClassName)
                 .filter(Objects::nonNull)
                 .map(this::tableName)
                 .filter(Objects::nonNull)
@@ -48,7 +49,7 @@ public class TenantTableRegistry {
      * @return true=租户表
      */
     public boolean isTenantTable(String tableName) {
-        return tenantTables.contains(tableName);
+        return tenantTables.contains(tableName) || tenantTables.contains("`"+tableName+"`");
     }
 
     /**
