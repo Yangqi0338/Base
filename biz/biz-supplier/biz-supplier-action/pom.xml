@@ -17,7 +17,7 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-supplier-domain</artifactId>
+            <artifactId>biz-supplier-application</artifactId>
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
