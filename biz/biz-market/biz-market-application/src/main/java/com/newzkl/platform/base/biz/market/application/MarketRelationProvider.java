@@ -26,7 +26,6 @@ public class MarketRelationProvider implements MarketRelationFacade {
     @Override
     public Long createExclusiveMarket(MarketExclusiveCreateRpcReq req) {
         MarketDTO market = new MarketDTO();
-        market.setTenantId(req.getTenantId());
         market.setMarketName(req.getMarketName());
         market.setMarketDesc(req.getMarketDesc());
         return marketRelationService.createExclusiveMarket(market, req.getChannelId());

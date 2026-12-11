@@ -92,14 +92,6 @@ public interface MarketRepository {
     void createMarketSupplier(MarketChannelRelationDTO relation);
 
     /**
-     * 按租户 ID 查询专属市场 ID
-     *
-     * @param tenantId 租户 ID
-     * @return 市场 ID，不存在返回 null
-     */
-    Long queryExclusiveMarketIdByTenantId(Long tenantId);
-
-    /**
      * 判断市场商品关系是否存在
      *
      * @param marketId 市场 ID

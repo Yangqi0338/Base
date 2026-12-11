@@ -186,18 +186,6 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
     }
 
     @Override
-    public Long queryExclusiveMarketIdByTenantId(Long tenantId) {
-        if (tenantId == null) {
-            return null;
-        }
-        MarketDO marketDO = marketDAO.selectOne(Wrappers.<MarketDO>lambdaQuery()
-//                .eq(MarketDO::getTenantId, tenantId)
-                .eq(MarketDO::getMarketType, MarketEnum.MarketTypeEnum.EXCLUSIVE)
-                .last("LIMIT 1"));
-        return marketDO == null ? null : marketDO.getId();
-    }
-
-    @Override
     public boolean existsMarketGoods(Long marketId, Long spuId) {
         if (marketId == null || spuId == null) {
             return false;

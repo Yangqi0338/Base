@@ -1,9 +1,8 @@
 package com.newzkl.platform.base.biz.market.facade.model;
 
+import com.newzkl.platform.base.common.ddd.facade.RpcReq;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-
-import java.io.Serializable;
 
 /**
  * SPU 发布到租户专属市场请求
@@ -11,13 +10,13 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class MarketSpuPublishRpcReq implements Serializable {
+public class MarketSpuPublishRpcReq extends RpcReq {
 
     /**
-     * 租户 ID
+     * 租户渠道账号 ID
      */
     @NotNull
-    private Long tenantId;
+    private Long channelId;
 
     /**
      * SPU ID
