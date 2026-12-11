@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.tenant.action.config;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.tenant.infrastructure.tenant.TenantTable;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
  *
  * @author KC
  */
+@Slf4j
 @Component
 public class TenantTableRegistry {
 
@@ -40,6 +42,7 @@ public class TenantTableRegistry {
                 .map(this::tableName)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
+        log.info("[TenantTableRegistry] registered tenant tables: {}", this.tenantTables);
     }
 
     /**
@@ -49,7 +52,46 @@ public class TenantTableRegistry {
      * @return true=租户表
      */
     public boolean isTenantTable(String tableName) {
-        return tenantTables.contains(tableName) || tenantTables.contains("`"+tableName+"`");
+        return tenantTables.contains(normalizeTableName(tableName));
+    }
+
+    /**
+     * 规范化 SQL 中的表名
+     *
+     * <p>MyBatis-Plus 租户插件传入的表名可能带引号（如 {@code 'supplier'}、
+     * {@code `supplier`}）或 schema 前缀，统一去掉后再匹配注册表。</p>
+     *
+     * @param tableName 原始表名
+     * @return 规范化后的表名
+     */
+    private String normalizeTableName(String tableName) {
+        if (tableName == null) {
+            return null;
+        }
+        String normalized = stripQuotes(tableName.trim());
+        int dot = normalized.lastIndexOf('.');
+        if (dot >= 0 && dot < normalized.length() - 1) {
+            normalized = stripQuotes(normalized.substring(dot + 1).trim());
+        }
+        return normalized;
+    }
+
+    /**
+     * 去掉表名两端的单引号、反引号或双引号
+     *
+     * @param value 表名
+     * @return 去引号后的表名
+     */
+    private String stripQuotes(String value) {
+        if (value == null || value.length() < 2) {
+            return value;
+        }
+        char first = value.charAt(0);
+        char last = value.charAt(value.length() - 1);
+        if ((first == '\'' || first == '`' || first == '"') && first == last) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
     }
 
     /**

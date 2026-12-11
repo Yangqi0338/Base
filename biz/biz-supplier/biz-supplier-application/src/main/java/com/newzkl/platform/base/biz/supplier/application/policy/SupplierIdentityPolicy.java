@@ -2,8 +2,6 @@ package com.newzkl.platform.base.biz.supplier.application.policy;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
-import com.newzkl.platform.base.biz.account.facade.AccountFacade;
-import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierRpcQuery;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
@@ -12,6 +10,7 @@ import com.newzkl.platform.base.biz.account.model.req.SupplierQuery;
 import com.newzkl.platform.base.biz.account.model.res.SupplierAuditRes;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
 import com.newzkl.platform.base.biz.supplier.domain.SupplierDomain;
+import com.newzkl.platform.base.biz.supplier.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.supplier.model.dto.SupplierDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -40,8 +39,7 @@ public class SupplierIdentityPolicy extends AbsIdentityPolicy {
 
     private final SupplierDomain supplierDomain;
 
-//    @RpcReference
-    private AccountFacade accountFacade;
+    private final AccountApi accountApi;
 
     @Override
     public AccountEnum.Identity support() {
@@ -184,10 +182,7 @@ public class SupplierIdentityPolicy extends AbsIdentityPolicy {
         if (accountIds == null || accountIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        AccountRpcQuery accountRpcQuery = new AccountRpcQuery();
-        accountRpcQuery.setClient(AccountEnum.Client.SUPPLIER);
-        accountRpcQuery.setIdList(accountIds.stream().distinct().toList());
-        return accountFacade.accountInfoList(accountRpcQuery)
+        return accountApi.accountInfoByIds(accountIds.stream().distinct().toList())
                 .stream()
                 .collect(Collectors.toMap(AccountRpcVO::getId, item -> item, (left, right) -> left));
     }
