@@ -32,7 +32,6 @@ import java.util.Map;
  *
  * @author KC
  */
-@Slf4j
 @Service
 @Slf4j
 @RequiredArgsConstructor
