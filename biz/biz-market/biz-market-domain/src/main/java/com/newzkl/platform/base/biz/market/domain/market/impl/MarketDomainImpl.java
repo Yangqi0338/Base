@@ -165,11 +165,6 @@ public class MarketDomainImpl implements MarketDomain {
     }
 
     @Override
-    public Long queryExclusiveMarketIdByTenantId(Long tenantId) {
-        return marketRepository.queryExclusiveMarketIdByTenantId(tenantId);
-    }
-
-    @Override
     public boolean existsMarketGoods(Long marketId, Long spuId) {
         return marketRepository.existsMarketGoods(marketId, spuId);
     }

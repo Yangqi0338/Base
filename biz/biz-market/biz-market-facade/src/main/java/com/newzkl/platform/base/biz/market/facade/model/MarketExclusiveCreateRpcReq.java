@@ -1,10 +1,9 @@
 package com.newzkl.platform.base.biz.market.facade.model;
 
+import com.newzkl.platform.base.common.ddd.facade.RpcReq;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-
-import java.io.Serializable;
 
 /**
  * 租户专属市场创建请求
@@ -12,13 +11,7 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class MarketExclusiveCreateRpcReq implements Serializable {
-
-    /**
-     * 租户 ID
-     */
-    @NotNull
-    private Long tenantId;
+public class MarketExclusiveCreateRpcReq extends RpcReq {
 
     /**
      * 市场名称

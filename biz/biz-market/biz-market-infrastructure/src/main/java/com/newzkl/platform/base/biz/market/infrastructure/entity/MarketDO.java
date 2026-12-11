@@ -19,38 +19,38 @@ public class MarketDO extends BaseDO {
     /**
      * 市场名称
      */
-    private String marketName;
+    protected String marketName;
     /**
      * 市场logo
      */
-    private String marketLogo;
+    protected String marketLogo;
     /**
      * 市场简介
      */
-    private String marketDesc;
+    protected String marketDesc;
     /**
      * 分类id
      */
     @Index
-    private Long categoryId;
+    protected Long categoryId;
     /**
      * 商品数量
      */
-    private Integer goodsNum;
+    protected Integer goodsNum;
     /**
      * 渠道商绑定数
      */
-    private Integer subBindNum;
+    protected Integer subBindNum;
     /**
      * 商品总销量
      */
-    private Integer sellNum;
+    protected Integer sellNum;
     /**
      * 总销售额
      */
-    private Money sellAmount;
+    protected Money sellAmount;
     /**
      * 市场类型
      */
-    private MarketEnum.MarketTypeEnum marketType;
+    protected MarketEnum.MarketTypeEnum marketType;
 }

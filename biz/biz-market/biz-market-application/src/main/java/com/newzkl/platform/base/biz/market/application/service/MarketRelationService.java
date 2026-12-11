@@ -40,8 +40,8 @@ public interface MarketRelationService {
     /**
      * 将 SPU 发布到租户专属市场
      *
-     * @param tenantId 租户 ID
-     * @param spuId    SPU ID
+     * @param channelId 租户渠道账号 ID
+     * @param spuId     SPU ID
      */
-    void publishSpuToExclusiveMarket(Long tenantId, Long spuId);
+    void publishSpuToExclusiveMarket(Long channelId, Long spuId);
 }

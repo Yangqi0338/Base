@@ -115,14 +115,6 @@ public interface MarketDomain {
     Long queryExclusiveMarketId(Long channelId);
 
     /**
-     * 按租户 ID 查询专属市场 ID
-     *
-     * @param tenantId 租户 ID
-     * @return 专属市场 ID，不存在返回 null
-     */
-    Long queryExclusiveMarketIdByTenantId(Long tenantId);
-
-    /**
      * 判断专属市场是否已存在 SPU 关系
      *
      * @param marketId 市场 ID
