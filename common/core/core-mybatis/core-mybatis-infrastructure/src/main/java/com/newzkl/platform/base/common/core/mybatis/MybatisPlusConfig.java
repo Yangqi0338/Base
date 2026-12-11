@@ -13,6 +13,7 @@ import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
 import com.newzkl.platform.base.common.core.mybatis.handler.JsonColumnObjectMapper;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -21,6 +22,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * MyBatis-Plus 全局配置，注册分页插件、SQL打印拦截器及动态表名处理器
  */
+@Slf4j
 @Configuration
 public class MybatisPlusConfig implements InitializingBean {
 
@@ -66,6 +68,9 @@ public class MybatisPlusConfig implements InitializingBean {
         TenantLineHandler tenantLineHandler = tenantLineHandlerProvider.getIfAvailable();
         if (tenantLineHandler != null) {
             interceptor.addInnerInterceptor(new TenantLineInnerInterceptor(tenantLineHandler));
+            log.info("[MybatisPlusConfig] tenant line interceptor enabled: {}", tenantLineHandler.getClass().getName());
+        } else {
+            log.warn("[MybatisPlusConfig] tenant line handler missing, tenant interceptor disabled");
         }
 
         // 添加分页插件

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.tenant.action.config;
 import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
 import com.newzkl.platform.base.biz.tenant.domain.context.TenantContext;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.LongValue;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  *
  * @author KC
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DefaultTenantLineHandler implements TenantLineHandler {
@@ -38,6 +40,11 @@ public class DefaultTenantLineHandler implements TenantLineHandler {
 
     @Override
     public boolean ignoreTable(String tableName) {
-        return TenantContext.isIgnore() || !tenantTableRegistry.isTenantTable(tableName);
+        boolean ignore = TenantContext.isIgnore() || !tenantTableRegistry.isTenantTable(tableName);
+        if ("supplier".equalsIgnoreCase(tableName)) {
+            log.info("[TenantLineHandler] supplier tenantId={}, ignore={}, thread={}",
+                    TenantContext.get(), ignore, Thread.currentThread().getName());
+        }
+        return ignore;
     }
 }
