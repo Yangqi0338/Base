@@ -93,7 +93,6 @@ public class TenantController {
      * @return 供应商分页
      */
     @PostMapping("supplier/page")
-    @RoleLimit(AccountEnum.Identity.PLATFORM)
     public PlatformResult<Page<TenantSupplierVO>> supplierPage(@RequestBody @Valid TenantSupplierQuery query) {
         return PlatformResult.success(tenantDomain.supplierPage(query));
     }
