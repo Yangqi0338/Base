@@ -20,8 +20,6 @@ public class TenantCmd {
         @NotNull(message = "渠道账号ID不能为空")
         private Long id;
 
-
-        @Positive
         @NotNull(message = "充值金额不能为空")
         private Money amount;
     }
@@ -34,7 +32,6 @@ public class TenantCmd {
         @NotNull(message = "渠道账号ID不能为空")
         private Long id;
 
-        @Positive
         @NotNull(message = "扣减金额不能为空")
         private Money amount;
 
