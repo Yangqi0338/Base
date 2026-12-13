@@ -22,6 +22,7 @@ import com.newzkl.platform.base.biz.tenant.model.req.TenantCreateReq;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantQuery;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantSaveReq;
 import com.newzkl.platform.base.biz.tenant.model.req.TenantSupplierQuery;
+import com.newzkl.platform.base.biz.tenant.model.req.TenantSupplierStatQuery;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantExt;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantSupplierVO;
 import com.newzkl.platform.base.biz.tenant.model.vo.TenantVO;
@@ -114,30 +115,22 @@ public class TenantDomainImpl implements TenantDomain {
         List<Long> channelIds = tenant.getChannelId() == null ? List.of() : List.of(tenant.getChannelId());
         Map<Long, Money> balances = channelIds.isEmpty() ? Map.of()
                 : tenantPurchaseApi.queryChannelPurchaseBalances(channelIds);
-        return toTenantVO(tenant, balances,
-                querySupplierCounts(List.of(tenant.getId())),
-                queryChannelStats(channelIds));
+        return toTenantVO(tenant, balances, queryTenantStats(List.of(tenant)));
     }
 
     @Override
     public Page<TenantVO> page(TenantQuery query) {
         Page<TenantDTO> dtoPage = tenantRepository.page(query);
-        List<Long> tenantIds = dtoPage.getRecords().stream()
-                .map(TenantDTO::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
         List<Long> channelIds = dtoPage.getRecords().stream()
                 .map(TenantDTO::getChannelId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
         Map<Long, Money> balances = tenantPurchaseApi.queryChannelPurchaseBalances(channelIds);
-        Map<Long, Long> supplierCounts = querySupplierCounts(tenantIds);
-        Map<Long, TenantSupplierStatDTO> stats = queryChannelStats(channelIds);
+        Map<Long, TenantSupplierStatDTO> stats = queryTenantStats(dtoPage.getRecords());
         Page<TenantVO> voPage = new Page<>(dtoPage.getCurrent(), dtoPage.getSize(), dtoPage.getTotal());
         voPage.setRecords(dtoPage.getRecords().stream()
-                .map(tenant -> toTenantVO(tenant, balances, supplierCounts, stats))
+                .map(tenant -> toTenantVO(tenant, balances, stats))
                 .toList());
         return voPage;
     }
@@ -147,9 +140,7 @@ public class TenantDomainImpl implements TenantDomain {
         TenantDTO tenant = requireExist(query.getTenantId());
         TenantSupplierApi supplierApi = tenantSupplierApiProvider.getIfAvailable();
         ThrowsException.isTrue(supplierApi == null, BaseErrorCode.NOT_SERVICE);
-        Page<TenantSupplierVO> page = supplierApi.page(tenant.getId(), query);
-        fillSupplierStats(tenant.getChannelId(), page.getRecords());
-        return page;
+        return supplierApi.page(tenant.getId(), query);
     }
 
     @Override
@@ -206,58 +197,34 @@ public class TenantDomainImpl implements TenantDomain {
 
     // ---- private ----
 
-    private Map<Long, Long> querySupplierCounts(List<Long> tenantIds) {
-        TenantSupplierApi supplierApi = tenantSupplierApiProvider.getIfAvailable();
-        if (supplierApi == null || CollUtil.isEmpty(tenantIds)) {
+    private Map<Long, TenantSupplierStatDTO> queryTenantStats(List<TenantDTO> tenants) {
+        TenantSupplierStatApi statApi = tenantSupplierStatApiProvider.getIfAvailable();
+        if (statApi == null || CollUtil.isEmpty(tenants)) {
             return Map.of();
         }
-        return supplierApi.countByTenantIds(tenantIds);
-    }
-
-    private Map<Long, TenantSupplierStatDTO> queryChannelStats(List<Long> channelIds) {
-        TenantSupplierStatApi statApi = tenantSupplierStatApiProvider.getIfAvailable();
-        if (statApi == null || CollUtil.isEmpty(channelIds)) {
-            return Map.of();
-        }
-        return statApi.summaryByChannelIds(channelIds);
-    }
-
-    private void fillSupplierStats(Long channelId, List<TenantSupplierVO> records) {
-        if (channelId == null || CollUtil.isEmpty(records)) {
-            return;
-        }
-        TenantSupplierStatApi statApi = tenantSupplierStatApiProvider.getIfAvailable();
-        if (statApi == null) {
-            return;
-        }
-        List<Long> supplierIds = records.stream()
-                .map(TenantSupplierVO::getId)
-                .filter(Objects::nonNull)
-                .distinct()
+        List<TenantSupplierStatQuery> queries = tenants.stream()
+                .filter(tenant -> tenant != null && tenant.getId() != null)
+                .map(tenant -> {
+                    TenantSupplierStatQuery query = new TenantSupplierStatQuery();
+                    query.setTenantId(tenant.getId());
+                    query.setChannelId(tenant.getChannelId());
+                    return query;
+                })
                 .toList();
-        if (supplierIds.isEmpty()) {
-            return;
+        if (queries.isEmpty()) {
+            return Map.of();
         }
-        Map<Long, TenantSupplierStatDTO> stats = statApi.summaryBySupplierIds(channelId, supplierIds);
-        for (TenantSupplierVO record : records) {
-            TenantSupplierStatDTO stat = stats.get(record.getId());
-            if (stat == null) {
-                continue;
-            }
-            record.setGoodsCount(stat.getGoodsCount());
-            record.setTradeAmount(stat.getTradeAmount());
-        }
+        return statApi.summaryByTenants(queries);
     }
 
     private TenantVO toTenantVO(TenantDTO tenant, Map<Long, Money> balances,
-                                Map<Long, Long> supplierCounts,
                                 Map<Long, TenantSupplierStatDTO> stats) {
         TenantVO vo = TransferUtils.transfer(tenant, TenantVO.class);
         vo.setGmtCreate(tenant.getCreateTime());
         vo.setChannelPurchaseBalance(tenant.getChannelId() == null ? Money.ZERO
                 : balances.getOrDefault(tenant.getChannelId(), Money.ZERO));
-        vo.setSupplierCount(supplierCounts.getOrDefault(tenant.getId(), 0L));
-        TenantSupplierStatDTO stat = tenant.getChannelId() == null ? null : stats.get(tenant.getChannelId());
+        TenantSupplierStatDTO stat = stats.get(tenant.getId());
+        vo.setSupplierCount(stat == null || stat.getSupplierCount() == null ? 0L : stat.getSupplierCount());
         vo.setGoodsCount(stat == null || stat.getGoodsCount() == null ? 0L : stat.getGoodsCount());
         vo.setTradeAmount(stat == null || stat.getTradeAmount() == null ? Money.ZERO : stat.getTradeAmount());
         return vo;

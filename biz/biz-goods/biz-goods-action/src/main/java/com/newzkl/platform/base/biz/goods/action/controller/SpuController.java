@@ -107,7 +107,7 @@ public class SpuController {
      * @param req 商品请求
      * @return 空结果
      */
-    @RoleLimit({AccountEnum.Identity.SUPPLIER})
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("spuUpdate")
     @FuncPermission("修改商品")
     public PlatformResult<Void> spuUpdate(@Validated @RequestBody SpuReq req) {
