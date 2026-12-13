@@ -12,22 +12,22 @@ import lombok.Data;
 public class TenantSupplierStatDTO {
 
     /**
-     * 渠道账号 ID
+     * 租户 ID
      */
-    private Long channelId;
+    private Long tenantId;
 
     /**
-     * 供应商账号 ID，汇总场景为空
+     * 供应商数量
      */
-    private Long supplierId;
+    private Long supplierCount;
 
     /**
-     * 售出商品件数
+     * 商品数量
      */
     private Long goodsCount;
 
     /**
-     * 成交金额
+     * 交易额
      */
     private Money tradeAmount;
 }

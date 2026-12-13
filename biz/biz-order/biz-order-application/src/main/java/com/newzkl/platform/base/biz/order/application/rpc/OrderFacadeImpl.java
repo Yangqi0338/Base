@@ -99,6 +99,10 @@ public class OrderFacadeImpl implements OrderFacade {
         return TransferUtils.transfer(orderCreateRes, orderCreateRes1 -> {
             ApiOrderRes apiOrderRes = new ApiOrderRes();
             apiOrderRes.setPayState(CommonEnum.YesOrNo.YES);
+            apiOrderRes.setOrderNo(orderCreateRes1.getOrderNo());
+            OrderAmountVO orderAmountVO = Opt.of(orderCreateRes1.getOrderAgg()).map(OrderRes::getAmount).orElse(new OrderAmountVO());
+            apiOrderRes.setSupplierAmount(orderAmountVO.getSupplierAmount());
+            apiOrderRes.setChannelPayAmount(orderAmountVO.getChannelPayAmount());
             return apiOrderRes;
         });
     }

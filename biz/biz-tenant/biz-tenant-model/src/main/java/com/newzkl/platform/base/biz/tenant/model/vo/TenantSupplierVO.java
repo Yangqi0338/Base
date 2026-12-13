@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.tenant.model.vo;
 
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.Data;
@@ -49,14 +48,4 @@ public class TenantSupplierVO {
      * 入驻时间
      */
     private LocalDateTime inTime;
-
-    /**
-     * 售出商品件数
-     */
-    private Long goodsCount;
-
-    /**
-     * 成交金额
-     */
-    private Money tradeAmount;
 }

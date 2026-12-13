@@ -761,6 +761,18 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void spuAuditSuccess(SpuVO spuCommand, Map<Long, String> skuSalePriceMap) {
+        doSpuAuditSuccess(spuCommand, skuSalePriceMap, AuditEnum.State.SUCCESS);
+    }
+
+    /**
+     * 审核通过公共流程
+     *
+     * @param spuCommand        供应商提交的商品
+     * @param skuSalePriceMap   审核侧调整的 SKU 销售价
+     * @param targetAuditState  目标审核态
+     */
+    private void doSpuAuditSuccess(SpuVO spuCommand, Map<Long, String> skuSalePriceMap,
+                                   AuditEnum.State targetAuditState) {
         ThrowsException.isTrue(SpuEnum.ChannelType.OUT == spuCommand.getChannelType(),
                 SpuErrorCode.THIRD_PARTY_AUDIT_NOT_SUPPORTED);
         // 解析平台改价: 命中项进待落库列表, 价格统计按全量 SKU (改后价优先) 取极值
@@ -771,11 +783,13 @@ public class SpuDomainImpl implements SpuDomain {
                 skuUpdateList, salePriceList, supplyPriceList);
 
         // 构建SPU更新对象并设置价格: 主表 salePrice 与 expand 区间同取全量 SKU 极值
-        SpuDTO spu = buildSpuForAuditSuccess(spuCommand, salePriceList, supplyPriceList, maxProfit);
+        SpuDTO spu = buildSpuForAuditSuccess(spuCommand, salePriceList, supplyPriceList, maxProfit,
+                targetAuditState);
 
-        // 执行更新: CAS 仅待审核可流转, 重复通过在此被拦截 (不重复改价/发事件)
+        // 执行更新: CAS 仅待审核/渠道通过可流转, 重复通过在此被拦截 (不重复改价/发事件)
         // 同时清空上一次拒绝原因, 避免「拒绝后再次通过」仍携带旧驳回文案
-        int rows = spuRepository.spuAuditStateEdit(spu, List.of(AuditEnum.State.AUDITING), true);
+        int rows = spuRepository.spuAuditStateEdit(spu,
+                List.of(AuditEnum.State.AUDITING, AuditEnum.State.CHANNEL_PASS), true);
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核通过同时直接置 SALE 上架, 首次上架时间在此写入且只写一次
         spuRepository.markFirstListTime(List.of(spuCommand.getId()));
@@ -795,8 +809,8 @@ public class SpuDomainImpl implements SpuDomain {
             List<Long> priceSkuIdList = skuUpdateList.stream().map(SkuDTO::getId).collect(Collectors.toList());
             eventApi.publishSkuPrice(spuCommand.getId(), priceSkuIdList);
         }
-        log.info("[goods][spu] 商品审核通过 spuId={} accountId={} priceSkuCount={}",
-                spuCommand.getId(), accountId, skuUpdateList.size());
+        log.info("[goods][spu] 商品审核通过 spuId={} accountId={} auditState={} priceSkuCount={}",
+                spuCommand.getId(), accountId, targetAuditState, skuUpdateList.size());
     }
 
     @Override
@@ -901,7 +915,8 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
-        int rows = spuRepository.spuAuditStateEdit(spuUpdate, List.of(AuditEnum.State.AUDITING), false);
+        int rows = spuRepository.spuAuditStateEdit(spuUpdate,
+                List.of(AuditEnum.State.AUDITING, AuditEnum.State.CHANNEL_PASS), false);
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核拒绝: 待审核 -1
         eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());
@@ -1300,14 +1315,16 @@ public class SpuDomainImpl implements SpuDomain {
      * @param salePriceList   全量 SKU 销售价
      * @param supplyPriceList 全量 SKU 供货价
      * @param maxProfit       全量最大利润, 可为 null
+     * @param targetAuditState 目标审核态
      * @return 待落库 SPU
      */
     private SpuDTO buildSpuForAuditSuccess(SpuVO spuCommand, List<Money> salePriceList,
-                                           List<Money> supplyPriceList, Money maxProfit) {
+                                           List<Money> supplyPriceList, Money maxProfit,
+                                           AuditEnum.State targetAuditState) {
         SpuDTO spu = new SpuDTO();
         spu.setId(spuCommand.getId());
         spu.setState(SpuEnum.State.SALE);
-        spu.setAuditState(AuditEnum.State.SUCCESS);
+        spu.setAuditState(targetAuditState);
         // 审核通过时间: GOODS_AUDIT 账期下该 SPU 的账单周期起点, 由结算侧快照到待结算订单行
         spu.setAuditPassTime(LocalDateTime.now());
         spu.setExpand(spuCommand.getExpand());
