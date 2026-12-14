@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.tenant.domain.context.TenantContext;
 import com.newzkl.platform.base.biz.tenant.infrastructure.config.TenantInitProperties;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,8 +16,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -79,16 +76,21 @@ public class TenantContextFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        Long tenantId = resolveDomainTenantId(request);
+        String domain = resolveDomain(request);
+        Long tenantId = resolveDomainTenantId(domain);
         if (tenantId != null) {
             TenantContext.set(tenantId);
             SecurityContextHolder.set(TokenConstants.DETAILS_TENANT_ID, tenantId);
             log.debug("[TenantContext] tenantId={}, thread={}", tenantId, Thread.currentThread().getName());
         } else {
             log.debug("[TenantContext] no tenant resolved, host={}, thread={}",
-                    resolveDomain(request), Thread.currentThread().getName());
+                    domain, Thread.currentThread().getName());
         }
         try {
+            // 只跳过 SQL 注入，保留业务归属。显式 callWithTenant 仍可恢复隔离。
+            if (ignoreTenantLine(domain)) {
+                TenantContext.setIgnore(true);
+            }
             filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();
@@ -96,8 +98,15 @@ public class TenantContextFilter extends OncePerRequestFilter {
         }
     }
 
-    private Long resolveDomainTenantId(HttpServletRequest request) {
-        String domain = resolveDomain(request);
+    /**
+     * 按规范化后的完整主机名匹配，仅配置可信管理域名，不对供应商域名做后缀匹配。
+     */
+    private boolean ignoreTenantLine(String domain) {
+        return StrUtil.isNotBlank(domain) && tenantInitProperties.getIgnoreDomains().stream()
+                .anyMatch(host -> domain.equalsIgnoreCase(StrUtil.trim(host)));
+    }
+
+    private Long resolveDomainTenantId(String domain) {
         if (StrUtil.isBlank(domain)) {
             return null;
         }

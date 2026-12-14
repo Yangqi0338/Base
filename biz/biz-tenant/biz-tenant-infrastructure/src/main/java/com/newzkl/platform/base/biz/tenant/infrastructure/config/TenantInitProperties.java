@@ -45,6 +45,13 @@ public class TenantInitProperties {
     private Map<String, Long> ipTenantMapping = new HashMap<>();
 
     /**
+     * P 管理端免租户 SQL 注入的完整域名列表，默认不豁免。
+     * Nacos 示例：{@code platform.tenant.ignore-domains: [admin.example.com]}。
+     * 仅填写可信管理入口主机名，不带协议、路径或端口。不要配置供应商注册域名。
+     */
+    private List<String> ignoreDomains = new ArrayList<>();
+
+    /**
      * 初始化字段替换规则（兼容原有调用）
      *
      * @return 替换规则
