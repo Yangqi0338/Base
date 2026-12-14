@@ -250,7 +250,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     }
 
     private void saveImageMaterial(MaterialDTO target, boolean bizTypeSame) {
-        if (bizTypeSame) {
+        if (bizTypeSame && target.getId() != null) {
             if (repository.updateContent(target) == 0) {
                 throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
             }
