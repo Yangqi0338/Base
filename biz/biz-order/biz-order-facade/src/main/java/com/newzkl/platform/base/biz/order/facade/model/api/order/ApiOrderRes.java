@@ -19,4 +19,19 @@ public class ApiOrderRes implements Serializable {
      * 支付状态 : 0 未支付 1 已支付
      */
     private CommonEnum.YesOrNo payState;
+
+    /**
+     * P 侧订单号
+     */
+    private String orderNo;
+
+    /**
+     * 供货金额（分）
+     */
+    private Money supplierAmount;
+
+    /**
+     * 渠道支付金额（分）
+     */
+    private Money channelPayAmount;
 }
