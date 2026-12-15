@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.goods.domain.spi;
 
 import cn.hutool.extra.spring.SpringUtil;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.biz.goods.domain.service.ThirdPartyGoodsDomain;
 import com.newzkl.platform.base.common.ddd.domain.Processor;
 import com.newzkl.platform.base.common.ddd.facade.ThirdPartyGoodsResult;
@@ -11,16 +13,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 第三方商品同步派发器 按平台类型路由到匹配策略
  *
  * <p>镜像 biz-order {@code ThirdPartyOrderProcessor} 的 ObjectProvider 派发 + 统一记录范式
- * (Task D)。派发器本身 supports 恒 false 从 strategyProvider 过滤时排除自身</p>
+ * 派发器本身不参与策略匹配。</p>
  */
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class ThirdPartyGoodsRecordProcessor extends Processor implements ThirdPartyGoodsStrategy {
+public class ThirdPartyGoodsRecordProcessor extends Processor {
 
     /**
      * 商品同步动作名 落 ThirdPartyGoodsRecordDO.interfaceName
@@ -48,20 +52,12 @@ public class ThirdPartyGoodsRecordProcessor extends Processor implements ThirdPa
      * @param platformType 平台类型
      * @param outSpuId     外部商品ID
      * @param itemJson     第三方推送的商品数据 JSON
-     * @return 同步结果 无匹配策略时返回 null
+     * @return 同步结果，来源缺失或无法唯一匹配时抛出异常
      */
-    @Override
     public ThirdPartyGoodsResult sync(ThirdPartyOrderEnum.PlatformTypeEnum platformType, String outSpuId, String itemJson) {
-        if (platformType == null) {
-            log.warn("商品同步平台类型为空 跳过派发 outSpuId={}", outSpuId);
-            return null;
-        }
-        ThirdPartyGoodsStrategy strategy = matchStrategy(platformType);
-        if (strategy == null) {
-            log.warn("未找到匹配的三方商品同步策略 platformType={} outSpuId={}", platformType, outSpuId);
-            return null;
-        }
+        ThrowsException.isTrue(platformType == null, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
         try {
+            ThirdPartyGoodsStrategy strategy = requireStrategy(platformType);
             ThirdPartyGoodsResult result = strategy.sync(platformType, outSpuId, itemJson);
             storeRecord(platformType, outSpuId, result, CommonEnum.RequestStatusEnum.SUCCESS, null);
             log.info("三方商品同步完成 platformType={} outSpuId={}", platformType, outSpuId);
@@ -73,20 +69,22 @@ public class ThirdPartyGoodsRecordProcessor extends Processor implements ThirdPa
         }
     }
 
-    @Override
-    public boolean supports(Object type) {
-        // 派发器本身不参与业务 恒 false 使 strategyProvider 过滤时自动排除自身
-        return false;
+    /**
+     * 明确指定来源时只允许唯一匹配。历史商品缺少来源时仅允许单策略部署。
+     */
+    public ThirdPartyGoodsStrategy requireStrategy(ThirdPartyOrderEnum.PlatformTypeEnum platformType) {
+        ThirdPartyGoodsStrategy strategy = matchStrategy(platformType);
+        ThrowsException.isTrue(strategy == null, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
+        return strategy;
     }
 
-    /**
-     * 从 strategyProvider 中选出 supports(platformType) 命中的首个策略
-     */
     private ThirdPartyGoodsStrategy matchStrategy(ThirdPartyOrderEnum.PlatformTypeEnum platformType) {
-        return strategyProvider.stream()
-                .filter(s -> s.supports(platformType))
-                .findFirst()
-                .orElse(null);
+        List<ThirdPartyGoodsStrategy> matches = strategyProvider.stream()
+                .filter(strategy -> platformType == null || strategy.supports(platformType))
+                .limit(2)
+                .toList();
+        ThrowsException.isTrue(matches.size() > 1, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
+        return matches.isEmpty() ? null : matches.getFirst();
     }
 
     /**

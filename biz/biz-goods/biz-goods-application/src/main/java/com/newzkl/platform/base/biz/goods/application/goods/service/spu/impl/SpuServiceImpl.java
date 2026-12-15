@@ -1,5 +1,9 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.spu.impl;
 
+import cn.hutool.core.util.StrUtil;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.biz.goods.domain.spi.ThirdPartyGoodsRecordProcessor;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuService;
@@ -31,11 +35,12 @@ public class SpuServiceImpl implements SpuService {
     private final SpuRepository spuRepository;
     private final GoodsQueryService goodsQueryService;
     private final SpuAssembler spuAssembler;
+    private final ThirdPartyGoodsRecordProcessor goodsProcessor;
 
     /**
      * 货盘选择商品
      *
-     * <p>按外部商品 ID 查重, 未重复则落为商品草稿 (归属平台)。</p>
+     * <p>按直接来源和外部商品 ID 查重，先登记上游采购关系，再创建本地草稿。</p>
      *
      * @param spuVO 商品视图对象
      * @return 商品主键
@@ -43,10 +48,19 @@ public class SpuServiceImpl implements SpuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long palletSelectGoods(SpuVO spuVO) {
-        Long existsSpuId = spuRepository.spuId(
-                spuVO.getChannelType(),
-                spuVO.getOutSpuId());
-        ThrowsException.isTrue(existsSpuId != null, SpuErrorCode.EXISTS);
+        ThrowsException.isTrue(StrUtil.isBlank(spuVO.getOutSpuId()), SpuErrorCode.THIRD_PARTY_DATA_UNAVAILABLE);
+        var strategy = goodsProcessor.requireStrategy(spuVO.getPlatformType());
+        if (spuVO.getPlatformType() == null) {
+            var supported = java.util.Arrays.stream(PlatformTypeEnum.values()).filter(strategy::supports).toList();
+            ThrowsException.isTrue(supported.size() != 1, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
+            spuVO.setPlatformType(supported.getFirst());
+        }
+        spuVO.setChannelType(SpuEnum.ChannelType.OUT);
+        Long existsSpuId = spuRepository.spuId(SpuEnum.ChannelType.OUT, spuVO.getOutSpuId(), spuVO.getPlatformType());
+        if (existsSpuId != null) {
+            return existsSpuId;
+        }
+        strategy.selectProduct(spuVO.getOutSpuId());
         SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
         spuDTO.setIdentity(AccountEnum.Identity.PLATFORM);
         Long spuId = spuDomain.spuPreSave(spuDTO);

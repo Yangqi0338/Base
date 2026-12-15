@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.repository;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
@@ -166,7 +167,7 @@ public interface SpuRepository {
 
     <T> List<T> spuList(SpuQuery spuQuery, Class<T> clazz);
 
-    Long spuId(SpuEnum.ChannelType channelType, String outSpuId);
+    Long spuId(SpuEnum.ChannelType channelType, String outSpuId, PlatformTypeEnum platformType);
 
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
 

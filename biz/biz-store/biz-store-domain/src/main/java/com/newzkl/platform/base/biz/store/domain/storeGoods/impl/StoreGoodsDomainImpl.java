@@ -298,6 +298,19 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return 0;
         }
 
+        // 凭证由采购入口按渠道归属定价。样板店复制可能保留源 goodsId，须同时匹配渠道和门店
+        Map<Long, Long> voucherChannels = rows.stream().filter(StoreGoodsDomainImpl::isPurchaseParent)
+                .collect(Collectors.toMap(StoreGoodsDTO::getId, StoreGoodsDTO::getChannelId));
+        if (!voucherChannels.isEmpty()) {
+            rows = rows.stream().filter(row -> {
+                Long channelId = voucherChannels.get(row.getGoodsId());
+                return channelId == null || !channelId.equals(row.getChannelId()) || !channelId.equals(row.getStoreId());
+            }).toList();
+            if (rows.isEmpty()) {
+                return 0;
+            }
+        }
+
         List<ApiSkuVO> skuList = goodsApi.skuList(spuId);
         Map<Long, ApiSkuVO> skuMap = (skuList == null ? List.<ApiSkuVO>of() : skuList).stream()
                 .filter(sku -> sku.getId() != null)
@@ -999,13 +1012,125 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void goodsDistribution(Long channelId, Long goodsId) {
-        // 查询商品信息，若不是自营商品，必须有选品数据支持,若查不到市场id则判定为未选品
-        List<DistributionGoodsInfoVO> distributionGoodsInfos = marketApi.queryGoodsDistribution(channelId, goodsId);
-        ThrowsException.isTrue(CollUtil.isEmpty(distributionGoodsInfos), MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
-        ApiSpuVO spu = goodsApi.spu(goodsId);
-        // 选品页可能停留期间商品被下架, 非在售商品一律拒绝铺货
+        List<DistributionGoodsInfoVO> infos = marketDistribution(channelId, goodsId);
+        saveDistributions(channelId, goodsId, onSaleSpu(goodsId).getCode(), infos);
+    }
+
+    private List<DistributionGoodsInfoVO> marketDistribution(Long channelId, Long spuId) {
+        List<DistributionGoodsInfoVO> infos = marketApi.queryGoodsDistribution(channelId, spuId);
+        ThrowsException.isTrue(CollUtil.isEmpty(infos), MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
+        return infos;
+    }
+
+    private ApiSpuVO onSaleSpu(Long spuId) {
+        ApiSpuVO spu = goodsApi.spu(spuId);
         ThrowsException.isTrue(spu == null || SpuEnum.State.SALE != spu.getState(), SpuErrorCode.GOODS_OFF_SHELF);
-        saveDistributions(channelId, goodsId, spu.getCode(), distributionGoodsInfos);
+        return spu;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice) {
+        if (purchasePrice != null) {
+            validateSellPrice(purchasePrice);
+        }
+        List<DistributionGoodsInfoVO> infos = marketDistribution(channelId, spuId);
+        ApiSpuVO spu = onSaleSpu(spuId);
+        Long marketId = infos.getFirst().getMarketId();
+        ThrowsException.isTrue(marketId == null || marketId <= 0
+                || infos.stream().anyMatch(info -> !marketId.equals(info.getMarketId())),
+                MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
+        List<StoreGoodsDTO> rows = buildDistributionRows(channelId, spuId, spu.getCode(), infos);
+        for (StoreGoodsDTO row : rows) {
+            if (purchasePrice == null) {
+                validateSellPrice(row.getSupplierPrice());
+            } else {
+                row.setSupplierPrice(purchasePrice);
+            }
+            row.setSellPrice(row.getSupplierPrice());
+            row.setUpTime(null);
+        }
+
+        List<StoreGoodsDTO> existing = channelDistributions(channelId, spuId);
+        if (CollUtil.isEmpty(existing)) {
+            saveNewDistributions(channelId, spuId, rows);
+            return;
+        }
+        StoreGoodsDTO parent = CollUtil.findOne(existing, StoreGoodsDomainImpl::isPurchaseParent);
+        if (parent == null || existing.stream().anyMatch(row ->
+                !parent.getId().equals(row.getGoodsId()) || !isPurchaseVoucher(row))) {
+            throw invalidDistributionException();
+        }
+        Map<String, StoreGoodsDTO> stored = existing.stream()
+                .collect(Collectors.toMap(StoreGoodsDomainImpl::distributionKey, row -> row));
+        List<StoreGoodsDTO> missing = new ArrayList<>();
+        for (StoreGoodsDTO row : rows) {
+            StoreGoodsDTO current = stored.get(distributionKey(row));
+            if (current != null) {
+                refreshPurchasePrice(current, row);
+            } else if (row.getDataType() == StoreGoodsEnum.Type.SKU) {
+                row.setGoodsId(parent.getId());
+                missing.add(row);
+            }
+        }
+        if (!missing.isEmpty()) {
+            storeGoodsRepository.batchSave(missing);
+        }
+    }
+
+    @Override
+    public List<Long> purchaseVoucherSpuIds(Long channelId, List<Long> spuIds) {
+        if (channelId == null || CollUtil.isEmpty(spuIds)) {
+            return List.of();
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setChannelId(channelId);
+        query.setStoreId(channelId);
+        query.setSpuIdList(spuIds);
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+        return storeGoodsRepository.queryDistributionsList(query).stream()
+                .filter(StoreGoodsDomainImpl::isPurchaseParent)
+                .filter(row -> row.getMarketId() != null && row.getMarketId() > 0)
+                .map(StoreGoodsDTO::getSpuId).distinct().toList();
+    }
+
+    /** 样板店复制也可能是待上架且平价，但其父行保留源店的 goodsId */
+    private static boolean isPurchaseParent(StoreGoodsDTO row) {
+        return row.getDataType() == StoreGoodsEnum.Type.SPU && isPurchaseVoucher(row)
+                && row.getId().equals(row.getGoodsId()) && row.getChannelId() != null
+                && row.getChannelId().equals(row.getStoreId());
+    }
+
+    /** 仅允许从未上架、未被门店另行定价的待上架采购行 */
+    private static boolean isPurchaseVoucher(StoreGoodsDTO row) {
+        return row.getState() == StoreGoodsEnum.State.UNLISTED
+                && row.getSubState() == StoreGoodsEnum.SubState.PENDING_LISTING
+                && row.getSource() == StoreGoodsEnum.Source.GOODS_DISTRIBUTION
+                && row.getUpTime() == null && row.getId() != null
+                && !Money.isNull(row.getSellPrice()) && row.getSellPrice().greaterThanZero()
+                && row.getSellPrice().equals(row.getSupplierPrice());
+    }
+
+    private void refreshPurchasePrice(StoreGoodsDTO current, StoreGoodsDTO desired) {
+        Money previous = current.getSellPrice();
+        if (previous.equals(desired.getSellPrice()) && Objects.equals(current.getMarketId(), desired.getMarketId())) {
+            return;
+        }
+        // 并发上架、禁售或门店改价后，不得把旧快照写回商城
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setId(current.getId());
+        query.setMarketId(current.getMarketId());
+        query.setState(StoreGoodsEnum.State.UNLISTED);
+        query.setSubState(StoreGoodsEnum.SubState.PENDING_LISTING);
+        query.setSellPrice(new Money[]{previous, previous});
+        query.setSupplierPrice(new Money[]{previous, previous});
+        StoreGoodsDTO update = new StoreGoodsDTO();
+        update.setSupplierPrice(desired.getSupplierPrice());
+        update.setSellPrice(desired.getSellPrice());
+        update.setMarketId(desired.getMarketId());
+        if (storeGoodsRepository.update(update, query) != 1) {
+            throw invalidDistributionException();
+        }
     }
 
     /**
@@ -1098,14 +1223,20 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void saveDistributions(Long channelId, Long goodsId, String spuCode,
                                    List<DistributionGoodsInfoVO> distributionGoodsInfos) {
+        List<StoreGoodsDTO> rows = buildDistributionRows(channelId, goodsId, spuCode, distributionGoodsInfos);
+        List<StoreGoodsDTO> newRows = filterDuplicated(rows, channelId, goodsId);
+        saveNewDistributions(channelId, goodsId, newRows);
+    }
+
+    private List<StoreGoodsDTO> buildDistributionRows(Long channelId, Long goodsId, String spuCode,
+                                                      List<DistributionGoodsInfoVO> distributionGoodsInfos) {
         Set<Long> unavailableSkuIds = unavailableSkuIdSet(goodsId);
-        if (CollUtil.isNotEmpty(unavailableSkuIds)) {
-            distributionGoodsInfos.removeIf(info -> info.getSkuId() != null && info.getSkuId() != 0
-                    && unavailableSkuIds.contains(info.getSkuId()));
-        }
         Long newGoodsId = SnowflakeGenerator.getSnowflakeId();
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
-        distributionGoodsInfos.forEach(x -> {
+        for (DistributionGoodsInfoVO x : distributionGoodsInfos) {
+            if (x.getSkuId() != 0 && unavailableSkuIds.contains(x.getSkuId())) {
+                continue;
+            }
             StoreGoodsEnum.Type type = x.getSkuId() == 0 ? StoreGoodsEnum.Type.SPU : StoreGoodsEnum.Type.SKU;
             StoreGoodsDTO dto = TransferUtils.transfer(x, StoreGoodsDTO::new);
             storeGoodsList.add(dto);
@@ -1115,9 +1246,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 dto.setId(newGoodsId);
             }
             buildStoreGoods(dto, x, channelId, goodsId, spuCode);
-        });
-        // 过滤已铺货数据, 避免重复保存
-        List<StoreGoodsDTO> newStoreGoodsList = filterDuplicated(storeGoodsList, channelId, goodsId);
+        }
+        return storeGoodsList;
+    }
+
+    private void saveNewDistributions(Long channelId, Long goodsId, List<StoreGoodsDTO> newStoreGoodsList) {
         if (CollUtil.isEmpty(newStoreGoodsList)) {
             return;
         }
@@ -1162,11 +1295,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @return 未铺货过的数据, 可能为空列表
      */
     private List<StoreGoodsDTO> filterDuplicated(List<StoreGoodsDTO> storeGoodsList, Long channelId, Long goodsId) {
-        StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setSpuId(goodsId);
-        query.setChannelId(channelId);
-        query.setStoreId(channelId);
-        List<StoreGoodsDTO> existList = storeGoodsRepository.queryDistributionsList(query);
+        List<StoreGoodsDTO> existList = channelDistributions(channelId, goodsId);
         if (CollUtil.isEmpty(existList)) {
             return storeGoodsList;
         }
@@ -1176,6 +1305,14 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         return storeGoodsList.stream()
                 .filter(x -> !existKeys.contains(distributionKey(x)))
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    private List<StoreGoodsDTO> channelDistributions(Long channelId, Long spuId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setSpuId(spuId);
+        query.setChannelId(channelId);
+        query.setStoreId(channelId);
+        return storeGoodsRepository.queryDistributionsList(query);
     }
 
     /**
@@ -1436,7 +1573,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
     }
 
-    private void buildStoreGoods(StoreGoodsDTO storeGoods, DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId, String spuCode) {
+    private void buildStoreGoods(StoreGoodsDTO storeGoods, DistributionGoodsInfoVO distributionGoodsInfoVO,
+                                 Long channelId, Long goodsId, String spuCode) {
         storeGoods.setSpuId(goodsId);
         storeGoods.setSpuCode(spuCode);
         // goodsInfo

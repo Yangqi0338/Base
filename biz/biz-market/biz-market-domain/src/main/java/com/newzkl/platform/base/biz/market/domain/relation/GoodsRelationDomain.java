@@ -59,7 +59,7 @@ public interface GoodsRelationDomain {
      *
      * @param channelId 渠道商账号 ID
      * @param spuIds 候选商品 ID 列表
-     * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（ALL_PLATFORM 时商品集等同入参）
+     * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（专属市场商品及按配置获授权的普通市场商品）
      */
     ChannelSelectionScopeDTO filterSelectionScope(Long channelId, List<Long> spuIds);
 
@@ -71,4 +71,7 @@ public interface GoodsRelationDomain {
      * @return 当前选品范围内的商品, 不存在或来源失效时返回null
      */
     GoodsDistributionDTO queryGoodsDistribution(Long channelId, Long spuId);
+
+    /** 下架只发送状态，已铺货渠道即使已失去选品资格也需要停止销售。 */
+    List<Long> downstreamForRemoval(Long spuId);
 }

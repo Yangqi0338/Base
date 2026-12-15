@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.goods.model.goods.query;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -66,6 +68,11 @@ public class SpuQuery extends BizPageQuery implements Serializable {
      * 审批状态
      */
     private List<AuditEnum.State> auditStateList;
+
+    /**
+     * 平台审核状态
+     */
+    private CommonEnum.YesOrNo platformAuditFlag;
     /**
      * 渠道类型
      */
@@ -119,6 +126,9 @@ public class SpuQuery extends BizPageQuery implements Serializable {
      * 外部供应链商品ID
      */
     private String outSpuId;
+
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    private PlatformTypeEnum platformType;
 
     public AuditEnum.State getAuditState() {
         return CollUtil.getFirst(auditStateList);

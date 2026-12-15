@@ -42,8 +42,8 @@ public class ThirdPartyGoodsDomainImpl implements ThirdPartyGoodsDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long syncSpuOutState(String outSpuId, PalletGoodsEnum.OutState outState) {
-        Long spuId = spuRepository.spuId(SpuEnum.ChannelType.OUT, outSpuId);
+    public Long syncSpuOutState(String outSpuId, PalletGoodsEnum.OutState outState, ThirdPartyOrderEnum.PlatformTypeEnum platformType) {
+        Long spuId = spuRepository.spuId(SpuEnum.ChannelType.OUT, outSpuId, platformType);
         if (spuId == null) {
             log.warn("三方商品状态同步查无 SPU outSpuId={} outState={}", outSpuId, outState);
             return null;

@@ -20,7 +20,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
-import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
+import com.newzkl.platform.base.biz.goods.domain.spi.ThirdPartyGoodsRecordProcessor;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.dto.SpuAttributeDiffRes;
@@ -62,7 +62,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,7 +102,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final AccountBriefApi accountBriefApi;
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
-    private final ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
+    private final ThirdPartyGoodsRecordProcessor goodsProcessor;
     private final SpuAssembler spuAssembler;
 
     @Override
@@ -256,11 +255,11 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void syncThirdPartyGoods(ThirdPartyGoodsSnapshotDTO snapshot) {
-        if (snapshot == null || StrUtil.isBlank(snapshot.getOutSpuId())
+        if (snapshot == null || snapshot.getPlatformType() == null || StrUtil.isBlank(snapshot.getOutSpuId())
                 || CollUtil.isEmpty(snapshot.getSkuList())) {
             return;
         }
-        Long spuId = spuRepository.spuId(SpuEnum.ChannelType.OUT, snapshot.getOutSpuId());
+        Long spuId = spuRepository.spuId(SpuEnum.ChannelType.OUT, snapshot.getOutSpuId(), snapshot.getPlatformType());
         if (spuId == null) {
             log.warn("[goods][spu] 第三方商品同步查无 SPU outSpuId={}", snapshot.getOutSpuId());
             return;
@@ -270,6 +269,11 @@ public class SpuDomainImpl implements SpuDomain {
             log.warn("[goods][spu] 第三方商品同步查无详情 spuId={}", spuId);
             return;
         }
+        applyThirdPartySnapshot(spu, snapshot);
+    }
+
+    private void applyThirdPartySnapshot(SpuDTO spu, ThirdPartyGoodsSnapshotDTO snapshot) {
+        Long spuId = spu.getId();
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setSpuId(spuId);
         List<SkuDTO> currentSkuList = spuRepository.skuVOList(skuQuery);
@@ -786,10 +790,9 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spu = buildSpuForAuditSuccess(spuCommand, salePriceList, supplyPriceList, maxProfit,
                 targetAuditState);
 
-        // 执行更新: CAS 仅待审核/渠道通过可流转, 重复通过在此被拦截 (不重复改价/发事件)
+        // 执行更新: CAS 仅待审核可流转, 重复通过在此被拦截 (不重复改价/发事件)
         // 同时清空上一次拒绝原因, 避免「拒绝后再次通过」仍携带旧驳回文案
-        int rows = spuRepository.spuAuditStateEdit(spu,
-                List.of(AuditEnum.State.AUDITING, AuditEnum.State.CHANNEL_PASS), true);
+        int rows = spuRepository.spuAuditStateEdit(spu, List.of(AuditEnum.State.AUDITING), true);
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核通过同时直接置 SALE 上架, 首次上架时间在此写入且只写一次
         spuRepository.markFirstListTime(List.of(spuCommand.getId()));
@@ -870,16 +873,15 @@ public class SpuDomainImpl implements SpuDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public void refreshThirdPartyGoodsBeforeListing(SpuDTO spu) {
-        GoodsPalletSpi goodsPalletApi = goodsPalletApiProvider.getIfAvailable();
-        ThrowsException.isTrue(goodsPalletApi == null, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
-        ThirdPartyGoodsSnapshotDTO snapshot = goodsPalletApi.getProductById(spu.getOutSpuId());
-        ThrowsException.isTrue(snapshot == null || CollUtil.isEmpty(snapshot.getSkuList()),
-                SpuErrorCode.THIRD_PARTY_DATA_UNAVAILABLE);
+        ThirdPartyGoodsSnapshotDTO snapshot = goodsProcessor.requireStrategy(spu.getPlatformType()).getProductById(spu.getOutSpuId());
+        ThrowsException.isTrue(snapshot == null || !StrUtil.equals(spu.getOutSpuId(), snapshot.getOutSpuId())
+                        || (spu.getPlatformType() != null && snapshot.getPlatformType() != spu.getPlatformType())
+                        || CollUtil.isEmpty(snapshot.getSkuList()), SpuErrorCode.THIRD_PARTY_DATA_UNAVAILABLE);
         ThrowsException.isTrue(snapshot.getIsDelete() == CommonEnum.YesOrNo.YES,
                 SpuErrorCode.THIRD_PARTY_GOODS_DELETED);
         ThrowsException.isTrue(snapshot.getOutState() != PalletGoodsEnum.OutState.ON_SHELF,
                 SpuErrorCode.THIRD_PARTY_GOODS_OFF_SHELF);
-        syncThirdPartyGoods(snapshot);
+        applyThirdPartySnapshot(spu, snapshot);
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setSpuId(spu.getId());
         validateThirdPartyListingPrice(spuRepository.skuVOList(skuQuery));
@@ -915,8 +917,7 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
-        int rows = spuRepository.spuAuditStateEdit(spuUpdate,
-                List.of(AuditEnum.State.AUDITING, AuditEnum.State.CHANNEL_PASS), false);
+        int rows = spuRepository.spuAuditStateEdit(spuUpdate, List.of(AuditEnum.State.AUDITING), false);
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核拒绝: 待审核 -1
         eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());

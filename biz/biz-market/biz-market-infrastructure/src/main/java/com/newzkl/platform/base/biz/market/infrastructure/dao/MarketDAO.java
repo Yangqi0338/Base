@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.market.infrastructure.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketDO;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.springframework.stereotype.Repository;
@@ -28,9 +29,13 @@ public interface MarketDAO extends BaseMapper<MarketDO> {
                 .notEmptyIn(MarketDO::getId, query.getIdList())
                 .notEmptyIn(MarketDO::getCreatorId, query.getAccountIdList())
                 .notEmptyLike(MarketDO::getMarketName, query.getMarketName())
-                .notEmptyEq(MarketDO::getCategoryId, query.getCategoryId())
-                .notEmptyEq(MarketDO::getMarketType, query.getMarketType())
-                ;
+                .notEmptyEq(MarketDO::getCategoryId, query.getCategoryId());
+        if (query.getMarketType() != null) {
+            wrapper.eq(MarketDO::getMarketType, query.getMarketType());
+        } else {
+            wrapper.and(scope -> scope.isNull(MarketDO::getMarketType)
+                    .or().ne(MarketDO::getMarketType, MarketEnum.MarketTypeEnum.EXCLUSIVE));
+        }
         wrapper.orderBy(query);
         return wrapper;
     }

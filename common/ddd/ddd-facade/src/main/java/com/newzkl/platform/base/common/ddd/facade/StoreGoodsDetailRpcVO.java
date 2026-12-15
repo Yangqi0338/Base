@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -96,6 +97,9 @@ public class StoreGoodsDetailRpcVO extends BaseInfo {
     private String spuName;
     /** spu.out_spu_id */
     private String outSpuId;
+
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    private PlatformTypeEnum platformType;
     /** spu.channel_type */
     private SpuEnum.ChannelType channelType;
     /** spu.supply_price */

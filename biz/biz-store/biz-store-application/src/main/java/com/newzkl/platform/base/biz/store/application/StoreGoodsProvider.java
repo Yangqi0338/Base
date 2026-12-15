@@ -75,6 +75,30 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void selectGoods(StoreGoodsSelectionRpcReq req) {
+        if (req == null || req.getChannelId() == null || CollUtil.isEmpty(req.getSpuIdList())) {
+            return;
+        }
+        for (Long spuId : req.getSpuIdList().stream().filter(Objects::nonNull).distinct().toList()) {
+            storeGoodsDomain.goodsDistribution(req.getChannelId(), spuId);
+        }
+    }
+
+    @Override
+    public void createZeroProfitStoreGoods(StoreGoodsZeroProfitRpcReq req) {
+        if (req == null || req.getChannelId() == null || req.getSpuId() == null) {
+            return;
+        }
+        storeGoodsDomain.goodsDistributionZeroProfit(req.getChannelId(), req.getSpuId(), req.getPurchasePrice());
+    }
+
+    @Override
+    public List<Long> purchaseVoucherSpuIds(ChannelGoodsRpcQuery query) {
+        return storeGoodsDomain.purchaseVoucherSpuIds(query.getChannelId(), query.getSpuIdList());
+    }
+
+    @Override
     public List<StoreGoodsDetailRpcVO> listSkuBySelectedSpuIds(StoreGoodsIdsRpcQuery rpcQuery) {
         if (rpcQuery == null || rpcQuery.getChannelId() == null || CollUtil.isEmpty(rpcQuery.getIdList())) {
             return List.of();
@@ -145,7 +169,8 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                 detail.setSpuImg(spu.getImg());
                 detail.setSpuName(spu.getName());
                 detail.setChannelType(spu.getChannelType());
-                detail.setOutSpuId(spu.getChannelType() != null ? String.valueOf(spu.getChannelType().getCode()) : null);
+                detail.setOutSpuId(spu.getOutSpuId());
+                detail.setPlatformType(spu.getPlatformType());
                 detail.setSupplierId(spu.getAccountId());
             }
 
@@ -309,5 +334,18 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         }
         vo.setState(res.getState());
         return vo;
+    }
+
+    @Override
+    public List<Long> selectedChannelIds(SpuIdRpcReq req) {
+        if (req == null || req.getSpuId() == null) {
+            return List.of();
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setSpuIdList(List.of(req.getSpuId()));
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+        return storeGoodsDomain.list(query).stream()
+                .filter(row -> row.getChannelId() != null && row.getChannelId().equals(row.getStoreId()))
+                .map(StoreGoodsDTO::getChannelId).distinct().toList();
     }
 }
