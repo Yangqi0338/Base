@@ -46,8 +46,8 @@ public class MarketEnum {
         SPECIAL("SPECIAL", "专区市场"),
         /** 专属市场 (仅 P 侧，按租户隔离) */
         EXCLUSIVE("EXCLUSIVE", "专属市场"),
-        /** 黄金专区 */
-        GOLD_ZONE("GOLD_ZONE", "黄金专区"),
+        /** 平台向指定租户渠道分发复审商品的市场 */
+        AUTHORIZED("AUTHORIZED", "授权市场"),
         ;
 
         @EnumValue

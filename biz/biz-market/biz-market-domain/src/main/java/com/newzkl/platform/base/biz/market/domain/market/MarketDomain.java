@@ -36,9 +36,19 @@ public interface MarketDomain {
     MarketRes queryMarket(Long marketId);
 
     /**
-     * 保存市场
+     * 手工保存市场，带主键时编辑已有市场
      */
     void saveMarket(MarketDTO marketDTO);
+
+    /**
+     * 租户初始化时创建专属市场并绑定其渠道账号
+     *
+     * @param market 待创建的市场，不允许指定主键
+     * @param channelId 租户渠道账号 ID
+     * @return 新建市场 ID
+     */
+    Long createExclusiveMarket(MarketDTO market, Long channelId);
+
     /**
      * 修改市场
      */

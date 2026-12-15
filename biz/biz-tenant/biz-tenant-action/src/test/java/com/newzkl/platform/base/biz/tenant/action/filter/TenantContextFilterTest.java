@@ -61,7 +61,7 @@ class TenantContextFilterTest {
     @Test
     void configuredDomainAppliesWithoutLoginOrRequestPathConditions() throws Exception {
         MockHttpServletRequest request = request("admin.example.com");
-        request.setRequestURI("/openapi/v1/spus/supplier/page");
+        request.setRequestURI("/api/v1/spus/supplier/page");
         filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
             assertTrue(TenantContext.isIgnore());
             TenantContext.runWithTenant(20L, () -> assertFalse(TenantContext.isIgnore()));

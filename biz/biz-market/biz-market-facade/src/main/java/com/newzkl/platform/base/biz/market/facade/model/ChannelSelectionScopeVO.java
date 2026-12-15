@@ -21,7 +21,7 @@ public class ChannelSelectionScopeVO {
     private ChannelEnum.PalletScope palletScope;
 
     /** 候选中属于选品范围的商品 ID 子集
-     * @ext 专属市场及已获授权的普通市场商品，与列表和铺货共用校验
+     * @ext 当前渠道所属选品范围内的商品，与列表和铺货共用校验
      */
     private List<Long> spuIds;
 }

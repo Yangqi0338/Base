@@ -15,7 +15,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -51,55 +50,70 @@ class GoodsRelationDomainExclusiveMarketTest {
     @Mock
     private GoodsApi goodsApi;
 
-    @Test
-    @DisplayName("ALL_PLATFORM 直接查专属市场且不要求平台审核标记")
-    void allPlatformSelectionUsesExclusiveMarket() {
-        when(financeApi.getPalletScope(any())).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
-        when(marketDomain.queryExclusiveMarketId(any())).thenReturn(100L);
-        MarketGoodsRelationDTO relation = new MarketGoodsRelationDTO();
-        relation.setGoodsId(10L);
-        when(goodsRelationRepository.queryGoodsRelationListByDTO(any())).thenReturn(List.of(relation));
-        when(goodsApi.spuSalePage(any())).thenReturn(new Page<ApiSpuVO>());
-        GoodsRelationDomainImpl domain = new GoodsRelationDomainImpl(
-                goodsRelationRepository, marketDomain, storeGoodsApi, financeApi, goodsApi);
-
-        domain.channelQuerySelectGoodsList(new MarketGoodsQuery());
-
-        ArgumentCaptor<MarketGoodsQuery> captor = ArgumentCaptor.forClass(MarketGoodsQuery.class);
-        verify(goodsApi).spuSalePage(captor.capture());
-        assertNull(captor.getValue().getPlatformAuditFlag());
-        assertEquals(List.of(10L), captor.getValue().getGoodIds());
+    private GoodsRelationDomainImpl domain(boolean tenant) {
+        var domain = new GoodsRelationDomainImpl(goodsRelationRepository, marketDomain, storeGoodsApi, financeApi, goodsApi);
+        domain.setTenantChannelPolicy(id -> tenant);
+        return domain;
     }
 
     @Test
-    @DisplayName("绑定普通市场仅纳入复审通过商品，并保留自有未复审商品")
-    void boundScopeIncludesExclusiveAndApprovedGeneralOnly() {
+    void allPlatformPagesLocalSpusWithoutMarketOrReview() {
+        when(financeApi.getPalletScope(any())).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
+        when(goodsApi.spuSalePage(any())).thenReturn(new Page<ApiSpuVO>());
+        var domain = domain(false);
+        var query = new MarketGoodsQuery();
+        domain.channelQuerySelectGoodsList(query);
+        verify(goodsApi).spuSalePage(query);
+        assertNull(query.getPlatformAuditFlag());
+        assertNull(query.getGoodIds());
+        assertEquals(List.of(10L), domain.filterSelectionScope(1L, List.of(10L, 10L)).getSpuIds());
+        org.mockito.Mockito.verifyNoInteractions(marketDomain, goodsRelationRepository);
+    }
+
+    @Test
+    void internalDistributionDoesNotRequireMarketId() {
+        when(financeApi.getPalletScope(1L)).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
+        ApiSpuVO spu = new ApiSpuVO();
+        spu.setId(10L);
+        when(goodsApi.spuListByIds(List.of(10L))).thenReturn(List.of(spu));
+        var result = domain(false).queryGoodsDistribution(1L, 10L);
+        assertEquals(spu, result.getSpu());
+        assertNull(result.getMarketId());
+        org.mockito.Mockito.verifyNoInteractions(marketDomain, goodsRelationRepository);
+    }
+
+    @Test
+    void boundMarketOnlyUsesGeneralWithoutPlatformReview() {
         when(financeApi.getPalletScope(any())).thenReturn(ChannelEnum.PalletScope.BIND_MARKET);
-        when(marketDomain.queryExclusiveMarketId(any())).thenReturn(100L);
         BindMarketVO market = new BindMarketVO();
         market.setMarketId(200L);
         market.setMarketType("GENERAL");
         when(marketDomain.queryBindMarket(any())).thenReturn(List.of(market));
-        when(goodsRelationRepository.queryGoodsRelationListByDTO(any())).thenAnswer(invocation -> {
-            var q = invocation.getArgument(0, com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery.class);
-            return q.getMarketIdList().contains(100L) ? List.of(relation(100L, 10L))
-                    : List.of(relation(200L, 20L), relation(200L, 30L));
-        });
-        when(goodsApi.platformAuditedSpuIds(List.of(20L, 30L))).thenReturn(Set.of(20L));
+        when(goodsRelationRepository.queryGoodsRelationListByDTO(any())).thenReturn(List.of(relation(200L, 20L)));
         when(goodsApi.spuSalePage(any())).thenReturn(new Page<>());
-        var domain = new GoodsRelationDomainImpl(goodsRelationRepository, marketDomain, storeGoodsApi, financeApi, goodsApi);
+        var domain = domain(false);
         var query = new MarketGoodsQuery();
         domain.channelQuerySelectGoodsList(query);
-        assertEquals(List.of(10L, 20L), query.getGoodIds());
-        assertNull(query.getPlatformAuditFlag());
-        assertEquals(List.of(10L, 20L), domain.filterSelectionScope(1L, List.of(10L, 20L, 30L)).getSpuIds());
+        assertEquals(List.of(20L), query.getGoodIds());
+        assertEquals(List.of(20L), domain.filterSelectionScope(1L, List.of(10L, 20L)).getSpuIds());
+        query.setMarketId(888L);
+        assertEquals(0, domain.channelQuerySelectGoodsList(query).getTotal());
     }
 
     @Test
-    void exclusiveScopeCannotSelectAnArbitraryId() {
-        when(financeApi.getPalletScope(1L)).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
-        var domain = new GoodsRelationDomainImpl(goodsRelationRepository, marketDomain, storeGoodsApi, financeApi, goodsApi);
-        assertEquals(List.of(), domain.filterSelectionScope(1L, List.of(77L)).getSpuIds());
+    void tenantCannotUseInternalScopeAndInternalCannotUseTenantScope() {
+        when(financeApi.getPalletScope(1L)).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM,
+                ChannelEnum.PalletScope.BIND_ALL_MARKET);
+        assertEquals(List.of(), domain(true).filterSelectionScope(1L, List.of(77L)).getSpuIds());
+        assertEquals(List.of(), domain(false).filterSelectionScope(1L, List.of(77L)).getSpuIds());
+    }
+
+    @Test
+    void tenantNeedsExclusiveMarketAndCannotPickArbitraryIds() {
+        when(financeApi.getPalletScope(1L)).thenReturn(ChannelEnum.PalletScope.BIND_EXCLUSIVE_MARKET);
+        when(marketDomain.queryExclusiveMarketId(1L)).thenReturn(100L);
+        when(goodsRelationRepository.queryGoodsRelationListByDTO(any())).thenReturn(List.of(relation(100L, 10L)));
+        assertEquals(List.of(10L), domain(true).filterSelectionScope(1L, List.of(77L, 10L)).getSpuIds());
     }
 
     private MarketGoodsRelationDTO relation(Long marketId, Long goodsId) {
@@ -114,19 +128,19 @@ class GoodsRelationDomainExclusiveMarketTest {
         when(goodsRelationRepository.channelIdListBySpuId(10L)).thenReturn(List.of(1L, 2L, 3L));
         when(storeGoodsApi.selectedChannelIds(10L)).thenReturn(List.of(2L, 4L));
         when(marketDomain.queryExclusiveMarketId(1L)).thenReturn(100L);
-        when(marketDomain.queryExclusiveMarketId(2L)).thenReturn(null);
+        when(marketDomain.queryExclusiveMarketId(2L)).thenReturn(102L);
         when(marketDomain.queryExclusiveMarketId(3L)).thenReturn(null);
         when(goodsRelationRepository.queryGoodsRelationListByDTO(any())).thenAnswer(invocation -> {
             var q = invocation.getArgument(0, com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery.class);
-            return List.of(relation(q.getMarketIdList().getFirst(), 10L));
+            return q.getMarketIdList().contains(102L) ? List.of() : List.of(relation(q.getMarketIdList().getFirst(), 10L));
         });
-        when(financeApi.getPalletScope(2L)).thenReturn(ChannelEnum.PalletScope.BIND_MARKET);
+        when(financeApi.getPalletScope(2L)).thenReturn(ChannelEnum.PalletScope.BIND_ALL_MARKET);
         BindMarketVO market = new BindMarketVO();
         market.setMarketId(200L);
-        market.setMarketType("GENERAL");
+        market.setMarketType("AUTHORIZED");
         when(marketDomain.queryBindMarket(any())).thenReturn(List.of(market));
         when(goodsApi.platformAuditedSpuIds(List.of(10L))).thenReturn(Set.of(10L), Set.of());
-        var domain = new GoodsRelationDomainImpl(goodsRelationRepository, marketDomain, storeGoodsApi, financeApi, goodsApi);
+        var domain = domain(true);
         assertEquals(List.of(1L, 2L), domain.channelIdListBySpuId(10L));
         assertEquals(List.of(1L), domain.channelIdListBySpuId(10L));
         assertEquals(List.of(1L, 2L, 4L), domain.downstreamForRemoval(10L));

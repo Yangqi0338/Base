@@ -23,7 +23,7 @@ import java.util.List;
 @Data
 public class ApiSpuVO implements Serializable {
     /**
-     * 是否授权商品：false=普通/自有商品，true=普通市场其他渠道商的授权商品
+     * 是否授权商品：false=普通/自有商品，true=授权市场分发的其他渠道商品
      *
      * <p>同一商品同时属于自有和授权时按普通商品处理。</p>
      */

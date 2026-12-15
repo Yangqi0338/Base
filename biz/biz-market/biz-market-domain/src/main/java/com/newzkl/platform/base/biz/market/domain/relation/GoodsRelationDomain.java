@@ -59,7 +59,7 @@ public interface GoodsRelationDomain {
      *
      * @param channelId 渠道商账号 ID
      * @param spuIds 候选商品 ID 列表
-     * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（专属市场商品及按配置获授权的普通市场商品）
+     * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（按渠道身份和选品范围过滤）
      */
     ChannelSelectionScopeDTO filterSelectionScope(Long channelId, List<Long> spuIds);
 

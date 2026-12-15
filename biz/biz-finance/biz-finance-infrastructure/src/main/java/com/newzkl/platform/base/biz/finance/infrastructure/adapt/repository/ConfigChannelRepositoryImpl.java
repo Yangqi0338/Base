@@ -10,6 +10,11 @@ import com.newzkl.platform.base.biz.finance.model.account.req.ConfigChannelQuery
 import com.newzkl.platform.base.biz.finance.model.account.res.BatchQueryConfigChannelRes;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigChannelVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.model.auth.TenantChannelPolicy;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import org.springframework.beans.factory.annotation.Autowired;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +32,9 @@ import java.util.List;
 public class ConfigChannelRepositoryImpl extends RepositorySupport implements ConfigChannelRepository {
 
     private final ConfigChannelDAO configChannelDAO;
+
+    @Autowired(required = false)
+    private TenantChannelPolicy tenantChannelPolicy = channelId -> false;
     
     /**
      * 保存渠道商配置(存在则整行覆盖, 不存在则新增)
@@ -39,6 +47,12 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveChannelConfig(ConfigChannelVO channelConfig) {
+        // 注册、服务费配置和 RPC 共用该写入入口，按目标账号检查选品范围。
+        ChannelEnum.PalletScope scope = channelConfig.getPalletScope();
+        if (scope != null) {
+            ThrowsException.isTrue(scope.tenantOnly() != tenantChannelPolicy.isTenantChannel(channelConfig.getChannelId()),
+                    BaseErrorCode.PARAM, "选品范围与渠道商身份不匹配");
+        }
         ConfigChannelDO configChannel = new ConfigChannelDO();
         configChannel.setChannelId(channelConfig.getChannelId());
         configChannel.setPlatformConfig(channelConfig.getPlatformConfig());
@@ -53,6 +67,9 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
         if (configChannelDAO.exists(queryWrapper)) {
             configChannelDAO.update(configChannel, queryWrapper);
         } else {
+            if (scope == null && tenantChannelPolicy.isTenantChannel(channelConfig.getChannelId())) {
+                configChannel.setPalletScope(ChannelEnum.PalletScope.BIND_EXCLUSIVE_MARKET);
+            }
             configChannelDAO.insert(configChannel);
         }
     }

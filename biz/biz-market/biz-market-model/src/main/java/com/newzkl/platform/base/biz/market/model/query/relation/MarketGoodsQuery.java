@@ -51,7 +51,7 @@ public class MarketGoodsQuery extends PageQuery {
     private List<Long> goodIds;
 
     /**
-     * 平台审核状态（非专属市场选品时只允许通过 P 侧审核的商品）
+     * 平台审核状态，内部渠道选品不限制平台复审结果
      */
     private CommonEnum.YesOrNo platformAuditFlag;
 

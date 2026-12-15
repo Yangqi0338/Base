@@ -3,13 +3,12 @@ package com.newzkl.platform.base.biz.market.application.service;
 import com.newzkl.platform.base.biz.market.application.MarketRelationProvider;
 import com.newzkl.platform.base.biz.market.application.service.impl.MarketRelationServiceImpl;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
-import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.facade.model.MarketChannelBindRpcReq;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
+import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
-import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,37 +28,44 @@ class MarketRelationServiceImplTest {
     private static final Long SUPPLIER_ID = 20L;
 
     private MarketDomain marketDomain;
-    private FinanceApi financeApi;
     private MarketRelationService service;
 
     @BeforeEach
     void setUp() {
         marketDomain = mock(MarketDomain.class);
-        financeApi = mock(FinanceApi.class);
-        service = new MarketRelationServiceImpl(mock(ChannelApi.class), mock(SupplierApi.class), marketDomain, financeApi);
+        service = new MarketRelationServiceImpl(mock(ChannelApi.class), mock(SupplierApi.class), marketDomain);
     }
 
     @Test
-    void supplierMultipleMarketsAreAllBoundToChannelAndScopeIsMarket() {
+    void supplierMultipleMarketsAreAllBoundToChannel() {
         when(marketDomain.querySupplierMarkets(SUPPLIER_ID)).thenReturn(List.of(relation(10L), relation(11L)));
 
-        service.bindSupplierMarkets(CHANNEL_ID, SUPPLIER_ID);
+        service.bindChannelToSupplierMarkets(CHANNEL_ID, SUPPLIER_ID);
 
         ArgumentCaptor<ClientBindMarketReq> captor = ArgumentCaptor.forClass(ClientBindMarketReq.class);
         verify(marketDomain, org.mockito.Mockito.times(2)).appChannelBindMarket(captor.capture());
         assertEquals(List.of(10L, 11L), captor.getAllValues().stream().map(ClientBindMarketReq::getMarketId).toList());
         assertEquals(List.of(CHANNEL_ID, CHANNEL_ID), captor.getAllValues().stream().map(ClientBindMarketReq::getUserId).toList());
-        verify(financeApi).savePalletScope(CHANNEL_ID, ChannelEnum.PalletScope.BIND_MARKET);
     }
 
     @Test
-    void supplierWithoutMarketStillUsesMarketSelectionScope() {
+    void supplierWithoutMarketDoesNotBindChannel() {
         when(marketDomain.querySupplierMarkets(SUPPLIER_ID)).thenReturn(List.of());
 
-        service.bindSupplierMarkets(CHANNEL_ID, SUPPLIER_ID);
+        service.bindChannelToSupplierMarkets(CHANNEL_ID, SUPPLIER_ID);
 
         verify(marketDomain, never()).appChannelBindMarket(any());
-        verify(financeApi).savePalletScope(CHANNEL_ID, ChannelEnum.PalletScope.BIND_MARKET);
+    }
+
+    @Test
+    void exclusiveCreationUsesSystemPathOnly() {
+        MarketDTO market = new MarketDTO();
+        when(marketDomain.createExclusiveMarket(market, CHANNEL_ID)).thenReturn(10L);
+
+        assertEquals(10L, service.createExclusiveMarket(market, CHANNEL_ID));
+
+        verify(marketDomain, never()).saveMarket(any());
+        verify(marketDomain, never()).appChannelBindMarket(any());
     }
 
     @Test
@@ -70,9 +76,9 @@ class MarketRelationServiceImplTest {
         req.setChannelId(CHANNEL_ID);
         req.setSupplierId(SUPPLIER_ID);
 
-        provider.bindSupplierMarkets(req);
+        provider.bindChannelToSupplierMarkets(req);
 
-        verify(relationService).bindSupplierMarkets(CHANNEL_ID, SUPPLIER_ID);
+        verify(relationService).bindChannelToSupplierMarkets(CHANNEL_ID, SUPPLIER_ID);
     }
 
     private MarketChannelRelationDTO relation(Long marketId) {
