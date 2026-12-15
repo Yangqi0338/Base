@@ -10,8 +10,10 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param chainTxHash   链上交易 hash
  * @param evidenceNo    存证编号
  * @param evidenceState 上链状态
+ * @param bizTypeDesc   存证类型描述 (业务类型文案, 如 商品审核通过)
  * @author noah
  */
 @RecordBuilder
-public record ChainVO(String clientId, String chainTxHash, String evidenceNo, BlockchainEnum.State evidenceState) {
+public record ChainVO(String clientId, String chainTxHash, String evidenceNo, BlockchainEnum.State evidenceState,
+                      String bizTypeDesc) {
 }
