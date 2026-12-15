@@ -15,9 +15,10 @@ import java.time.LocalDateTime;
  * @param evidenceTime  上链时间
  * @param blockHeight   区块高度 (伪存证为 null)
  * @param chainName     链名称 (按存证介质静态映射)
+ * @param bizTypeDesc   存证类型描述 (业务类型文案, 如 商品审核通过)
  * @author noah
  */
 @RecordBuilder
 public record ChainVO(String clientId, String chainTxHash, String evidenceNo, BlockchainEnum.State evidenceState,
-                      LocalDateTime evidenceTime, Long blockHeight, String chainName) {
+                      LocalDateTime evidenceTime, Long blockHeight, String chainName, String bizTypeDesc) {
 }
