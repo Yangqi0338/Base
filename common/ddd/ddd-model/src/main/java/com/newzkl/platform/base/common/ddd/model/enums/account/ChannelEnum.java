@@ -43,13 +43,19 @@ public class ChannelEnum {
         /** 全平台商品 */
         ALL_PLATFORM(1, "全平台商品"),
         /** 绑定的市场商品 */
-        BIND_MARKET(2, "绑定的市场商品"),
+        BIND_MARKET(2, "绑定普通市场"),
+        BIND_EXCLUSIVE_MARKET(3, "绑定专属市场"),
+        BIND_ALL_MARKET(4, "绑定全部市场"),
         ;
 
         @EnumValue
         @JsonValue
         private final Integer code;
         private final String value;
+
+        public boolean tenantOnly() {
+            return this == BIND_EXCLUSIVE_MARKET || this == BIND_ALL_MARKET;
+        }
 
         public static PalletScope findByCode(Integer code) {
             if (code == null) {

@@ -18,7 +18,6 @@ import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -88,16 +87,7 @@ public class MarketRelationServiceImpl implements MarketRelationService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createExclusiveMarket(MarketDTO market, Long channelId) {
-        ThrowsException.isNull(market, BaseErrorCode.PARAM, "市场数据不能为空");
-        ThrowsException.isNull(channelId, BaseErrorCode.PARAM, "渠道账号不能为空");
-        market.setMarketType(MarketEnum.MarketTypeEnum.EXCLUSIVE);
-        marketDomain.saveMarket(market);
-
-        ClientBindMarketReq bindReq = new ClientBindMarketReq();
-        bindReq.setMarketId(market.getId());
-        bindReq.setUserId(channelId);
-        marketDomain.appChannelBindMarket(bindReq);
-        return market.getId();
+        return marketDomain.createExclusiveMarket(market, channelId);
     }
 
     @Override

@@ -1,31 +1,51 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
-import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
-import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum.PalletScope;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class FinanceApiImplTest {
 
-    @Test
-    void savePalletScopeOnlyChangesSelectionDimension() {
-        FinanceApiImpl api = new FinanceApiImpl();
-        AccountConfigFacade facade = mock(AccountConfigFacade.class);
+    private final FinanceApiImpl api = new FinanceApiImpl();
+    private final AccountConfigFacade facade = mock(AccountConfigFacade.class);
+
+    @BeforeEach
+    void setUp() {
         ReflectionTestUtils.setField(api, "accountConfigFacade", facade);
+    }
 
-        api.savePalletScope(100L, ChannelEnum.PalletScope.BIND_MARKET);
+    @ParameterizedTest
+    @EnumSource(PalletScope.class)
+    void readsConfiguredScopeForTargetChannel(PalletScope scope) {
+        ChannelConfigRes config = new ChannelConfigRes();
+        config.setPalletScope(scope);
+        when(facade.queryChannelConfig(ChannelConfigRpcQuery.of(100L))).thenReturn(config);
 
-        ArgumentCaptor<ChargeConfigChannelReq> captor = ArgumentCaptor.forClass(ChargeConfigChannelReq.class);
-        verify(facade).saveChannelChargeConfig(captor.capture());
-        assertEquals(100L, captor.getValue().getChannelId());
-        assertEquals(ChannelEnum.PalletScope.BIND_MARKET, captor.getValue().getPalletScope());
-        assertNull(captor.getValue().getPlatformConfig());
+        assertEquals(scope, api.getPalletScope(100L));
+    }
+
+    @Test
+    void missingChannelDefaultsToAllPlatformWithoutQuery() {
+        assertEquals(PalletScope.ALL_PLATFORM, api.getPalletScope(null));
+        verifyNoInteractions(facade);
+    }
+
+    @Test
+    void missingConfigOrScopeDefaultsToAllPlatform() {
+        when(facade.queryChannelConfig(ChannelConfigRpcQuery.of(101L))).thenReturn(new ChannelConfigRes());
+
+        assertEquals(PalletScope.ALL_PLATFORM, api.getPalletScope(100L));
+        assertEquals(PalletScope.ALL_PLATFORM, api.getPalletScope(101L));
     }
 }

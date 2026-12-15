@@ -42,7 +42,9 @@ public class AccountConfigProvider implements AccountConfigFacade {
     @Override
     public void saveChannelChargeConfig(ChargeConfigChannelReq req) {
         ConfigChannelVO channelVO = TransferUtils.transfer(req, ConfigChannelVO.class);
-        channelVO.setPlatformConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
+        if (req.getPlatformConfig() != null) {
+            channelVO.setPlatformConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
+        }
         configChannelRepository.saveChannelConfig(channelVO);
     }
 }

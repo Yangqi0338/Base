@@ -21,7 +21,7 @@ public class ChannelSelectionScopeDTO {
     private ChannelEnum.PalletScope palletScope;
 
     /** 候选中属于选品范围的商品 ID 子集
-     * @ext ALL_PLATFORM 限专属市场，BIND_MARKET 追加已授权且平台复审通过的普通市场商品
+     * @ext 内部渠道按本地全部或普通市场筛选，租户渠道按专属市场或专属加授权市场筛选
      */
     private List<Long> spuIds;
 }

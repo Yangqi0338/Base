@@ -21,6 +21,8 @@ import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import com.newzkl.platform.base.common.ddd.model.auth.TenantChannelPolicy;
+import org.springframework.beans.factory.annotation.Autowired;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +42,9 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
 
     private final ConfigChannelRepository channelConfigRepository;
 
+    @Autowired(required = false)
+    private TenantChannelPolicy tenantChannelPolicy = channelId -> false;
+
     @Override
     public void saveChannelChargeConfig(ChargeConfigChannelReq req) {
         channelConfigRepository.saveChannelConfig(buildChannelConfig(req));
@@ -51,9 +56,7 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
      * <p>费率写 {@code platformConfig/operatorConfig} 阶梯列, 选品范围写 {@code pallet_scope} 列:
      * 二者同属一条 {@code config_channel} 配置行, 共用本入口。</p>
      *
-     * <p>选品范围空值口径: 入参 {@code palletScope} 为 null 时<b>不覆盖</b>库内已有值
-     * (新增行时落库表默认 {@code ALL_PLATFORM} = 1); 默认值口径统一为
-     * {@link ChannelEnum.PalletScope#ALL_PLATFORM}, 与 DDL 默认值、读链兜底一致。</p>
+     * 未填写范围时保留原值，新建配置按渠道身份设置默认值。
      *
      * @param channelId           渠道商账号ID
      * @param serviceFeeConfigVO  服务费配置(含阶梯 {@code itemList} 与选品范围 {@code palletScope})
@@ -74,9 +77,7 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     /**
      * 查询渠道商服务费与选品范围
      *
-     * <p>回显口径: {@code palletScope} 取库内真值; 配置行不存在或该列历史为空时回填
-     * {@link ChannelEnum.PalletScope#ALL_PLATFORM}(1), 与写链默认值、读链兜底一致,
-     * 前端据此显示真实范围(前端自身 {@code ?? 2} 兜底不再生效)。</p>
+     * 缺省时内部渠道回显全平台，租户渠道回显专属市场。
      *
      * @param channelId 渠道商账号ID
      * @return 服务费配置(含选品范围, 恒非 null)
@@ -85,7 +86,8 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     public ServiceFeeConfigVO queryServiceFeeConfig(Long channelId) {
         ServiceFeeConfigVO serviceFeeConfigVO = new ServiceFeeConfigVO();
         serviceFeeConfigVO.setItemList(new ArrayList<>());
-        serviceFeeConfigVO.setPalletScope(ChannelEnum.PalletScope.ALL_PLATFORM);
+        serviceFeeConfigVO.setPalletScope(tenantChannelPolicy.isTenantChannel(channelId)
+                ? ChannelEnum.PalletScope.BIND_EXCLUSIVE_MARKET : ChannelEnum.PalletScope.ALL_PLATFORM);
         ConfigChannelVO channelConfigVO = channelConfigRepository.queryChannelConfig(channelId);
         if (channelConfigVO == null) {
             // 渠道商尚未配置过服务费, 兜底返回空配置
@@ -217,8 +219,10 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     private ConfigChannelVO buildChannelConfig(ChargeConfigChannelReq req) {
         ConfigChannelVO channelConfigVO = new ConfigChannelVO();
         channelConfigVO.setChannelId(req.getChannelId());
-        channelConfigVO.setPlatformConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
-        channelConfigVO.setOperatorConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
+        if (req.getPlatformConfig() != null) {
+            channelConfigVO.setPlatformConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
+            channelConfigVO.setOperatorConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
+        }
         if (CollectionUtil.isNotEmpty(req.getPlatformConfig())) {
             channelConfigVO.setPlatformNowValue(req.getPlatformConfig().firstEntry().getValue());
         }
