@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.entity;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.newzkl.platform.base.biz.goods.infrastructure.handler.SpuVideoTypeHandler;
@@ -7,6 +8,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -34,155 +36,162 @@ public class SpuDO extends BaseDO {
 	 * @ext 查询
 	 */
     @Index
-	private String name;
+	protected String name;
 	/**
 	 * 标题
 	 * @ext 查询
 	 */
-	private String title;
+	protected String title;
 	/**
 	 * 轮播图
 	 */
     @ColumnType(value = MysqlTypeConstant.TEXT)
-	private String scrollImg;
+	protected String scrollImg;
 	/**
 	 * 搜索关键字
 	 *
 	 * @ext 逗号隔开
 	 */
-	private String searchKey;
+	protected String searchKey;
 	/**
 	 * 图片
 	 */
-	private String img;
+	protected String img;
 	/**
 	 * 视频
 	 */
 	@TableField(typeHandler = SpuVideoTypeHandler.class)
     @ColumnType(value = MysqlTypeConstant.TEXT)
-    private List<String> video;
+    protected List<String> video;
 	/**
 	 * 详情
 	 */
     @ColumnType(value = MysqlTypeConstant.TEXT)
-	private String detail;
+	protected String detail;
 	/**
 	 * 账号ID
 	 */
     @Index
-	private Long accountId;
+	protected Long accountId;
 	/**
 	 * 所属平台分类
 	 */
     @Index
-	private Long categoryId;
+	protected Long categoryId;
 	/**
 	 * 品牌id
 	 */
     @Index
-	private Long brandId;
+	protected Long brandId;
 	/**
 	 * 运费模板id
 	 */
     @Index
-	private Long freightTemplateId;
+	protected Long freightTemplateId;
 	/**
 	 * 发货时效类型
 	 */
-    private SpuEnum.DeliverTimeType deliverTimeType;
+    protected SpuEnum.DeliverTimeType deliverTimeType;
 	/**
 	 * 最大发货天数
 	 */
-	private Integer maxDeliverDay;
+	protected Integer maxDeliverDay;
 	/**
      * 状态
 	 */
     @Index
-    private SpuEnum.State state;
+    protected SpuEnum.State state;
 	/**
 	 * 编码
 	 */
 	@UniqueIndex(name = "uk_spu_code")
-	private String code;
+	protected String code;
 	/**
 	 * 市场价
 	 */
-	private Money marketPrice;
+	protected Money marketPrice;
 	/**
 	 * 供货价
 	 */
-	private Money supplyPrice;
+	protected Money supplyPrice;
 	/**
      * 销售价
      */
-    private Money salePrice;
+    protected Money salePrice;
     /**
      * 销售价
      */
-    private Money unitPrice;
+    protected Money unitPrice;
 	/**
 	 * 渠道类型
 	 */
-    private SpuEnum.ChannelType channelType;
+    protected SpuEnum.ChannelType channelType;
 	/**
 	 * 外部供应链商品ID
 	 */
-	private String outSpuId;
+	protected String outSpuId;
+
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    protected PlatformTypeEnum platformType;
 	/**
 	 * 角色ID
 	 */
 //    @OldColumnName("role_id")
-    private AccountEnum.Identity identity;
+    protected AccountEnum.Identity identity;
 	/**
 	 * 真实销量
 	 * @ext 由支付成功事件增量累加、只增不减、退款不回减
 	 */
-	private Integer sellNum;
+	protected Integer sellNum;
 	/**
 	 * 审批状态
 	 */
-    private AuditEnum.State auditState;
+    protected AuditEnum.State auditState;
+	/**
+	 * 平台审核标记 (P 侧审核通过=YES)
+	 */
+	protected CommonEnum.YesOrNo platformAuditFlag;
 	/**
 	 * 审核通过时间
 	 *
 	 * <p>仅 {@code spuAuditSuccess} 真正审核通过时写入; 外部商品编辑直接置 SUCCESS 不写本列。
 	 * 供应商账期为 GOODS_AUDIT (按商品审核通过时间每 N 日结算) 时, 本列是该 SPU 账单周期的起点。</p>
 	 */
-    private LocalDateTime auditPassTime;
+    protected LocalDateTime auditPassTime;
 	/**
 	 * 首次上架时间
 	 * @ext 仅首次进入在售状态时写入, 下架重上、修改商品或重新审核不重置
 	 */
-	private LocalDateTime firstListTime;
+	protected LocalDateTime firstListTime;
 	/**
 	 * 最后拒绝原因
 	 * @ext 状态变更至待用户提交前的最后一次拒绝原因
 	 */
-	private String lastRefuseReason;
+	protected String lastRefuseReason;
 	/**
 	 * 外部商品状态
 	 * @ext 0 已上架，1 已下架
 	 */
-	private Integer outState;
+	protected Integer outState;
 
     /**
      * 扩展字段
      * @ext JSON 列, 对象直传, 存分类/品牌/账号名称与价格区间
      */
     @JsonSerializable
-    private SpuExpandVO expand;
+    protected SpuExpandVO expand;
 
 	/**
 	 * 销售属性
 	 * @ext JSON 列, 对象直传, 格式 [{"name":"颜色","value":"[\"黑色\",\"白色\"]"}]; value 字段存原样字符串, getSpuAttributeDiff 依赖 JSON.parseArray 解析
 	 */
 	@JsonSerializable
-	private List<SpuAttributeVO> saleAttribute;
+	protected List<SpuAttributeVO> saleAttribute;
 
 	/**
 	 * 参数属性
 	 * @ext JSON 列, 对象直传, 格式同上
 	 */
 	@JsonSerializable
-	private List<SpuAttributeVO> paramAttribute;
+	protected List<SpuAttributeVO> paramAttribute;
 }

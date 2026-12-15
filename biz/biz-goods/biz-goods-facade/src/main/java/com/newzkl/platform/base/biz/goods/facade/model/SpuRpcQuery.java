@@ -2,10 +2,11 @@ package com.newzkl.platform.base.biz.goods.facade.model;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.facade.FacadePageQuery;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +21,7 @@ import java.util.List;
 */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class SpuRpcQuery extends BizPageQuery implements Serializable {
+public class SpuRpcQuery extends FacadePageQuery implements Serializable {
 
     /**
      * 所属平台分类集合
@@ -39,6 +40,11 @@ public class SpuRpcQuery extends BizPageQuery implements Serializable {
      * 审批状态
      */
     private List<AuditEnum.State> auditStateList;
+
+    /**
+     * 平台审核状态
+     */
+    private CommonEnum.YesOrNo platformAuditFlag;
 
     public void setCategoryId(Long categoryId) {
         this.categoryIdList = doWrapperList(categoryIdList, categoryId);

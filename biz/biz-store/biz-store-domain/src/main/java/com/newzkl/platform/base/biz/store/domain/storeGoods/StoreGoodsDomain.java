@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.*;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
@@ -90,6 +91,18 @@ public interface StoreGoodsDomain {
      * @param spuId     SPU主键
      */
     void goodsDistributionIgnoreScope(Long channelId, Long spuId);
+
+    /**
+     * 创建或刷新待上架的零利润采购凭证
+     *
+     * @param channelId     渠道商账号 ID
+     * @param spuId         SPU 主键
+     * @param purchasePrice 授权商品的平台采购价，自有商品传 null，按各行渠道销售价计价
+     */
+    void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice);
+
+    /** 查询当前渠道自有门店有效的零利润采购凭证对应的原始 SPU。 */
+    List<Long> purchaseVoucherSpuIds(Long channelId, List<Long> spuIds);
 
     /**
      * 按渠道商与铺货记录ID解析商品SPU ID

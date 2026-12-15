@@ -22,14 +22,17 @@ public class ThirdPartyOrderEnum {
         /**
          * 会订货
          */
-        HUI_DING_HUO("HUI_DING_HUO", "会订货"),
+        HUI_DING_HUO("HUI_DING_HUO", "会订货", "hdh"),
         /** 乐态 */
-        LE_TAI("LE_TAI", "乐态"),
+        LE_TAI("LE_TAI", "乐态", "le_tai"),
         ;
 
         private final String code;
 
         private final String description;
+
+        /** 货盘请求使用的简写，EnumMatcher 同时兼容原枚举名。 */
+        private final String palletCode;
 
         public static PlatformTypeEnum getByCode(String code) {
             for (PlatformTypeEnum type : PlatformTypeEnum.values()) {
@@ -91,6 +94,9 @@ public class ThirdPartyOrderEnum {
 
         /** 补偿重推 */
         String COMPENSATION = "compensation";
+
+        /** 售后申请 */
+        String AFTER_SALE = "afterSale";
 
         /** 开发者回调通知 */
         String NOTIFY = "notify";

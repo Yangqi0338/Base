@@ -32,8 +32,6 @@ public class AuditEnum {
         FAIL(3, "未通过"),
         /** 终止 */
         STOP(4, "终止"),
-        /** 渠道通过 (渠道侧审核通过，等待平台审核) */
-        CHANNEL_PASS(5, "渠道通过"),
         ;
         @EnumValue
         @JsonValue

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.application;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
@@ -76,6 +77,8 @@ class StoreGoodsProviderTest {
 
         StoreGoodsDetailRpcVO detail = singleDetail();
 
+        assertEquals("P-42", detail.getOutSpuId());
+        assertEquals(PlatformTypeEnum.LE_TAI, detail.getPlatformType());
         assertEquals(SKU_SUPPLY_CENT, detail.getSkuSupplyPrice().getCent(), "SKU 供货价");
         assertEquals(SKU_SUPPLY_CENT, detail.getSpuSupplyPrice().getCent(),
                 "SPU 级供货价取 SKU 供货价, 不能是建议零售价 " + UNIT_PRICE_CENT);
@@ -161,6 +164,8 @@ class StoreGoodsProviderTest {
 
         ApiSpuVO spu = new ApiSpuVO();
         spu.setId(SPU_ID);
+        spu.setOutSpuId("P-42");
+        spu.setPlatformType(PlatformTypeEnum.LE_TAI);
         spu.setUnitPrice(Money.of(UNIT_PRICE_CENT));
         spu.setSupplierPriceBegan(spuSupplyPrice);
 
@@ -172,5 +177,22 @@ class StoreGoodsProviderTest {
         when(storeGoodsDomain.list(any())).thenReturn(List.of(storeGoods));
         when(goodsApi.spuList(anyList())).thenReturn(List.of(spu));
         when(goodsApi.skuListBySpuIds(anyList())).thenReturn(List.of(sku));
+    }
+
+    @Test
+    void onlyChannelOwnedSpuRecordsAreProcurementSubscriptions() {
+        var own = new StoreGoodsDTO();
+        own.setStoreId(7L);
+        own.setChannelId(7L);
+        var other = new StoreGoodsDTO();
+        other.setChannelId(8L);
+        other.setStoreId(9L);
+        when(storeGoodsDomain.list(any())).thenReturn(List.of(own, own, other));
+        assertEquals(List.of(7L), storeGoodsProvider.selectedChannelIds(
+                com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq.of(10L)));
+        ArgumentCaptor<StoreGoodsQuery> query = ArgumentCaptor.forClass(StoreGoodsQuery.class);
+        verify(storeGoodsDomain).list(query.capture());
+        assertEquals(List.of(10L), query.getValue().getSpuIdList());
+        assertEquals(StoreGoodsEnum.Type.SPU, query.getValue().getDataType());
     }
 }

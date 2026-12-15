@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -87,6 +88,9 @@ public class SpuVO extends BaseRes implements Serializable {
      * 外部供应链商品ID
      */
     private String outSpuId;
+
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    private PlatformTypeEnum platformType;
     /**
      * 账号ID (查询) 0 平台
      */

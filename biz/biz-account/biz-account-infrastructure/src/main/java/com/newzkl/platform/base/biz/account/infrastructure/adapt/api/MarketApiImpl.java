@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * 渠道商市场关系适配器
  */
-@Component
+@Component("accountMarketApi")
 public class MarketApiImpl implements MarketApi {
 
     @RpcReference

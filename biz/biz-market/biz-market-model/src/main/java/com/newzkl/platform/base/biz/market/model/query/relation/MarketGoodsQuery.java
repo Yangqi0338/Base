@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.query.relation;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
@@ -48,5 +49,10 @@ public class MarketGoodsQuery extends PageQuery {
      * SPU id 列表
      */
     private List<Long> goodIds;
+
+    /**
+     * 平台审核状态（非专属市场选品时只允许通过 P 侧审核的商品）
+     */
+    private CommonEnum.YesOrNo platformAuditFlag;
 
 }

@@ -1,9 +1,11 @@
 package com.newzkl.platform.base.biz.goods.model.goods.dto.spu;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -124,6 +126,9 @@ public class SpuDTO extends BaseDTO {
      * 外部供应链商品ID
      */
     private String outSpuId;
+
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    private PlatformTypeEnum platformType;
     /**
      * 外部商品状态：0、已上架 1、已下架
      */
@@ -136,6 +141,11 @@ public class SpuDTO extends BaseDTO {
      * 内部属性
      */
     private AuditEnum.State auditState;
+
+    /**
+     * 平台审核标记
+     */
+    private CommonEnum.YesOrNo platformAuditFlag;
     /**
      * 审核通过时间
      *

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -192,10 +193,14 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public Long spuId(SpuEnum.ChannelType channelType, String outSpuId) {
+    public Long spuId(SpuEnum.ChannelType channelType, String outSpuId, PlatformTypeEnum platformType) {
         SpuQuery query = new SpuQuery();
         query.setChannelType(channelType);
+        if (platformType == null || outSpuId == null || outSpuId.isBlank()) {
+            return null;
+        }
         query.setOutSpuId(outSpuId);
+        query.setPlatformType(platformType);
         return getId(spuDAO, spuDAO.getLw(query));
     }
 
