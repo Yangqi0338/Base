@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.finance.model.cci.res.CciWithdrawRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.CciCoinWithdrawReq;
 import com.newzkl.platform.base.biz.finance.model.purse.res.CciCoinWithdrawRes;
@@ -110,6 +111,8 @@ public class PurseServiceImpl implements PurseService {
         in.setAmount(withdrawRes.getCreditedAmount());
         in.setJoinRecordKey(req.getBizNo());
         in.setRemark("CCI币提现到账");
+        // 金豆 (余额) 账户存量会员可能未建行, 入账前兜底补建
+        ensureMemberPurse(selfId, PurseEnum.Type.BALANCE);
         accountPurseService.addAmount(in);
         return TransferUtils.transfer(withdrawRes, CciCoinWithdrawRes.class);
     }
@@ -159,6 +162,27 @@ public class PurseServiceImpl implements PurseService {
         query.setAccountType(PurseEnum.User.MEMBER);
         query.setPurseType(purseType);
         return query;
+    }
+
+    /**
+     * 保障会员钱包科目存在
+     *
+     * <p>存量会员可能未建目标科目行, 首次入账前查询并补建零余额科目; 调用方处于事务与
+     * 分布式锁内, 同账号同科目的补建串行化</p>
+     *
+     * @param accountId 账号ID
+     * @param purseType 钱包科目
+     */
+    private void ensureMemberPurse(Long accountId, PurseEnum.Type purseType) {
+        if (CollUtil.isNotEmpty(accountPurseService.queryAccountPurse(buildMemberPurseQuery(accountId, purseType)))) {
+            return;
+        }
+        AddAccountPurseReq addReq = new AddAccountPurseReq();
+        addReq.setAccountId(accountId);
+        addReq.setAccountType(PurseEnum.User.MEMBER);
+        addReq.setPurseType(purseType);
+        addReq.setInitAmount(Money.ZERO);
+        accountPurseService.addAccountPurse(List.of(addReq));
     }
 
     private AccountPurseAlterRecordReq buildAccountPurseAlterRecord(AmountDistributionReq distributionReq,

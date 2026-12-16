@@ -84,7 +84,8 @@ public class RefundDomainImpl implements RefundDomain {
     private final SupplierApi supplierApi;
     private final LocalMessageApi localMessageApi;
     /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
-    private final List<OrderBizExt> orderBizExtList;
+    @Autowired(required = false)
+    private List<OrderBizExt> orderBizExtList = List.of();
 
     @Autowired
     private final DictApi dictApi;

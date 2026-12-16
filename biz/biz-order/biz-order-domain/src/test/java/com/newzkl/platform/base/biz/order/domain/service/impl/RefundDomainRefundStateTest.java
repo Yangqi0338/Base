@@ -59,7 +59,7 @@ class RefundDomainRefundStateTest {
 
     private RefundDomainImpl domain() {
         return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, List.of(), dictApi, refundOperationRecordRepository);
+                localMessageApi, dictApi, refundOperationRecordRepository);
     }
 
     @Test

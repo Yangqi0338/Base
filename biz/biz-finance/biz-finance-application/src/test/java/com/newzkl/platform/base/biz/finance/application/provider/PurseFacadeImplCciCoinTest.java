@@ -90,7 +90,7 @@ class PurseFacadeImplCciCoinTest {
     }
 
     @Test
-    @DisplayName("会员开户: 包含余额/CCI/CCI币三个科目")
+    @DisplayName("会员开户: 包含余额与 CCI币两个科目")
     void initFinance_member_shouldIncludeCciCoinPurse() {
         when(accountPurseDomain.queryAccountPurse(any(AccountPurseQuery.class))).thenReturn(List.of());
         InitFinanceReq req = new InitFinanceReq();
@@ -106,7 +106,6 @@ class PurseFacadeImplCciCoinTest {
                 .map(AddAccountPurseReq::getPurseType)
                 .collect(Collectors.toSet());
         assertTrue(types.contains(PurseEnum.Type.BALANCE));
-        assertTrue(types.contains(PurseEnum.Type.CCI));
         assertTrue(types.contains(PurseEnum.Type.CCI_COIN));
     }
 
