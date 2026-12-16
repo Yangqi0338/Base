@@ -122,4 +122,12 @@ public interface AccountFacade {
      * @return 祖先账号ID序列, 无邀请链返回空列表
      */
     List<Long> inviteChain(InviteChainRpcQuery query);
+
+    /**
+     * 获取会员编号，存量会员缺号时补发。
+     *
+     * @param query 会员账号标识
+     * @return 会员编号，未找到有效会员时返回 null
+     */
+    String ensureMemberNo(AccountIdRpcQuery query);
 }

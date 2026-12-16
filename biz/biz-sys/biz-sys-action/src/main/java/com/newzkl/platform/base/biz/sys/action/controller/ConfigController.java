@@ -4,6 +4,8 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
+import com.newzkl.platform.base.biz.sys.domain.service.MemberNoConfigDomain;
+import com.newzkl.platform.base.common.ddd.model.vo.MemberNoConfig;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -42,6 +44,31 @@ import java.util.Set;
 public class ConfigController {
 
     private final DictDomain dictDomain;
+
+    private final MemberNoConfigDomain memberNoConfigDomain;
+
+    /**
+     * 查询会员靓号配置。
+     *
+     * @return 当前开关、靓号概率和规则列表，未配置时默认关闭
+     */
+    @PostMapping("/memberNoConfigGet")
+    public PlatformResult<MemberNoConfig> memberNoConfigGet() {
+        return PlatformResult.success(memberNoConfigDomain.get());
+    }
+
+    /**
+     * 修改会员靓号配置。
+     *
+     * @param config 完整配置，规则列表整体替换
+     * @return 空结果
+     */
+    @PostMapping("/memberNoConfigSet")
+    @FuncPermission("会员靓号配置修改")
+    public PlatformResult<Void> memberNoConfigSet(@RequestBody MemberNoConfig config) {
+        memberNoConfigDomain.save(config);
+        return PlatformResult.success();
+    }
 
     /**
      * 订单配置查询

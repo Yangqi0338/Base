@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -100,7 +101,11 @@ public class AutoFillFieldValueConfig implements MetaObjectHandler {
                 continue;
             }
             BusinessCode anno = field.getAnnotation(BusinessCode.class);
-            String code = BusinessCodeUtil.generateArgs(anno.value(), anno.length(), entity, MapUtil.ofEntries(MapUtil.entry("client", SecurityUtils.getClient())));
+            // 会员号与客户端无关，注册时可能尚无端标识。
+            String code = anno.value() == BusinessType.MEMBER_NO
+                    ? BusinessCodeUtil.generate(anno.value())
+                    : BusinessCodeUtil.generateArgs(anno.value(), anno.length(), entity,
+                            MapUtil.ofEntries(MapUtil.entry("client", SecurityUtils.getClient())));
             this.setFieldValByName(field.getName(), code, metaObject);
         }
     }

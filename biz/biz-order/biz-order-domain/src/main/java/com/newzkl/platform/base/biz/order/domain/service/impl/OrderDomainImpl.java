@@ -90,6 +90,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final PayApi balancePayApi;
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
+    private final AccountApi accountApi;
     /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
     @Autowired(required = false)
     private List<OrderBizExt> orderBizExtList = List.of();
@@ -1419,6 +1420,7 @@ public class OrderDomainImpl implements OrderDomain {
         orderExt.setLocalGoods(data.getLocalGoods());
         orderExt.setOutGoods(data.getOutGoods());
         AccountInfo member = SecurityUtils.getInfo();
+        orderExt.setMemberNo(accountApi.ensureMemberNo(order.getMemberId()));
         orderExt.setMemberName(member.getNickname());
         orderExt.setMemberPhone(member.getPhone());
         orderExt.setMemberHead(member.getHead());

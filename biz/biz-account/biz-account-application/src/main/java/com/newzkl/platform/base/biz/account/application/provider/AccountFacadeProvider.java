@@ -305,4 +305,9 @@ public class AccountFacadeProvider implements AccountFacade {
         }
         return chain;
     }
+
+    @Override
+    public String ensureMemberNo(AccountIdRpcQuery query) {
+        return memberRepository.ensureMemberNo(query.getAccountId());
+    }
 }

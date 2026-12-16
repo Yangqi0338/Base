@@ -17,6 +17,9 @@ public class OrderExt implements Serializable {
 
     private String storeHead;
 
+    /** 下单时的会员编号 */
+    private String memberNo;
+
     private String memberName;
 
     private String memberPhone;

@@ -24,4 +24,11 @@ public interface MemberRepository {
 
     List<MemberVO> selectMemberByAccountIdList(List<Long> accountIdList);
 
+    /**
+     * 获取会员编号，存量会员缺号时补发。
+     *
+     * @param memberId 会员账号标识
+     * @return 会员编号，未找到有效会员时返回 null
+     */
+    String ensureMemberNo(Long memberId);
 }
