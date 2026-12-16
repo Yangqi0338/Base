@@ -37,6 +37,7 @@ import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,8 +63,9 @@ public class CommitOrderImpl implements CommitOrder {
     private final OrderRepository orderRepository;
     private final ShipAddressDomain shipAddressDomain;
     private final LocalMessageApi localMessageApi;
-    /** 订单业务扩展点 */
-    private final List<OrderBizExt> orderCreateExtList;
+    /** 订单业务扩展点 (多插件按序执行, 缺席空集) */
+    @Autowired(required = false)
+    private List<OrderBizExt> orderCreateExtList = List.of();
 
     @Override
     public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,

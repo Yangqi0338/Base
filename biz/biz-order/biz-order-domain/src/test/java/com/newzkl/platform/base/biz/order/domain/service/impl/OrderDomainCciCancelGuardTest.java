@@ -21,6 +21,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -67,7 +68,8 @@ class OrderDomainCciCancelGuardTest {
     @BeforeEach
     void setUp() {
         orderDomain = new OrderDomainImpl(orderRepository, null, null, null, localMessageApi, null, null, null, null,
-                purseApi, List.of(orderBizExt));
+                purseApi);
+        ReflectionTestUtils.setField(orderDomain, "orderBizExtList", List.of(orderBizExt));
     }
 
     @Test

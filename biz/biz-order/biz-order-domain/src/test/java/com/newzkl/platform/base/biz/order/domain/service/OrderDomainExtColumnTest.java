@@ -38,7 +38,7 @@ class OrderDomainExtColumnTest {
     @Test
     @DisplayName("普通订单(ext_column2 空): ext_column1=1, ext_column2 不存值")
     void shouldDeriveNormalOrderExtColumns() {
-        OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, null, null, null, null, null, null, null, null, null);
+        OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, null, null, null, null, null, null, null, null);
         OrderRes orderRes = new OrderRes();
         orderRes.setSkuOrderList(List.of());
 
@@ -53,7 +53,7 @@ class OrderDomainExtColumnTest {
     @Test
     @DisplayName("活动订单(ext_column2=活动ID): ext_column1=2, ext_column2 保持活动ID")
     void shouldDeriveActivityOrderExtColumns() {
-        OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, null, null, null, null, null, null, null, null, null);
+        OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, null, null, null, null, null, null, null, null);
         OrderRes orderRes = new OrderRes();
         orderRes.setExtColumn2(ACTIVITY_ID);
         orderRes.setSkuOrderList(List.of());

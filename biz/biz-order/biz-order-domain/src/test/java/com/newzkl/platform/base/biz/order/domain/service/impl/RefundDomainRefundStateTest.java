@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -61,8 +62,10 @@ class RefundDomainRefundStateTest {
     private RefundOperationRecordRepository refundOperationRecordRepository;
 
     private RefundDomainImpl domain() {
-        return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, List.of(orderBizExt), dictApi, refundOperationRecordRepository);
+        RefundDomainImpl domain = new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi,
+                supplierApi, localMessageApi, dictApi, refundOperationRecordRepository);
+        ReflectionTestUtils.setField(domain, "orderBizExtList", List.of(orderBizExt));
+        return domain;
     }
 
     @Test

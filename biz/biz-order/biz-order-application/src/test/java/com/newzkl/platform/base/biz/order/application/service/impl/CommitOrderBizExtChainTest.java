@@ -35,6 +35,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -97,16 +98,21 @@ class CommitOrderBizExtChainTest {
 
     @BeforeEach
     void setUp() {
-        commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
-                orderRepository, shipAddressDomain, localMessageApi, List.of(orderCreateExt));
+        commitOrder = newCommitOrder(List.of(orderCreateExt));
+    }
+
+    private CommitOrderImpl newCommitOrder(List<OrderBizExt> orderBizExts) {
+        CommitOrderImpl order = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService,
+                accountPurseApi, orderRepository, shipAddressDomain, localMessageApi);
+        ReflectionTestUtils.setField(order, "orderCreateExtList", orderBizExts);
+        return order;
     }
 
     @Test
     @DisplayName("① 扩展点缺席(空集): activityId 非空也原样放行, 正常生成并缓存预下单")
     void shouldPassThroughWhenNoExt() {
         givenGoodsCheckPassed();
-        commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
-                orderRepository, shipAddressDomain, localMessageApi, List.of());
+        commitOrder = newCommitOrder(List.of());
         OrderCreateRes orderCreateRes = new OrderCreateRes();
         orderCreateRes.setOrderAgg(new OrderRes());
         when(orderDomain.createOrder(any(), any())).thenReturn(orderCreateRes);
@@ -160,8 +166,7 @@ class CommitOrderBizExtChainTest {
         orderCreateRes.setOrderAgg(new OrderRes());
         when(orderDomain.createOrder(any(), any())).thenReturn(orderCreateRes);
         OrderBizExt secondExt = mock(OrderBizExt.class);
-        commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
-                orderRepository, shipAddressDomain, localMessageApi, List.of(orderCreateExt, secondExt));
+        commitOrder = newCommitOrder(List.of(orderCreateExt, secondExt));
         try (MockedStatic<SecurityUtils> security = mockSecurity()) {
             commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand());
         }
@@ -178,8 +183,7 @@ class CommitOrderBizExtChainTest {
         OrderBizExt secondExt = mock(OrderBizExt.class);
         doThrow(new BusinessException(1, "拦截"))
                 .when(secondExt).preCreateCheck(any(OrderCreateCommand.class));
-        commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
-                orderRepository, shipAddressDomain, localMessageApi, List.of(orderCreateExt, secondExt));
+        commitOrder = newCommitOrder(List.of(orderCreateExt, secondExt));
         try (MockedStatic<SecurityUtils> security = mockSecurity()) {
             assertThrows(BusinessException.class,
                     () -> commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand()));

@@ -202,6 +202,8 @@ public class PurseServiceImpl implements PurseService {
         in.setAmount(withdrawRes.getCreditedAmount());
         in.setJoinRecordKey(req.getBizNo());
         in.setRemark("CCI币提现到账");
+        // 金豆 (余额) 账户存量会员可能未建行, 入账前兜底补建
+        ensurePurse(selfId, PurseEnum.Type.BALANCE);
         accountPurseService.addAmount(in);
         return TransferUtils.transfer(withdrawRes, CciCoinWithdrawRes.class);
     }

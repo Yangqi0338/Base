@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -73,8 +74,10 @@ class RefundDomainCciAfterSaleGuardTest {
      * 构造被测领域服务(与存量测试同参构造)
      */
     private RefundDomainImpl domain() {
-        return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, List.of(orderBizExt), dictApi, refundOperationRecordRepository);
+        RefundDomainImpl domain = new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi,
+                supplierApi, localMessageApi, dictApi, refundOperationRecordRepository);
+        ReflectionTestUtils.setField(domain, "orderBizExtList", List.of(orderBizExt));
+        return domain;
     }
 
     @Test
