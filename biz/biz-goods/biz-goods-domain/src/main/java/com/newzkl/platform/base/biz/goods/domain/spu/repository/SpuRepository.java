@@ -11,6 +11,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
+import java.util.Set;
 
 /**
 * spu
@@ -199,4 +200,6 @@ public interface SpuRepository {
      */
     SkuDTO findSkuById(Long skuId);
 
+    /** 查询指定平台的外部商品引用，仅返回本地运费模板 ID 和上游商品 ID。 */
+    List<SpuDTO> listByFreightTemplateIds(Set<Long> templateIds, PlatformTypeEnum platformType);
 }

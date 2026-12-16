@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
@@ -9,10 +10,12 @@ import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuCategoryDAO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.infrastructure.support.AbstractLayerCategoryRepository;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 分类
@@ -67,4 +70,21 @@ public class SpuCategoryRepositoryImpl
                 .toList();
     }
 
+    @Override
+    public List<SpuCategoryVO> listByIdsOrCreatorId(Set<Long> ids, Long creatorId) {
+        return categoryDAO.selectList(Wrappers.<SpuCategoryDO>lambdaQuery()
+                        .eq(SpuCategoryDO::getCreatorId, creatorId)
+                        .or(ids != null && !ids.isEmpty(), query -> query.in(SpuCategoryDO::getId, ids)))
+                .stream().map(row -> TransferUtils.transfer(row, SpuCategoryVO.class)).toList();
+    }
+
+    @Override
+    public boolean insert(SpuCategoryVO category) {
+        return categoryDAO.insert(TransferUtils.transfer(category, SpuCategoryDO.class)) == 1;
+    }
+
+    @Override
+    public boolean updateById(SpuCategoryVO category) {
+        return categoryDAO.updateById(TransferUtils.transfer(category, SpuCategoryDO.class)) == 1;
+    }
 }

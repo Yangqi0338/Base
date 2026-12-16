@@ -18,9 +18,6 @@ import java.util.List;
 @Data
 @TableName(autoResultMap = true)
 public class BrandDO extends BaseDO {
-    /** 来自上游平台的只读副本，避免覆盖历史本地同 ID 数据。 */
-    private Boolean platformMirror;
-
 	/**
 	 * 用户ID
 	 */

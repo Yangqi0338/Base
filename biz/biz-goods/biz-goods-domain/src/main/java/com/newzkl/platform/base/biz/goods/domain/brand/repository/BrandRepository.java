@@ -23,4 +23,9 @@ public interface BrandRepository {
 
     Page<BrandDTO> brandPage(BrandQuery brandQuery);
 
+    List<Long> listIdsByCreatorId(Long creatorId);
+
+    boolean insert(BrandDTO brand);
+
+    boolean updateById(BrandDTO brand);
 }
