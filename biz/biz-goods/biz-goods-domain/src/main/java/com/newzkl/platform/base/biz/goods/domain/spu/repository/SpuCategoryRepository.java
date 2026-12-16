@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 分类
@@ -22,4 +23,10 @@ public interface SpuCategoryRepository extends CategoryRepository<SpuCategoryVO,
      * @return 分类主键列表
      */
     List<Long> categoryIdListWithDescendants(Long categoryId);
+
+    List<SpuCategoryVO> listByIdsOrCreatorId(Set<Long> ids, Long creatorId);
+
+    boolean insert(SpuCategoryVO category);
+
+    boolean updateById(SpuCategoryVO category);
 }

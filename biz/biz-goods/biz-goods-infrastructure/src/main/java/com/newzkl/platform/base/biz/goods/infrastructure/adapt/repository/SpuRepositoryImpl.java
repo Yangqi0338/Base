@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * SPU 仓储实现
@@ -324,4 +325,17 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         }).toList();
     }
 
+    @Override
+    public List<SpuDTO> listByFreightTemplateIds(Set<Long> templateIds, PlatformTypeEnum platformType) {
+        if (templateIds == null || templateIds.isEmpty()) {
+            return List.of();
+        }
+        return spuDAO.selectList(Wrappers.<SpuDO>lambdaQuery()
+                .select(SpuDO::getFreightTemplateId, SpuDO::getOutSpuId)
+                .eq(SpuDO::getChannelType, SpuEnum.ChannelType.OUT)
+                .eq(SpuDO::getPlatformType, platformType)
+                .in(SpuDO::getFreightTemplateId, templateIds)
+                .isNotNull(SpuDO::getOutSpuId)).stream()
+                .map(row -> TransferUtils.transfer(row, SpuDTO.class)).toList();
+    }
 }
