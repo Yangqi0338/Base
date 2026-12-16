@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.support.api.order;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -38,6 +39,10 @@ public class RefundPassEvent implements Serializable {
      * 渠道商ID
      */
     private Long channelId;
+    /**
+     * 订单类型，用于区分会员订单与渠道商采购单
+     */
+    private OrderEnum.OrderType orderType;
     /**
      * 供应商ID
      */

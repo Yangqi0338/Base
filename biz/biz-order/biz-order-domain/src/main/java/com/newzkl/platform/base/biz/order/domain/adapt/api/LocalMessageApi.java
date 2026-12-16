@@ -21,16 +21,15 @@ import java.util.List;
 public interface LocalMessageApi {
 
     /**
-     * 发布订单创建(下单)事件
+     * 发布会员订单正式提交事件
      *
-     * <p>语义 = 平台「订单数」+1, 仅增不减。订单状态为 NEW(**非已支付**), 由下单汇聚点
-     * {@code OrderDomainImpl.createOrder} 调用。</p>
+     * <p>语义 = 会员正式单「订单数」+1, 仅增不减。订单状态为 NEW(**非已支付**),
+     * 仅在会员订单正式落库后由 {@code CommitOrderImpl#commitMemberPrePayOrder} 调用。</p>
      *
-     * @param orderId    订单主键
-     * @param amount     订单交易额(下单时)
-     * @param occurredAt 下单时刻(业务真实发生时间)
+     * @param order      已保存的交易单
+     * @param occurredAt 正式提交时刻(业务真实发生时间)
      */
-    void publishOrderCreated(Long orderId, Money amount, LocalDateTime occurredAt);
+    void publishOrderCreated(OrderRes order, LocalDateTime occurredAt);
 
     /**
      * 发送消息

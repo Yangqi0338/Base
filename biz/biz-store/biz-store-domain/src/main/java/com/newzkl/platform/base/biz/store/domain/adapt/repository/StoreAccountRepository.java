@@ -74,4 +74,14 @@ public interface StoreAccountRepository {
      * @return 门店客户总数
      */
     Map<Long, Integer> storeAccountCount(List<Long> storeIdList);
+
+    /**
+     * 批量统计门店有效会员账号去重数
+     *
+     * <p>排除已拉黑关系, 同一会员在同一门店多条关系只计一次</p>
+     *
+     * @param storeIdList 门店ID列表
+     * @return 门店ID -> 有效会员账号数; 无关系门店不落键
+     */
+    Map<Long, Integer> storeMemberCount(List<Long> storeIdList);
 }
