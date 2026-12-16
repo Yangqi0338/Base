@@ -201,7 +201,7 @@ public class PayProvider implements PayFacade {
         purseDomain.addAmount(recordReq);
         // 结算分润入账后发布渠道商分润收益事件(occurredAt 由 infra 打戳; orderId 供明细追溯)
         messageApi.publishChannelIncome(recordReq.getAccountId(), req.getOrderId(), req.getJoinSettleOrderNo(),
-                req.getSettleAmount());
+                req.getSettleAmount(), req.getOrderType());
     }
 
     /**
