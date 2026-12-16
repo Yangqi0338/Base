@@ -62,6 +62,7 @@ public class SpuServiceImpl implements SpuService {
         }
         strategy.selectProduct(spuVO.getOutSpuId());
         SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
+        strategy.bindLocalReferences(spuDTO);
         spuDTO.setIdentity(AccountEnum.Identity.PLATFORM);
         Long spuId = spuDomain.spuPreSave(spuDTO);
         log.info("[goods][spu] 货盘选品完成 spuId={} outSpuId={}", spuId, spuVO.getOutSpuId());

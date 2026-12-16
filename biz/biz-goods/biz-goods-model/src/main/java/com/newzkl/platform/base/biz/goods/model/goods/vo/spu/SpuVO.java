@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
@@ -223,6 +224,11 @@ public class SpuVO extends BaseRes implements Serializable {
      * 冗余:审批状态 (0,"待用户提交";1,"待审核";2,"通过",3,"未通过",4,"终止")
      */
     private AuditEnum.State auditState;
+
+    /** 平台复审是否通过，1 已通过，0 未通过。 */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private CommonEnum.YesOrNo platformAuditFlag;
+
     /**
      * 冗余:审核通过时间 (GOODS_AUDIT 账期下该 SPU 的账单周期起点; 仅真正审核通过时写入)
      */

@@ -11,6 +11,9 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.TableIndex;
+import org.dromara.autotable.annotation.TableIndexes;
+import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -24,7 +27,16 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @TableName(autoResultMap = true)
+@TableIndexes({
+        @TableIndex(name = "uk_platform_template", type = IndexTypeEnum.UNIQUE,
+                fields = {"platformTemplateId", "delFlag"})
+})
 public class FreightTemplateDO extends BaseDO {
+
+    /** P 侧模板来源 ID，本地自建模板为空。 */
+    private Long platformTemplateId;
+    /** 是否合并计费。 */
+    private CommonEnum.YesOrNo isGroupCalculate;
 
     /**
      * 名称

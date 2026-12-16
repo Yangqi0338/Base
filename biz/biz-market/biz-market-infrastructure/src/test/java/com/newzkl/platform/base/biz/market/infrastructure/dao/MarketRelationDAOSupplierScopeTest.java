@@ -58,8 +58,7 @@ class MarketRelationDAOSupplierScopeTest {
                 """, SupplierMarketGoodsQuery.class);
         query.setGoodsName("苹果");
         query.setCategoryId(40L);
-        query.setSupplierPriceMin(Money.of(100L));
-        query.setSupplierPriceMax(Money.of(500L));
+        query.setSupplyPrice(new Money[]{Money.of(100L), Money.of(500L)});
 
         String sql = mappedSql("supplierMarketGoods", java.util.Map.of("query", query, "supplierId", 60L));
 
@@ -108,6 +107,15 @@ class MarketRelationDAOSupplierScopeTest {
         String sql = mappedSql("supplierMarketGoods", java.util.Map.of("query", query, "supplierId", 60L));
 
         assertTrue(sql.contains("order by sp.sell_num desc,sp.id desc"), sql);
+    }
+
+    @Test
+    void boundMarketReviewConditionIsAbsentOnLocalDeployments() {
+        var query = new com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery();
+        var params = java.util.Map.<String, Object>of("query", query);
+        assertFalse(mappedSql("queryMarketGoods", params).contains("platform_audit_flag"));
+        query.setRequirePlatformAudit(true);
+        assertTrue(mappedSql("queryMarketGoods", params).contains("sp.platform_audit_flag = 1"));
     }
 
     private String querySql(GoodsListQuery query) {

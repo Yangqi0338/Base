@@ -1,9 +1,14 @@
 package com.newzkl.platform.base.common.ddd.model.vo;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import lombok.Data;
 
+import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
 
@@ -51,10 +56,19 @@ public class FreightTemplateInfo implements Serializable {
     /**
      * 包邮条件
      */
+    @JsonDeserialize(using = ConditionDeserializer.class)
     private FreePostConditionVO freePostCondition;
 
     /**
      * 地区运费规则
      */
     private List<RegionVO> regionSpec;
+
+    /** 外层展开前缀只作用于模板字段，条件对象内部仍按 type 和 value 读取。 */
+    public static class ConditionDeserializer extends JsonDeserializer<FreePostConditionVO> {
+        @Override
+        public FreePostConditionVO deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+            return context.readValue(parser, FreePostConditionVO.class);
+        }
+    }
 }

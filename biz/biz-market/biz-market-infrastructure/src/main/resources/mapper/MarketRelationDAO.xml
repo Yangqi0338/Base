@@ -83,6 +83,9 @@
         LEFT JOIN spu sp ON mgr.target_id = sp.id
         <where>
             mb.relation_type = 1
+            <if test="query.requirePlatformAudit">
+                and sp.platform_audit_flag = 1
+            </if>
             <if test="query.userId != null">
                 and mb.target_id = #{query.userId}
             </if>

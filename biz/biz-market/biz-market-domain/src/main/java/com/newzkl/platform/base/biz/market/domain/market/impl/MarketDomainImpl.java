@@ -61,6 +61,7 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsQuery query) {
+        query.setRequirePlatformAudit(tenantChannelPolicy != null);
         return marketRepository.queryMarketGoods(query);
     }
 

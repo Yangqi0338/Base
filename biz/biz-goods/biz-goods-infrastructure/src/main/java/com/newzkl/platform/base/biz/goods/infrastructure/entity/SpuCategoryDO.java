@@ -14,6 +14,9 @@ import lombok.EqualsAndHashCode;
 @Data
 @TableName(autoResultMap = true)
 public class SpuCategoryDO extends CategoryLayerDO {
+    /** 来自上游平台的只读副本，避免覆盖历史本地同 ID 数据。 */
+    private Boolean platformMirror;
+
 
 
 }

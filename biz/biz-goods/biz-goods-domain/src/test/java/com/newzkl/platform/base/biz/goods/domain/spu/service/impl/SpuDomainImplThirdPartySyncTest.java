@@ -89,6 +89,8 @@ class SpuDomainImplThirdPartySyncTest {
                 .filter(it -> it.getSkuList() != null)
                 .reduce((left, right) -> right)
                 .orElseThrow();
+        assertEquals(SpuEnum.State.PLATFORM_DOWN, saved.getState());
+        assertEquals(PalletGoodsEnum.OutState.ON_SHELF, saved.getOutState());
         assertEquals("新名称", saved.getName());
         assertEquals("新标题", saved.getTitle());
         assertEquals(1L, saved.getCategoryId());

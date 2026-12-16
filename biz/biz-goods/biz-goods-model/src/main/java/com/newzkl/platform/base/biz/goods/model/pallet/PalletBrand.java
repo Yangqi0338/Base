@@ -33,4 +33,6 @@ public class PalletBrand {
      * 状态
      */
     private Integer state;
+    /** 品牌关联的分类，接收方只保留可见分类。 */
+    private java.util.List<Long> categoryIdList;
 }

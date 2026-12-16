@@ -4,15 +4,22 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SkuDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -21,10 +28,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -41,6 +51,26 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("SPU 审核态条件更新")
 class SpuRepositoryAuditEditTest {
+
+    @Test
+    void platformAuditFlagFiltersAndSurvivesBothListProjections() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        SpuDAO dao = Mockito.mock(SpuDAO.class, Mockito.CALLS_REAL_METHODS);
+        for (CommonEnum.YesOrNo flag : CommonEnum.YesOrNo.values()) {
+            SpuQuery query = json.readValue("{\"platformAuditFlag\":" + flag.getCode() + "}", SpuQuery.class);
+            var wrapper = dao.getLw(query);
+            assertTrue(wrapper.getSqlSegment().contains("platform_audit_flag ="));
+            assertTrue(wrapper.getParamNameValuePairs().containsValue(flag));
+            assertEquals(flag == CommonEnum.YesOrNo.NO, wrapper.getSqlSegment().contains("OR platform_audit_flag IS NULL"));
+            SpuDTO dto = new SpuDTO();
+            dto.setPlatformAuditFlag(flag);
+            for (Class<?> type : List.of(SpuVO.class, SpuAuditRes.class)) {
+                var response = json.valueToTree(TransferUtils.transfer(dto, type));
+                assertEquals(flag.getCode(), response.path("platformAuditFlag").asInt(-1));
+            }
+        }
+        assertFalse(dao.getLw(new SpuQuery()).getSqlSegment().contains("platform_audit_flag"));
+    }
 
     private static final Long SPU_ID = 30001L;
 

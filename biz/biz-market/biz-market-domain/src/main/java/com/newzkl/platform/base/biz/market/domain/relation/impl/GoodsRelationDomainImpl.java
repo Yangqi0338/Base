@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.relation.impl;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
@@ -55,11 +56,21 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     private final StoreGoodsApi storeGoodsApi;
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
-    private TenantChannelPolicy tenantChannelPolicy = channelId -> false;
+    private TenantChannelPolicy tenantChannelPolicy;
 
     @Autowired(required = false)
     void setTenantChannelPolicy(TenantChannelPolicy tenantChannelPolicy) {
         this.tenantChannelPolicy = tenantChannelPolicy;
+    }
+
+    private boolean isTenantChannel(Long channelId) {
+        return tenantChannelPolicy != null && tenantChannelPolicy.isTenantChannel(channelId);
+    }
+
+    private boolean requiresReview(Long marketId) {
+        var type = marketDomain.queryMarket(marketId).getMarketType();
+        return type == MarketEnum.MarketTypeEnum.AUTHORIZED
+                || (tenantChannelPolicy != null && type != MarketEnum.MarketTypeEnum.EXCLUSIVE);
     }
 
     @Override
@@ -72,7 +83,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
                 .distinct()
                 .toList();
         if (GoodsRelationEnum.GoodsRelation.MARKET_GOODS == req.getRelationType()
-                && marketDomain.queryMarket(req.getMarketId()).getMarketType() == MarketEnum.MarketTypeEnum.AUTHORIZED) {
+                && requiresReview(req.getMarketId())) {
             Set<Long> auditedIds = goodsApi.platformAuditedSpuIds(goodsIds);
             if (!auditedIds.containsAll(goodsIds)) {
                 throw new BusinessException(SpuErrorCode.AUDIT_STATE);
@@ -121,10 +132,10 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         Long channelId = SecurityUtils.getAccountId();
 
         var scope = financeApi.getPalletScope(channelId);
-        if (scope == null || scope.tenantOnly() || tenantChannelPolicy.isTenantChannel(channelId)) {
+        if (scope == null || scope.tenantOnly() || isTenantChannel(channelId)) {
             throw new BusinessException(BaseErrorCode.NO_AUTH);
         }
-        query.setPlatformAuditFlag(null);
+        query.setPlatformAuditFlag(tenantChannelPolicy == null ? null : CommonEnum.YesOrNo.YES);
         // 全平台直接走本地 SPU 分页。指定市场时仍须限定为本渠道的普通市场。
         if (scope == ChannelEnum.PalletScope.BIND_MARKET || query.getMarketId() != null) {
             var candidates = boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL, query.getMarketId(), query.getGoodIds());
@@ -166,15 +177,19 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     /** 候选集回筛供铺货、采购和通知复用。全平台商品允许没有市场关联。 */
     private Map<Long, Long> selectableGoods(Long channelId, ChannelEnum.PalletScope scope, List<Long> candidates) {
         Map<Long, Long> selected = new LinkedHashMap<>();
-        if (CollUtil.isEmpty(candidates) || scope == null || scope.tenantOnly() != tenantChannelPolicy.isTenantChannel(channelId)) {
+        if (CollUtil.isEmpty(candidates) || scope == null || scope.tenantOnly() != isTenantChannel(channelId)) {
             return selected;
         }
-        if (scope == ChannelEnum.PalletScope.ALL_PLATFORM) {
-            candidates.stream().filter(Objects::nonNull).forEach(id -> selected.put(id, null));
+        if (!scope.tenantOnly()) {
+            if (scope == ChannelEnum.PalletScope.ALL_PLATFORM) {
+                candidates.stream().filter(Objects::nonNull).forEach(id -> selected.put(id, null));
+            } else {
+                selected.putAll(boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL, null, candidates));
+            }
+            if (tenantChannelPolicy != null && !selected.isEmpty()) {
+                selected.keySet().retainAll(goodsApi.platformAuditedSpuIds(List.copyOf(selected.keySet())));
+            }
             return selected;
-        }
-        if (scope == ChannelEnum.PalletScope.BIND_MARKET) {
-            return boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL, null, candidates);
         }
         Long exclusive = marketDomain.queryExclusiveMarketId(channelId);
         if (exclusive == null) {

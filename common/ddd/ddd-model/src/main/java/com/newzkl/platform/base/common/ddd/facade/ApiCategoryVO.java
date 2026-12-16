@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
 import com.newzkl.platform.base.common.core.model.res.PlatformTreeNode;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -26,6 +27,8 @@ public class ApiCategoryVO implements Serializable, PlatformTreeNode<ApiCategory
      */
     @NotNull
     private Long pid;
+    private Integer idx;
+    private CommonEnum.YesOrNo isEnabled;
     /**
      * 名称
      */
