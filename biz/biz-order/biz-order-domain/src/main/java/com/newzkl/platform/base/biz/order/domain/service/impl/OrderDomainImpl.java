@@ -91,7 +91,8 @@ public class OrderDomainImpl implements OrderDomain {
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
     /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
-    private final List<OrderBizExt> orderBizExtList;
+    @Autowired(required = false)
+    private List<OrderBizExt> orderBizExtList = List.of();
     @Autowired
     private OrderTagDomain orderTagDomain;
 
