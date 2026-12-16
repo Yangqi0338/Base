@@ -63,6 +63,8 @@ class LocalMessageApiImplPublishOrderGoodsSoldTest {
         orderRes.setOrderNo("ORDER-1");
         orderRes.setMemberId(9L);
         orderRes.setVideoId(77L);
+        orderRes.setBizType("appmarket:activity");
+        orderRes.setBizParam("{\"appId\":123}");
         orderRes.setAmount(new OrderAmountVO());
         SkuOrderVO skuOrder = new SkuOrderVO();
         skuOrder.setId(100L);
@@ -84,5 +86,7 @@ class LocalMessageApiImplPublishOrderGoodsSoldTest {
 
         assertEquals(11L, eventCaptor.getValue().getOrderItemList().getFirst().getSupplierId());
         assertEquals(77L, eventCaptor.getValue().getVideoId());
+        assertEquals("appmarket:activity", eventCaptor.getValue().getBizType(), "事件应透传业务类型");
+        assertEquals("{\"appId\":123}", eventCaptor.getValue().getBizParam(), "事件应透传业务参数");
     }
 }

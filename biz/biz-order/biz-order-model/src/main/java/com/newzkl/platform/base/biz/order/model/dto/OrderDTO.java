@@ -149,6 +149,18 @@ public class OrderDTO extends BaseDTO {
      */
     private List<OrderSpuInfo> spuInfoList;
 
+    /**
+     * 订单业务区分类型
+     * @ext 可空; 来源含义由消费方解释, 命名约定 域:场景
+     */
+    private String bizType;
+
+    /**
+     * 订单业务参数
+     * @ext 可空; 约定 JSON 文本, Base 不解析
+     */
+    private String bizParam;
+
 	/**
 	 * 初始化
      * @param orderCreateCommand 建单命令

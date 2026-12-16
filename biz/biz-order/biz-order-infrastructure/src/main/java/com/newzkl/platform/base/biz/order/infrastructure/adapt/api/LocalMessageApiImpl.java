@@ -50,10 +50,13 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     private ISpuFacade spuFacade;
 
     @Override
-    public void publishOrderCreated(Long orderId, Money amount, LocalDateTime occurredAt) {
-        MQUtil.send(MQ.Tag.ORDER_CREATE, new OrderCreateEvent(orderId, amount, occurredAt));
-        log.info("订单创建(下单)事件已投递 tag={} orderId={} amount={} occurredAt={}",
-                MQ.Tag.ORDER_CREATE, orderId, amount, occurredAt);
+    public void publishOrderCreated(OrderRes order, LocalDateTime occurredAt) {
+        Money amount = order.getAmount() == null ? null : order.getAmount().getTotalAmount();
+        OrderCreateEvent event = new OrderCreateEvent(order.getId(), order.getChannelId(), order.getStoreId(),
+                amount, occurredAt);
+        MQUtil.send(MQ.Tag.ORDER_CREATE, event);
+        log.info("会员订单正式提交事件已投递 tag={} orderId={} amount={} occurredAt={}",
+                MQ.Tag.ORDER_CREATE, order.getId(), amount, occurredAt);
     }
 
     @Override
@@ -83,6 +86,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         // 供应商交易/商品销售退款需要原订单主键; RefundDTO 有 orderId 但事件字段不同名, 手动透传
         refundPassEvent.setOrderId(refund.getOrderId());
         refundPassEvent.setVideoId(refund.getVideoId());
+        refundPassEvent.setOrderType(refund.getOrderType());
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
         refundPassEvent.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.ORDER_REFUND_SUCCESS, refundPassEvent);
@@ -114,6 +118,8 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setChannelPayAmount(orderAmount.getChannelPayAmount());
         event.setPayAmount(orderAmount.getPayAmount());
         event.setPayTime(orderRes.getPayTime());
+        event.setBizType(orderRes.getBizType());
+        event.setBizParam(orderRes.getBizParam());
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
         event.setOrderItemList(orderRes.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
         fillMarketIds(event.getOrderItemList());

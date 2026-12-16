@@ -89,6 +89,12 @@ public class PurseFacadeImpl implements PurseFacade {
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.BLOCK_CHAIN));
         }
 
+        if (req.getPurseUser() == PurseEnum.User.MEMBER) {
+            // 余额账户 (金豆) 与 CCI币账户 (应用市场数量型虚拟币) 随会员开户初始化; 存量户由入账兜底补建
+            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.BALANCE));
+            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.CCI_COIN));
+        }
+
         AccountPurseQuery query = new AccountPurseQuery();
         query.setAccountId(req.getAccountId());
         query.setAccountType(req.getPurseUser());
@@ -271,6 +277,22 @@ public class PurseFacadeImpl implements PurseFacade {
     }
 
     @Override
+    @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
+    public void purseAdd(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的收益入账只入账一次, 兜住消费者重试与人工补单, 防重复加钱
+        if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank() && existsAlterRecord(rpcReq)) {
+            log.warn("钱包收益入账重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
+            return;
+        }
+        // 应用市场奖励科目 (余额/CCI币) 存量账号可能无科目行; 入账前补建, 避免以账户不存在失败
+        if (rpcReq.getPurseType() == PurseEnum.Type.CCI_COIN || rpcReq.getPurseType() == PurseEnum.Type.BALANCE) {
+            ensureMemberPurse(rpcReq);
+        }
+        // 收益走 addAmount: 加余额且计入累计额度, 与返还(不计累计)区分口径
+        accountPurseDomain.addAmount(toAlterRecordReq(rpcReq));
+    }
+
+    @Override
     public void purseRechargeWithTerm(PurseRechargeWithTermRpcReq rpcReq) {
         // 参数校验
         ThrowsException.isTrue(rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
@@ -448,5 +470,34 @@ public class PurseFacadeImpl implements PurseFacade {
         req.setJoinRecordKey(rpcReq.getBizNo());
         req.setRemark(rpcReq.getRemark());
         return req;
+    }
+
+    /**
+     * 保障会员钱包科目存在
+     *
+     * <p>存量会员可能无目标科目行, 首次入账前按账号+身份查行并补建; 入账方法带分布式锁,
+     * 同账号同科目的补建串行化, 不会产生重复科目行</p>
+     *
+     * @param rpcReq 动账入参
+     */
+    private void ensureMemberPurse(PurseAlterRpcReq rpcReq) {
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+        ThrowsException.isTrue(purseUser == null, BaseErrorCode.PARAM,
+                "不支持的账户身份: " + rpcReq.getIdentity());
+        PurseEnum.Type purseType = rpcReq.getPurseType();
+        AccountPurseQuery query = new AccountPurseQuery();
+        query.setAccountId(rpcReq.getAccountId());
+        query.setAccountType(purseUser);
+        query.setPurseType(purseType);
+        query.resetQuerySingle();
+        if (CollUtil.isNotEmpty(accountPurseDomain.queryAccountPurse(query))) {
+            return;
+        }
+        AddAccountPurseReq addReq = new AddAccountPurseReq();
+        addReq.setAccountId(rpcReq.getAccountId());
+        addReq.setAccountType(purseUser);
+        addReq.setPurseType(purseType);
+        addReq.setInitAmount(Money.ZERO);
+        accountPurseDomain.addAccountPurse(List.of(addReq));
     }
 }

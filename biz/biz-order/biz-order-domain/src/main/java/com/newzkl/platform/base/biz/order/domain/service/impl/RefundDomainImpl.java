@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundOperationRecordRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
 import com.newzkl.platform.base.biz.order.domain.statemachine.RefundStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
@@ -82,6 +83,9 @@ public class RefundDomainImpl implements RefundDomain {
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
     private final LocalMessageApi localMessageApi;
+    /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
+    @Autowired(required = false)
+    private List<OrderBizExt> orderBizExtList = List.of();
 
     @Autowired
     private final DictApi dictApi;
@@ -105,6 +109,10 @@ public class RefundDomainImpl implements RefundDomain {
         //订单检查
         ThrowsException.isTrue(OrderEnum.State.SUCCESS == orderRes.getOrderState()
             || OrderEnum.State.CLOSE == orderRes.getOrderState(), RefundErrorCode.ORDER_STATE_CANNOT);
+        //订单业务扩展点售后前置校验 (多插件按序执行, 缺席零影响; 校验抛业务异常拦截)
+        if (CollUtil.isNotEmpty(orderBizExtList)) {
+            orderBizExtList.forEach(ext -> ext.preRefundCheck(orderRes, refundCommand));
+        }
         //会订货平台订单进入派发中及之后的状态不允许申请售后
         OrderSpuInfo mainSpuInfo = orderRes.getMainSpuInfo();
         ThrowsException.isTrue(mainSpuInfo != null && ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == mainSpuInfo.getPlatformType()

@@ -19,11 +19,22 @@ public interface MQ {
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
         /** 市场域: 支付成功累计市场总销量 */
         String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
+        /** 应用市场: 支付成功应用订单落库与权益发放消费组 */
+        String APPMARKET_RIGHTS_MESSAGE = "appmarket-rights-message";
+        /** 应用市场: 订单状态节点分佣结算消费组 */
+        String APPMARKET_REWARD_STATE_MESSAGE = "appmarket-reward-state-message";
+        /** 应用市场: 结算完成节点分佣结算消费组 */
+        String APPMARKET_REWARD_SETTLE_MESSAGE = "appmarket-reward-settle-message";
         /**
          * 订单:下单(订单构建; 非已支付订单口径)
          */
         String ORDER_CREATE = "order:create";
         String ORDER_CREATE_BI_MESSAGE = "order-create-bi-message";
+        /**
+         * 门店:新开门店
+         */
+        String STORE_OPENED = "store:opened";
+        String STORE_OPENED_BI_MESSAGE = "store-opened-bi-message";
         /**
          * 商品售后:退款成功(完成打款)
          *

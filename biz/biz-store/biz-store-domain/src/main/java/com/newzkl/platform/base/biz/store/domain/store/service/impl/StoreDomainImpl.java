@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionRandomInfo;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
@@ -36,17 +37,38 @@ public class StoreDomainImpl implements StoreDomain {
 
     private final StoreRepository storeRepository;
     private final UserFollowApi userFollowApi;
+    private final StoreMessageApi storeMessageApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long storeSave(StoreReq storeReq) {
+        boolean creating = isNewStore(storeReq.getId());
         StoreDTO item = TransferUtils.transfer(storeReq, StoreDTO::new);
         item.setCategoryId(storeReq.getType());
         // 仅带负责人信息时写入扩展信息, 避免样式等局部更新覆盖已有负责人
         if (storeReq.getContactName() != null || storeReq.getContactPhone() != null) {
             item.setExtInfo(TransferUtils.transfer(storeReq, StoreExtInfo::new));
         }
-        return storeRepository.storeSave(item);
+        Long storeId = storeRepository.storeSave(item);
+        if (creating && storeId != null) {
+            storeMessageApi.publishStoreOpened(storeId, item.getChannelId());
+        }
+        return storeId;
+    }
+
+    /**
+     * 判断本次保存是否为新开门店
+     *
+     * @param storeId 门店主键，为空或库中不存在视为新开门店
+     * @return 是否新开门店
+     */
+    private boolean isNewStore(Long storeId) {
+        if (storeId == null) {
+            return true;
+        }
+        StoreQuery query = new StoreQuery();
+        query.setId(storeId);
+        return storeRepository.store(query) == null;
     }
 
     @Override

@@ -140,4 +140,14 @@ public interface OrderFacade {
      * @return 退款状态 → 售后单数
      */
     Map<RefundEnum.State, Long> countRefundByState(RefundStateCountRpcQuery rpcQuery);
+
+    /**
+     * 按结算单主键反查订单主键集
+     *
+     * <p>结算完成事件为供应商月度聚合维度, 订阅方经此展开为订单维度; 结算单无归属订单返回空集</p>
+     *
+     * @param rpcQuery 结算单主键查询
+     * @return 订单主键集 (去重), 无归属订单返回空集
+     */
+    List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery);
 }

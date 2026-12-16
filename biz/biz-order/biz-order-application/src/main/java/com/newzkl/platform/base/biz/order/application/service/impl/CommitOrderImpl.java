@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
+import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
@@ -37,6 +38,7 @@ import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,6 +67,9 @@ public class CommitOrderImpl implements CommitOrder {
     private final OrderRepository orderRepository;
     private final ShipAddressDomain shipAddressDomain;
     private final LocalMessageApi localMessageApi;
+    /** 订单业务扩展点 (多插件按序执行, 缺席空集) */
+    @Autowired(required = false)
+    private List<OrderBizExt> orderCreateExtList = List.of();
 
     @Override
     public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
@@ -115,6 +120,9 @@ public class CommitOrderImpl implements CommitOrder {
             orderCreateCommand.setOrderType(orderRes.getOrderType());
             orderCreateCommand.setShipVO(orderRes.getShipVO());
             orderCreateCommand.setChannelId(orderRes.getChannelId());
+            // 业务来源沿用原单
+            orderCreateCommand.setBizType(orderRes.getBizType());
+            orderCreateCommand.setBizParam(orderRes.getBizParam());
             List<OrderItemCommand> orderGoodsList = new ArrayList<>();
             skuOrderList.forEach(skuOrder -> {
                 Long storeGoodsId = goodsApi.selectBySkuId(orderRes.getChannelId(), orderRes.getStoreId(), skuOrder.getSkuId());
@@ -179,12 +187,19 @@ public class CommitOrderImpl implements CommitOrder {
 
         // 生成订单
         OrderGoodsCheckV2Res checkData = checkResult.getData();
+        // 订单业务扩展点创建前置校验 (多插件实现按序执行, 缺席零影响; 校验抛业务异常整单拦截)
+        if (CollUtil.isNotEmpty(orderCreateExtList)) {
+            orderCreateExtList.forEach(ext -> ext.preCreateCheck(orderCreateCommand));
+        }
         StoreGoodsDetailRpcVO storeGoodsDetailRpcVO = checkData.getGoodsInfo().get(0);
         memberOrderCreateCommand.setStoreId(storeGoodsDetailRpcVO.getStoreId());
         memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
         orderCreateCommand.setChannelId(storeGoodsDetailRpcVO.getChannelId());
         //  创建订单 + 保存预支付订单
         OrderCreateRes order = orderDomain.createOrder(checkData, orderCreateCommand);
+        //业务来源原样回显, 随预下单缓存保存
+        order.setBizType(orderCreateCommand.getBizType());
+        order.setBizParam(orderCreateCommand.getBizParam());
         orderDomain.savePrePayOrder(order, memberOrderCreateCommand);
         return order;
     }
@@ -205,6 +220,7 @@ public class CommitOrderImpl implements CommitOrder {
         // 删除缓存
         orderRepository.delPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
+        localMessageApi.publishOrderCreated(order.getOrderAgg(), LocalDateTime.now());
         // 落库发下单消息
         localMessageApi.orderExpireClose(order.getOrderAgg().getOrderNo());
         return order.getOrderAgg();

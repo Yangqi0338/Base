@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.event;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -28,6 +29,9 @@ public class ChannelIncomeEvent implements Serializable {
 
     /** 分润金额(结算入账额) */
     private Money amount;
+
+    /** 订单类型，用于下游区分会员订单与渠道商采购单 */
+    private OrderEnum.OrderType orderType;
 
     /** 业务真实发生时间(分润入账时刻, 由生产方携带) */
     private LocalDateTime occurredAt;

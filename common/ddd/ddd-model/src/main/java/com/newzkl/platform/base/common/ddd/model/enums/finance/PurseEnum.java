@@ -91,6 +91,14 @@ public class PurseEnum implements Serializable {
          * 算力账户
          */
         COMPUTING(7, false, "算力账户", false, true),
+        /**
+         * 余额账户 (C 端现金余额, 与现金 1:1)
+         */
+        BALANCE(15, true, "余额账户"),
+        /**
+         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化)
+         */
+        CCI_COIN(16, false, "CCI币账户"),
         ;
 
         @EnumValue
@@ -223,6 +231,10 @@ public class PurseEnum implements Serializable {
         CHANNEL_RECHARGE(36, "渠道采购金充值"),
         CHANNEL_ORDER_PAY(37, "分发订单派发扣款"),
         CHANNEL_DEDUCT(38, "渠道采购金扣款"),
+        /** 应用市场奖励 (金豆/CCI币共用, 币种由动账科目区分) */
+        APPMARKET_REWARD(42, "应用市场奖励"),
+        /** CCI币提现 (CCI币账户出账/金豆入账共用, 币种由动账科目区分) */
+        CCI_COIN_WITHDRAW(43, "CCI币提现"),
         ;
 
         @EnumValue

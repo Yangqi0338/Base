@@ -103,4 +103,29 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
                         )
                 ));
     }
+
+    @Override
+    public Map<Long, Integer> storeMemberCount(List<Long> storeIdList) {
+        if (CollUtil.isEmpty(storeIdList)) {
+            return Collections.emptyMap();
+        }
+        StoreAccountQuery query = new StoreAccountQuery();
+        query.setStoreIdList(storeIdList);
+        List<StoreAccountDO> list = storeAccountDAO.selectList(storeAccountDAO.getLw(query));
+        if (CollUtil.isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, java.util.Set<Long>> accountIdsByStore = new java.util.HashMap<>();
+        for (StoreAccountDO account : list) {
+            if (account.getStoreId() == null || account.getAccountId() == null
+                    || CommonEnum.YesOrNo.YES == account.getRelationType()) {
+                continue;
+            }
+            accountIdsByStore.computeIfAbsent(account.getStoreId(), key -> new java.util.HashSet<>())
+                    .add(account.getAccountId());
+        }
+        Map<Long, Integer> result = new java.util.HashMap<>();
+        accountIdsByStore.forEach((storeId, accountIds) -> result.put(storeId, accountIds.size()));
+        return result;
+    }
 }

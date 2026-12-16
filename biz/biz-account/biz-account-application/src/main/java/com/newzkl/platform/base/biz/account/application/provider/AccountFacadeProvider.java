@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -38,12 +39,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AccountFacadeProvider implements AccountFacade {
+
+    /** 邀请链默认追溯深度 */
+    private static final int DEFAULT_CHAIN_DEPTH = 4;
 
     private final AccountRepository accountRepository;
     private final MemberRepository memberRepository;
@@ -120,8 +125,7 @@ public class AccountFacadeProvider implements AccountFacade {
             ChannelReq channelReq = new ChannelReq();
             // 渠道商购买门店回填: channelEdit 以 id 定位, 缺 id 会更新 0 行且静默返回 false
             channelReq.setId(accountId);
-            // TODO(temp-compile): ChannelReq#state 已是 AccountEnum.State，OPEN 赋值类型不匹配，暂不写渠道状态，待定方案 B1/B2 后修复
-            // channelReq.setState(ChannelEnum.State.OPEN);
+            channelReq.setState(ChannelEnum.State.OPEN);
             channelReq.setStorePermission(storePermission);
             channelReq.setContactsName(contactName);
             channelReq.setStoreName(storeName);
@@ -276,5 +280,29 @@ public class AccountFacadeProvider implements AccountFacade {
         }
         rpcVO.setBackgroundImg(member.getBackgroundImg());
         return rpcVO;
+    }
+
+    @Override
+    public List<Long> inviteChain(InviteChainRpcQuery query) {
+        if (query == null || query.getDescendantAccountId() == null) {
+            return List.of();
+        }
+        int maxDepth = query.getMaxDepth() == null || query.getMaxDepth() < 1
+                ? DEFAULT_CHAIN_DEPTH : query.getMaxDepth();
+        List<Long> chain = new ArrayList<>();
+        Long current = query.getDescendantAccountId();
+        for (int depth = 0; depth < maxDepth; depth++) {
+            AccountVO account = accountRepository.account(AccountEnum.Client.USER, current);
+            if (account == null || account.getInviteAccountId() == null || account.getInviteAccountId() <= 0) {
+                break;
+            }
+            Long inviterAccountId = account.getInviteAccountId();
+            if (chain.contains(inviterAccountId) || inviterAccountId.equals(current)) {
+                break;
+            }
+            chain.add(inviterAccountId);
+            current = inviterAccountId;
+        }
+        return chain;
     }
 }

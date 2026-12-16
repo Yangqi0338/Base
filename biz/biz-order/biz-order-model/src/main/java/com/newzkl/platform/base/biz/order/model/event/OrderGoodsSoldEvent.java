@@ -78,6 +78,12 @@ public class OrderGoodsSoldEvent implements Serializable {
     /** 支付时刻 */
     private LocalDateTime payTime;
 
+    /** 订单业务区分类型 (来源含义由订阅方解释, 可空) */
+    private String bizType;
+
+    /** 订单业务参数 (约定 JSON 文本, 可空) */
+    private String bizParam;
+
     /** 视频营销来源ID */
     private Long videoId;
 
