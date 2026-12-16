@@ -642,4 +642,16 @@ public class OrderFacadeImpl implements OrderFacade {
         }
         return page.getRecords();
     }
+
+    @Override
+    public List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getSettleRecordId() == null) {
+            return List.of();
+        }
+        return queryService.settleOrderListByRecord(rpcQuery.getSettleRecordId()).stream()
+                .map(settleOrder -> settleOrder.getOrderId())
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
 }
