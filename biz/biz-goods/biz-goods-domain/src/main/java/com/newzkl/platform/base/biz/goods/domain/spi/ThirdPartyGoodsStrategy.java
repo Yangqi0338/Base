@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spi;
 
+import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyGoodsSnapshotDTO;
 import com.newzkl.platform.base.biz.goods.model.pallet.PalletAreaAddress;
@@ -51,6 +52,10 @@ public interface ThirdPartyGoodsStrategy extends StrategyNullableProcessor {
      * @param outSpuId 直接上游的商品 ID
      */
     default void selectProduct(String outSpuId) {
+    }
+
+    /** 建品前解析本地分类、品牌和运费模板。其他平台默认沿用原有绑定。 */
+    default void bindLocalReferences(SpuDTO local) {
     }
 
     /**

@@ -74,6 +74,9 @@ public class SupplierOutVO extends BaseRes {
      * 行业ID集合
      */
      private String industryIdList;
+
+    /** 当前行业名称，按行业 ID 顺序以逗号分隔。 */
+    private String industryName;
      /**
      * 上级ID
      */

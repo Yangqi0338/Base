@@ -195,6 +195,8 @@ public class ApiSpuVO implements Serializable {
      * 归属人
      */
     private Long accountId;
+    /** 自有供应商经营行业名称。 */
+    private String industryName;
     private Money salePrice;
 
     /**

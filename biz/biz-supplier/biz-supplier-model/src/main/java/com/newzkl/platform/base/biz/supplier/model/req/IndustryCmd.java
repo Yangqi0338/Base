@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.action.cmd;
+package com.newzkl.platform.base.biz.supplier.model.req;
 
 import lombok.Data;
 

@@ -36,6 +36,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.auth.TenantChannelPolicy;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.List;
 
 /**
@@ -54,6 +58,15 @@ public class SpuController {
     private final SpuService spuService;
     private final GoodsQueryService goodsQueryService;
     private final SpuTagQueryService tagQueryService;
+
+    @Autowired(required = false)
+    private TenantChannelPolicy tenantChannelPolicy;
+
+    /** 市场候选条件由部署侧决定，A 侧没有平台复审列。 */
+    private void prepareMarketQuery(SpuQuery query) {
+        query.setState(SpuEnum.State.SALE);
+        query.setPlatformAuditFlag(tenantChannelPolicy == null ? null : CommonEnum.YesOrNo.YES);
+    }
 
     /**
      * 平台修改采购价
@@ -247,7 +260,7 @@ public class SpuController {
      */
     @PostMapping("marketQueryAllSpu")
     public PlatformResult<Page<SpuVO>> marketQueryAllSpu(@RequestBody SpuQuery spuQuery) {
-        spuQuery.setState(SpuEnum.State.SALE);
+        prepareMarketQuery(spuQuery);
         return PlatformResult.success(tagQueryService.fill(spuDomain.querySpuPage(spuQuery)));
     }
 
@@ -261,7 +274,7 @@ public class SpuController {
      */
     @PostMapping("marketSearchAllSpu")
     public PlatformResult<Page<MarketSimpleSpuVO>> marketSearchAllSpu(@RequestBody SpuQuery spuQuery) {
-        spuQuery.setState(SpuEnum.State.SALE);
+        prepareMarketQuery(spuQuery);
         return PlatformResult.success(TransferUtils.transferPage(
                 tagQueryService.fill(spuDomain.querySpuPage(spuQuery)), MarketSimpleSpuVO.class));
     }

@@ -109,6 +109,15 @@ class MarketRelationDAOSupplierScopeTest {
         assertTrue(sql.contains("order by sp.sell_num desc,sp.id desc"), sql);
     }
 
+    @Test
+    void boundMarketReviewConditionIsAbsentOnLocalDeployments() {
+        var query = new com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery();
+        var params = java.util.Map.<String, Object>of("query", query);
+        assertFalse(mappedSql("queryMarketGoods", params).contains("platform_audit_flag"));
+        query.setRequirePlatformAudit(true);
+        assertTrue(mappedSql("queryMarketGoods", params).contains("sp.platform_audit_flag = 1"));
+    }
+
     private String querySql(GoodsListQuery query) {
         return mappedSql("queryGoodsRelationList", java.util.Map.of("req", query));
     }

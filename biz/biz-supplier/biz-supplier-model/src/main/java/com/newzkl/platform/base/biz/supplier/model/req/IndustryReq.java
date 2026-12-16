@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.req.brand;
+package com.newzkl.platform.base.biz.supplier.model.req;
 
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import jakarta.validation.constraints.NotBlank;

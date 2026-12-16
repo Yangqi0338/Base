@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.vo.brand;
+package com.newzkl.platform.base.biz.supplier.model.vo;
 
 import lombok.Data;
 
