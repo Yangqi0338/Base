@@ -220,6 +220,7 @@ public class CommitOrderImpl implements CommitOrder {
         // 删除缓存
         orderRepository.delPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
+        localMessageApi.publishOrderCreated(order.getOrderAgg(), LocalDateTime.now());
         // 落库发下单消息
         localMessageApi.orderExpireClose(order.getOrderAgg().getOrderNo());
         return order.getOrderAgg();

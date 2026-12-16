@@ -436,6 +436,7 @@ public class OrderDomainImpl implements OrderDomain {
             settleReq.setOrderId(order.getId());
             settleReq.setSettleAmount(order.getAmount() == null ? null : order.getAmount().getPayAmount());
             settleReq.setJoinSettleOrderNo(order.getOrderNo());
+            settleReq.setOrderType(order.getOrderType());
             balancePayApi.channelSettle(settleReq);
         }
 
@@ -1212,8 +1213,6 @@ public class OrderDomainImpl implements OrderDomain {
         OrderCreateRes orderCreateRes = new OrderCreateRes(orderId, order.getOrderNo(), order.getOrderState(), orderRes);
         //前端使用的支付倒计时
         orderCreateRes.setRemainTime(LocalDateTime.now().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
-        // 下单即发布: 订单状态 NEW(非已支付), 携带交易额
-        localMessageApi.publishOrderCreated(orderId, order.getAmount().getTotalAmount(), now);
         return orderCreateRes;
     }
 

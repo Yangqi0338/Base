@@ -31,6 +31,11 @@ public interface MQ {
         String ORDER_CREATE = "order:create";
         String ORDER_CREATE_BI_MESSAGE = "order-create-bi-message";
         /**
+         * 门店:新开门店
+         */
+        String STORE_OPENED = "store:opened";
+        String STORE_OPENED_BI_MESSAGE = "store-opened-bi-message";
+        /**
          * 商品售后:退款成功(完成打款)
          *
          * <p>供应商工作台按供应商/订单/明细写交易与商品销售退款增量，替代存量售后通过事件</p>

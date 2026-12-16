@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -21,9 +22,10 @@ import java.time.LocalDateTime;
 public class MessageApiImpl implements MessageApi {
 
     @Override
-    public void publishChannelIncome(Long accountId, Long orderId, String settleOrderNo, Money amount) {
+    public void publishChannelIncome(Long accountId, Long orderId, String settleOrderNo, Money amount,
+                                     OrderEnum.OrderType orderType) {
         ChannelIncomeEvent event = new ChannelIncomeEvent(accountId, orderId, settleOrderNo, amount,
-                LocalDateTime.now());
+                orderType, LocalDateTime.now());
         MQUtil.send(MQ.Tag.FINANCE_CHANNEL_INCOME, event);
     }
 }
