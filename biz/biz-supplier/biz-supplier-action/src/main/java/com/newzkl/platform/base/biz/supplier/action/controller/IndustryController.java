@@ -1,13 +1,12 @@
-package com.newzkl.platform.base.biz.goods.action.controller;
+package com.newzkl.platform.base.biz.supplier.action.controller;
 
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.action.cmd.IndustryCmd;
-import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
-import com.newzkl.platform.base.biz.goods.domain.brand.service.IndustryDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
+import com.newzkl.platform.base.biz.supplier.model.req.IndustryCmd;
+import com.newzkl.platform.base.biz.supplier.domain.IndustryDomain;
+import com.newzkl.platform.base.biz.supplier.model.query.IndustryQuery;
+import com.newzkl.platform.base.biz.supplier.model.req.IndustryReq;
+import com.newzkl.platform.base.biz.supplier.model.vo.IndustryVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
@@ -21,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 商品-行业控制器
+ * 行业控制器
  *
  * @author KC
  */
@@ -32,7 +31,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class IndustryController {
 
     private final IndustryDomain industryDomain;
-    private final SpuCategoryService spuCategoryService;
 
     /**
      * 分类绑定/解绑行业
@@ -43,7 +41,7 @@ public class IndustryController {
     @PostMapping("bindCategory")
     @FuncPermission("行业绑定分类")
     public PlatformResult<Void> bindCategory(@Validated @RequestBody IndustryCmd.BindCategory bindCmd) {
-        spuCategoryService.bindIndustry(bindCmd.getIndustryId(), bindCmd.getCategoryId(),
+        industryDomain.bindCategory(bindCmd.getIndustryId(), bindCmd.getCategoryId(),
                 Boolean.TRUE.equals(bindCmd.getIsBind()));
         return PlatformResult.success();
     }

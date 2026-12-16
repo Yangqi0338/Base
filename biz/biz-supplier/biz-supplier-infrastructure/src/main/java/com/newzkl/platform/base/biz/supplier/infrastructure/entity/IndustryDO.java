@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.infrastructure.entity;
+package com.newzkl.platform.base.biz.supplier.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -13,7 +13,7 @@ import org.dromara.autotable.annotation.Index;
 */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName(autoResultMap = true)
+@TableName(value = "industry", autoResultMap = true)
 public class IndustryDO extends BaseDO {
 	/**
 	 * 用户ID

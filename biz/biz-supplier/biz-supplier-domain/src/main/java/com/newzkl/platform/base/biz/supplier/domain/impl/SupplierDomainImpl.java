@@ -7,7 +7,9 @@ import com.newzkl.platform.base.common.ddd.facade.CompanyInfoVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.biz.supplier.domain.SupplierDomain;
 import com.newzkl.platform.base.biz.supplier.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.supplier.domain.adapt.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.supplier.domain.adapt.repository.SupplierRepository;
+import com.newzkl.platform.base.biz.supplier.model.vo.IndustryVO;
 import com.newzkl.platform.base.biz.supplier.model.dto.SupplierDTO;
 import com.newzkl.platform.base.biz.supplier.model.query.SupplierQuery;
 import com.newzkl.platform.base.biz.supplier.model.req.SupplierReq;
@@ -31,6 +33,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -49,6 +52,7 @@ public class SupplierDomainImpl implements SupplierDomain {
 
     private final SupplierRepository supplierRepository;
     private final AccountApi supplierAccountApi;
+    private final IndustryRepository industryRepository;
 
     @Override
     public void register(Long accountId) {
@@ -77,12 +81,14 @@ public class SupplierDomainImpl implements SupplierDomain {
 
     @Override
     public List<SupplierDTO> listByIds(List<Long> idList) {
-        return supplierRepository.listByIds(idList);
+        List<SupplierDTO> suppliers = supplierRepository.listByIds(idList);
+        fillIndustryNames(suppliers);
+        return suppliers;
     }
 
     @Override
     public SupplierDTO getById(Long id) {
-        return supplierRepository.getById(id);
+        return supplierBase(id);
     }
 
     @Override
@@ -90,12 +96,16 @@ public class SupplierDomainImpl implements SupplierDomain {
         SupplierQuery query = new SupplierQuery();
         query.setPageNo(pageNum);
         query.setPageSize(pageSize);
-        return supplierRepository.page(query);
+        return supplierAuditPage(query);
     }
 
     @Override
     public SupplierDTO supplierBase(Long supplierId) {
-        return supplierRepository.getById(supplierId);
+        SupplierDTO supplier = supplierRepository.getById(supplierId);
+        if (supplier != null) {
+            fillIndustryNames(List.of(supplier));
+        }
+        return supplier;
     }
 
     @Override
@@ -117,7 +127,7 @@ public class SupplierDomainImpl implements SupplierDomain {
 
     @Override
     public SupplierRes supplierDetail(Long supplierId) {
-        SupplierDTO supplier = supplierRepository.getById(supplierId);
+        SupplierDTO supplier = supplierBase(supplierId);
         if (supplier == null) {
             return null;
         }
@@ -192,7 +202,9 @@ public class SupplierDomainImpl implements SupplierDomain {
 
     @Override
     public Page<SupplierDTO> supplierAuditPage(SupplierQuery query) {
-        return supplierRepository.page(query);
+        Page<SupplierDTO> page = supplierRepository.page(query);
+        fillIndustryNames(page.getRecords());
+        return page;
     }
 
     @Override
@@ -295,6 +307,23 @@ public class SupplierDomainImpl implements SupplierDomain {
         update.setId(id);
         update.setState(SupplierEnum.State.NORMAL);
         supplierRepository.edit(update);
+    }
+
+    /** 每批供应商只查询一次行业，按各自的绑定顺序展示仍然存在的行业。 */
+    private void fillIndustryNames(List<SupplierDTO> suppliers) {
+        List<Long> ids = suppliers.stream().flatMap(item -> toLongList(item.getIndustryIdList()).stream())
+                .distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = industryRepository.listByIds(ids).stream()
+                .filter(item -> StrUtil.isNotBlank(item.getName()))
+                .collect(Collectors.toMap(IndustryVO::getId, IndustryVO::getName));
+        for (SupplierDTO supplier : suppliers) {
+            String name = toLongList(supplier.getIndustryIdList()).stream().distinct()
+                    .map(names::get).filter(StrUtil::isNotBlank).collect(Collectors.joining(","));
+            supplier.setIndustryName(StrUtil.emptyToNull(name));
+        }
     }
 
     /**

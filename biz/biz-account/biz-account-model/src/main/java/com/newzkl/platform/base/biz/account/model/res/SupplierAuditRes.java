@@ -105,6 +105,11 @@ public class SupplierAuditRes extends BaseRes {
     private String industryIdList;
 
     /**
+     * 当前行业名称，按行业 ID 顺序以逗号分隔。
+     */
+    private String industryName;
+
+    /**
      * 上级邀请人 ID
      */
     private Long inviteId;

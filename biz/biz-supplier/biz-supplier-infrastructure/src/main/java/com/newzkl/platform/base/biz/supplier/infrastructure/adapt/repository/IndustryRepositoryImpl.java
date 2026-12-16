@@ -1,12 +1,12 @@
-package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
+package com.newzkl.platform.base.biz.supplier.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.dao.IndustryDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.entity.IndustryDO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
+import com.newzkl.platform.base.biz.supplier.domain.adapt.repository.IndustryRepository;
+import com.newzkl.platform.base.biz.supplier.infrastructure.dao.IndustryDAO;
+import com.newzkl.platform.base.biz.supplier.infrastructure.entity.IndustryDO;
+import com.newzkl.platform.base.biz.supplier.model.query.IndustryQuery;
+import com.newzkl.platform.base.biz.supplier.model.req.IndustryReq;
+import com.newzkl.platform.base.biz.supplier.model.vo.IndustryVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +49,14 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
     @Override
     public IndustryVO industry(Long id) {
         return TransferUtils.transfer(industryDAO.selectById(id), IndustryVO.class);
+    }
+
+    @Override
+    public List<IndustryVO> listByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return TransferUtils.transfers(industryDAO.selectByIds(ids), IndustryVO.class);
     }
 
     @Override

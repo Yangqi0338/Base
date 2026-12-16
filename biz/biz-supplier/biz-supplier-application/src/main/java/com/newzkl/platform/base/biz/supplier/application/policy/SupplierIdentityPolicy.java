@@ -151,7 +151,11 @@ public class SupplierIdentityPolicy extends AbsIdentityPolicy {
     @Override
     public Page<SupplierVO> page(SupplierRpcQuery query) {
         SupplierRpcQuery pageQuery = query == null ? new SupplierRpcQuery() : query;
-        Page<SupplierDTO> source = supplierDomain.page(pageQuery.getPageNo(), pageQuery.getPageSize());
+        var filter = new com.newzkl.platform.base.biz.supplier.model.query.SupplierQuery();
+        filter.setPageNo(pageQuery.getPageNo());
+        filter.setPageSize(pageQuery.getPageSize());
+        filter.setIndustryId(pageQuery.getIndustryId());
+        Page<SupplierDTO> source = supplierDomain.supplierAuditPage(filter);
         return TransferUtils.transferPage(source, this::toSupplierVO);
     }
 

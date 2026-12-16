@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.query.brand;
+package com.newzkl.platform.base.biz.supplier.model.query;
 
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;

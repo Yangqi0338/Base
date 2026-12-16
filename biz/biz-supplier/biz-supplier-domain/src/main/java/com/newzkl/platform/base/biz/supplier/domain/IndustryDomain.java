@@ -1,18 +1,22 @@
-package com.newzkl.platform.base.biz.goods.domain.brand.service;
+package com.newzkl.platform.base.biz.supplier.domain;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
+import com.newzkl.platform.base.biz.supplier.model.query.IndustryQuery;
+import com.newzkl.platform.base.biz.supplier.model.req.IndustryReq;
+import com.newzkl.platform.base.biz.supplier.model.vo.IndustryVO;
 
 import java.util.List;
 
 /**
- * 品牌
+ * 行业
  *
  * @author fang
  */
 public interface IndustryDomain {
+
+    /** 绑定或解绑行业下的分类。 */
+    void bindCategory(Long industryId, Long categoryId, boolean bind);
+
     /**
      * 行业保存
      *
