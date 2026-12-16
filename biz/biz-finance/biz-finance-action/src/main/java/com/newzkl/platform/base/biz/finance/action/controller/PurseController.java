@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
@@ -57,6 +58,7 @@ public class PurseController {
     private final GoodsSeatService goodsSeatService;
     private final CashPayService cashPayService;
     private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+    private final PurseService purseService;
 
     /**
      * 查询客户账户
