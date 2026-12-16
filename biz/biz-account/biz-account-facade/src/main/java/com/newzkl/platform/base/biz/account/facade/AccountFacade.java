@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.facade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -111,4 +112,14 @@ public interface AccountFacade {
      * @return 会员展示资料, 不存在或非会员身份返回 null
      */
     MemberBriefRpcVO memberBrief(MemberBriefRpcQuery query);
+
+    /**
+     * 查询邀请祖先链
+     *
+     * <p>按被邀请账号ID沿邀请关系向上追溯, 账号ID序列按代际升序; 最大追溯深度空/小于 1 取 4</p>
+     *
+     * @param query 查询条件 (被邀请账号ID + 最大追溯深度)
+     * @return 祖先账号ID序列, 无邀请链返回空列表
+     */
+    List<Long> inviteChain(InviteChainRpcQuery query);
 }
