@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.pallet;
 
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -14,14 +16,14 @@ import java.util.List;
 public class PalletSpuQuery extends PageQuery {
 
     /**
-     * 直接供货平台，hdh 或 le_tai，仅单实现时可省略
+     * 直接供货平台，仅配置一个供货平台时可省略
      */
-    private String platformType;
+    private PlatformTypeEnum platformType;
 
     /**
-     * 旧版商品来源，2 表示会订货
+     * 商品来源，不传时不限制来源
      */
-    private Integer spuChannelSource;
+    private SpuEnum.SpuChannelSource spuChannelSource;
 
     /**
      * 外部商品 ID，详情查询时使用

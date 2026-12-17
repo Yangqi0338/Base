@@ -68,7 +68,7 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     public Page<MarketRes> queryMarketList(MarketQuery query) {
         Page<MarketRes> page = TransferUtils.transferPage(marketRepository.queryMarketList(query), marketAssembler::req2VO);
-        fillSellAmount(page.getRecords());
+        this.fillSellAmount(page.getRecords());
         return page;
     }
 
@@ -128,10 +128,10 @@ public class MarketDomainImpl implements MarketDomain {
     public void saveMarket(MarketDTO marketDTO) {
         ThrowsException.isNull(marketDTO, BaseErrorCode.PARAM, "市场数据不能为空");
         if (marketDTO.getId() != null) {
-            updateMarket(marketDTO);
+            this.updateMarket(marketDTO);
             return;
         }
-        MarketTypeEnum type = manualMarketType(marketDTO.getMarketType());
+        MarketTypeEnum type = this.manualMarketType(marketDTO.getMarketType());
         ThrowsException.isTrue(tenantChannelPolicy == null && type != MarketTypeEnum.GENERAL,
                 BaseErrorCode.PARAM, "当前平台仅可新建普通市场");
         marketDTO.setMarketType(type);
@@ -141,7 +141,7 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     public void updateMarket(MarketDTO marketDTO) {
         ThrowsException.isNull(marketDTO, BaseErrorCode.PARAM, "市场数据不能为空");
-        MarketTypeEnum type = loadManualMarketType(marketDTO.getId());
+        MarketTypeEnum type = this.loadManualMarketType(marketDTO.getId());
         ThrowsException.isTrue(marketDTO.getMarketType() != null && marketDTO.getMarketType() != type,
                 BaseErrorCode.PARAM, "不允许修改市场类型");
         marketDTO.setMarketType(type);
@@ -152,7 +152,7 @@ public class MarketDomainImpl implements MarketDomain {
         ThrowsException.isNull(marketId, BaseErrorCode.PARAM, "市场ID不能为空");
         MarketDTO market = marketRepository.queryMarket(marketId);
         ThrowsException.isNull(market, BaseErrorCode.NODATA, "市场不存在");
-        return manualMarketType(market.getMarketType());
+        return this.manualMarketType(market.getMarketType());
     }
 
     private MarketTypeEnum manualMarketType(MarketTypeEnum type) {
@@ -168,7 +168,7 @@ public class MarketDomainImpl implements MarketDomain {
         ThrowsException.isNull(market, BaseErrorCode.PARAM, "市场数据不能为空");
         ThrowsException.isTrue(market.getId() != null, BaseErrorCode.PARAM, "专属市场不允许指定ID");
         ThrowsException.isNull(channelId, BaseErrorCode.PARAM, "渠道账号不能为空");
-        ThrowsException.isFalse(isTenantChannel(channelId), BaseErrorCode.PARAM, "专属市场仅限租户渠道");
+        ThrowsException.isFalse(this.isTenantChannel(channelId), BaseErrorCode.PARAM, "专属市场仅限租户渠道");
         market.setMarketType(MarketTypeEnum.EXCLUSIVE);
         // 通用计数更新会过滤专属市场，首条绑定随市场一起初始化。
         market.setSubBindNum(1);
@@ -207,11 +207,11 @@ public class MarketDomainImpl implements MarketDomain {
     @Transactional(rollbackFor = Exception.class)
     public Long appChannelBindMarket(ClientBindMarketReq req) {
         ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "渠道账号不能为空");
-        MarketTypeEnum type = loadManualMarketType(req.getMarketId());
+        MarketTypeEnum type = this.loadManualMarketType(req.getMarketId());
         if (type == MarketTypeEnum.GENERAL) {
-            ThrowsException.isTrue(isTenantChannel(req.getUserId()), BaseErrorCode.PARAM, "普通市场仅限内部渠道");
+            ThrowsException.isTrue(this.isTenantChannel(req.getUserId()), BaseErrorCode.PARAM, "普通市场仅限内部渠道");
         } else if (type == MarketTypeEnum.AUTHORIZED) {
-            ThrowsException.isFalse(isTenantChannel(req.getUserId()), BaseErrorCode.PARAM, "授权市场仅限租户渠道");
+            ThrowsException.isFalse(this.isTenantChannel(req.getUserId()), BaseErrorCode.PARAM, "授权市场仅限租户渠道");
         }
         req.setBindType(AccountEnum.Identity.CHANNEL);
         return this.bindMarket(req);
@@ -279,8 +279,8 @@ public class MarketDomainImpl implements MarketDomain {
         marketQuery.setMarketName(req.getMarketName());
         marketQuery.setCategoryId(req.getCategoryId());
         return marketRepository.queryMarketList(marketQuery).getRecords().stream()
-                .sorted(bindMarketComparator(req))
-                .map(market -> toBindMarketVO(marketIdToBindId.get(market.getId()), market))
+                .sorted(this.bindMarketComparator(req))
+                .map(market -> this.toBindMarketVO(marketIdToBindId.get(market.getId()), market))
                 .collect(Collectors.toList());
     }
 
@@ -320,7 +320,7 @@ public class MarketDomainImpl implements MarketDomain {
         vo.setMarketDesc(market.getMarketDesc());
         vo.setGoodsNum(market.getGoodsNum());
         vo.setSubBindNum(market.getSubBindNum());
-        vo.setMarketType(market.getMarketType() == null ? null : market.getMarketType().getCode());
+        vo.setMarketType(market.getMarketType());
         return vo;
     }
 
@@ -394,7 +394,7 @@ public class MarketDomainImpl implements MarketDomain {
     public List<MarketRpcVO> queryAccountBindMarket(Long accountId) {
         BindMarketListReq req = new BindMarketListReq();
         req.setBindAccountId(accountId);
-        List<BindMarketVO> list = queryBindMarket(req);
+        List<BindMarketVO> list = this.queryBindMarket(req);
         return TransferUtils.transfers(list, MarketRpcVO.class);
     }
 

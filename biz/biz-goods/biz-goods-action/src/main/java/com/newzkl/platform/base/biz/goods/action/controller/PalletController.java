@@ -2,16 +2,12 @@ package com.newzkl.platform.base.biz.goods.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spi.ThirdPartyGoodsRecordProcessor;
-import com.newzkl.platform.base.biz.goods.domain.spi.ThirdPartyGoodsStrategy;
 import com.newzkl.platform.base.biz.goods.model.pallet.PalletCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.pallet.PalletSpuQuery;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.model.res.PlatformTreeNode;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +39,7 @@ public class PalletController {
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("/spu/palletSpuPage")
     public PlatformResult<Page<? extends Serializable>> palletSpuPage(@RequestBody @Validated PalletSpuQuery query) {
-        return PlatformResult.success(strategy(query.getPlatformType()).palletSpuPage(query));
+        return PlatformResult.success(goodsProcessor.requireStrategy(query.getPlatformType()).palletSpuPage(query));
     }
 
     /**
@@ -55,7 +51,7 @@ public class PalletController {
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("/spu/palletSpu")
     public PlatformResult<Serializable> palletSpu(@RequestBody PalletSpuQuery query) {
-        return PlatformResult.success(strategy(query.getPlatformType()).palletSpu(query));
+        return PlatformResult.success(goodsProcessor.requireStrategy(query.getPlatformType()).palletSpu(query));
     }
 
     /**
@@ -68,18 +64,6 @@ public class PalletController {
     @PostMapping("/category/palletCategoryList")
     public PlatformResult<List<? extends PlatformTreeNode<?>>> palletCategoryList(
             @RequestBody @Validated PalletCategoryQuery query) {
-        return PlatformResult.success(strategy(query.getPlatformType()).palletCategoryList(query));
-    }
-
-    private ThirdPartyGoodsStrategy strategy(String platformType) {
-        if (platformType == null) {
-            return goodsProcessor.requireStrategy(null);
-        }
-        for (PlatformTypeEnum source : PlatformTypeEnum.values()) {
-            if (source.getPalletCode().equals(platformType) || source.name().equals(platformType)) {
-                return goodsProcessor.requireStrategy(source);
-            }
-        }
-        return ThrowsException.exception(BaseErrorCode.PARAM, "不支持的货盘平台");
+        return PlatformResult.success(goodsProcessor.requireStrategy(query.getPlatformType()).palletCategoryList(query));
     }
 }

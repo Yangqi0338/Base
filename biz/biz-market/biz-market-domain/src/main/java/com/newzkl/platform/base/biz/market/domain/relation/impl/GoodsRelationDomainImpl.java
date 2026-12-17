@@ -83,7 +83,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
                 .distinct()
                 .toList();
         if (GoodsRelationEnum.GoodsRelation.MARKET_GOODS == req.getRelationType()
-                && requiresReview(req.getMarketId())) {
+                && this.requiresReview(req.getMarketId())) {
             Set<Long> auditedIds = goodsApi.platformAuditedSpuIds(goodsIds);
             if (!auditedIds.containsAll(goodsIds)) {
                 throw new BusinessException(SpuErrorCode.AUDIT_STATE);
@@ -132,15 +132,16 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         Long channelId = SecurityUtils.getAccountId();
 
         var scope = financeApi.getPalletScope(channelId);
-        if (scope == null || scope.tenantOnly() || isTenantChannel(channelId)) {
+        if (scope == null || scope.tenantOnly() || this.isTenantChannel(channelId)) {
             throw new BusinessException(BaseErrorCode.NO_AUTH);
         }
         query.setPlatformAuditFlag(tenantChannelPolicy == null ? null : CommonEnum.YesOrNo.YES);
         // 全平台直接走本地 SPU 分页。指定市场时仍须限定为本渠道的普通市场。
         if (scope == ChannelEnum.PalletScope.BIND_MARKET || query.getMarketId() != null) {
-            var candidates = boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL, query.getMarketId(), query.getGoodIds());
+            var candidates = this.boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL,
+                    query.getMarketId(), query.getGoodIds());
             if (candidates.isEmpty()) {
-                return emptyPage(query);
+                return this.emptyPage(query);
             }
             query.setGoodIds(List.copyOf(candidates.keySet()));
         }
@@ -156,7 +157,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             return vo;
         });
         // 批量回填选品标记
-        fillChoose(page.getRecords(), channelId);
+        this.fillChoose(page.getRecords(), channelId);
         return page;
     }
 
@@ -177,14 +178,14 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     /** 候选集回筛供铺货、采购和通知复用。全平台商品允许没有市场关联。 */
     private Map<Long, Long> selectableGoods(Long channelId, ChannelEnum.PalletScope scope, List<Long> candidates) {
         Map<Long, Long> selected = new LinkedHashMap<>();
-        if (CollUtil.isEmpty(candidates) || scope == null || scope.tenantOnly() != isTenantChannel(channelId)) {
+        if (CollUtil.isEmpty(candidates) || scope == null || scope.tenantOnly() != this.isTenantChannel(channelId)) {
             return selected;
         }
         if (!scope.tenantOnly()) {
             if (scope == ChannelEnum.PalletScope.ALL_PLATFORM) {
                 candidates.stream().filter(Objects::nonNull).forEach(id -> selected.put(id, null));
             } else {
-                selected.putAll(boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL, null, candidates));
+                selected.putAll(this.boundGoods(channelId, MarketEnum.MarketTypeEnum.GENERAL, null, candidates));
             }
             if (tenantChannelPolicy != null && !selected.isEmpty()) {
                 selected.keySet().retainAll(goodsApi.platformAuditedSpuIds(List.copyOf(selected.keySet())));
@@ -195,11 +196,11 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         if (exclusive == null) {
             return selected;
         }
-        for (var row : goodsRelations(List.of(exclusive), candidates)) {
+        for (var row : this.goodsRelations(List.of(exclusive), candidates)) {
             selected.put(row.getGoodsId(), exclusive);
         }
         if (scope == ChannelEnum.PalletScope.BIND_ALL_MARKET) {
-            var authorized = boundGoods(channelId, MarketEnum.MarketTypeEnum.AUTHORIZED, null, candidates);
+            var authorized = this.boundGoods(channelId, MarketEnum.MarketTypeEnum.AUTHORIZED, null, candidates);
             authorized.keySet().removeAll(selected.keySet());
             if (!authorized.isEmpty()) {
                 for (Long id : goodsApi.platformAuditedSpuIds(List.copyOf(authorized.keySet()))) {
@@ -217,11 +218,11 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         BindMarketListReq request = new BindMarketListReq();
         request.setBindAccountId(channelId);
         List<Long> markets = marketDomain.queryBindMarket(request).stream()
-                .filter(m -> type.getCode().equals(m.getMarketType()))
+                .filter(m -> m.getMarketType() == type)
                 .map(BindMarketVO::getMarketId).filter(Objects::nonNull)
                 .filter(id -> marketId == null || marketId.equals(id)).distinct().toList();
         Map<Long, Long> selected = new LinkedHashMap<>();
-        for (var row : goodsRelations(markets, candidates)) {
+        for (var row : this.goodsRelations(markets, candidates)) {
             selected.putIfAbsent(row.getGoodsId(), row.getMarketId());
         }
         return selected;
@@ -263,7 +264,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             throw new BusinessException(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
         Long exclusive = marketDomain.queryExclusiveMarketId(channelId);
-        if (exclusive != null && !goodsRelations(List.of(exclusive), List.of(goodsId)).isEmpty()) {
+        if (exclusive != null && !this.goodsRelations(List.of(exclusive), List.of(goodsId)).isEmpty()) {
             throw new BusinessException(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
         storeGoodsApi.cancelSelected(goodsId, channelId);
@@ -271,12 +272,12 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     @Override
     public List<Long> channelIdListBySpuId(Long spuId) {
-        return notifyChannels(spuId, false);
+        return this.notifyChannels(spuId, false);
     }
 
     @Override
     public List<Long> downstreamForRemoval(Long spuId) {
-        return notifyChannels(spuId, true);
+        return this.notifyChannels(spuId, true);
     }
 
     private List<Long> notifyChannels(Long spuId, boolean removal) {
@@ -288,10 +289,10 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         Set<Long> selected = new LinkedHashSet<>(storeGoodsApi.selectedChannelIds(spuId));
         for (Long channelId : goodsRelationRepository.channelIdListBySpuId(spuId)) {
             Long exclusive = marketDomain.queryExclusiveMarketId(channelId);
-            if (exclusive != null && !goodsRelations(List.of(exclusive), ids).isEmpty()) {
+            if (exclusive != null && !this.goodsRelations(List.of(exclusive), ids).isEmpty()) {
                 recipients.add(channelId);
             } else if (!removal && selected.contains(channelId)
-                    && !filterSelectionScope(channelId, ids).getSpuIds().isEmpty()) {
+                    && !this.filterSelectionScope(channelId, ids).getSpuIds().isEmpty()) {
                 recipients.add(channelId);
             }
         }
@@ -306,7 +307,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         ChannelSelectionScopeDTO dto = new ChannelSelectionScopeDTO();
         var scope = Optional.ofNullable(financeApi.getPalletScope(channelId)).orElse(ChannelEnum.PalletScope.ALL_PLATFORM);
         dto.setPalletScope(scope);
-        var allowed = selectableGoods(channelId, scope, spuIds);
+        var allowed = this.selectableGoods(channelId, scope, spuIds);
         dto.setSpuIds(spuIds == null ? List.of() : spuIds.stream().filter(allowed::containsKey).distinct().toList());
         return dto;
     }
@@ -317,7 +318,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             return null;
         }
         var scope = Optional.ofNullable(financeApi.getPalletScope(channelId)).orElse(ChannelEnum.PalletScope.ALL_PLATFORM);
-        var selected = selectableGoods(channelId, scope, List.of(spuId));
+        var selected = this.selectableGoods(channelId, scope, List.of(spuId));
         if (!selected.containsKey(spuId)) {
             return null;
         }
