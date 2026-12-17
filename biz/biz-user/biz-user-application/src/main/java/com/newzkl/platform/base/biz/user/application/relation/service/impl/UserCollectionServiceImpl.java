@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.user.application.relation.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.application.relation.service.UserCollectionService;
+import com.newzkl.platform.base.biz.user.domain.adapt.api.CollectEventApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserCollectionRepository;
 import com.newzkl.platform.base.biz.user.model.relation.req.UncollectedProductReq;
@@ -10,6 +11,7 @@ import com.newzkl.platform.base.biz.user.model.relation.req.UserCollectionCreate
 import com.newzkl.platform.base.biz.user.model.relation.query.UserCollectionQuery;
 import com.newzkl.platform.base.biz.user.model.relation.req.UserCollectionReq;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserCollectionDTO;
+import com.newzkl.platform.base.biz.user.model.event.GoodsCollectEvent;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -44,6 +46,8 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
     private final StoreGoodsApi storeGoodsApi;
 
+    private final CollectEventApi collectEventApi;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserCollectionDTO collectProduct(UserCollectionCreateReq req) {
@@ -67,6 +71,7 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                     UserCollectionDTO saved = userCollectionRepository.save(newCollection);
                     log.info("用户[{}]新增收藏：铺货ID={}, SPU={}, SKU={}",
                             userId, storeGoodsId, distribution.getGoodsId(), distribution.getSkuId());
+                    publishCollectEvent(saved, distribution, userId);
                     return saved;
                 });
     }
@@ -129,6 +134,31 @@ public class UserCollectionServiceImpl implements UserCollectionService {
         // 上下架联动: 一次条件更新该批铺货的全部收藏记录有效性, 不区分收藏人
         Boolean updated = userCollectionRepository.validByDistributionIds(ids, CommonEnum.YesOrNo.getByBool(valid));
         log.info("铺货收藏有效性联动: 铺货ID={}, 目标有效={}, 是否命中记录={}", ids, valid, updated);
+    }
+
+    /**
+     * 发布收藏成功事件
+     *
+     * <p>仅新增收藏成功后调用一次, 投递异常只告警不阻断收藏主流程</p>
+     *
+     * @param saved        新建的收藏记录
+     * @param distribution 铺货详情(归属门店/渠道商来源)
+     * @param userId       收藏人会员账号id
+     */
+    private void publishCollectEvent(UserCollectionDTO saved, StoreGoodsDetailRpcVO distribution, Long userId) {
+        try {
+            GoodsCollectEvent event = new GoodsCollectEvent();
+            event.setCollectId(saved.getId());
+            event.setStoreId(distribution.getStoreId());
+            event.setChannelId(distribution.getChannelId());
+            event.setSpuId(distribution.getGoodsId());
+            event.setSkuId(distribution.getSkuId());
+            event.setAccountId(userId);
+            event.setOccurredAt(LocalDateTime.now());
+            collectEventApi.publishCollect(event);
+        } catch (Exception e) {
+            log.error("收藏事件投递失败 collectId={} storeGoodsId={}", saved.getId(), saved.getStoreGoodsId(), e);
+        }
     }
 
     /**

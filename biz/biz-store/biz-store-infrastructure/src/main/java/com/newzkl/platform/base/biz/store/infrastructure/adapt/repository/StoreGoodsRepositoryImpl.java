@@ -295,4 +295,9 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         return TransferUtils.transfer(getOne(storeGoodsDAO, storeGoodsDAO.getLw(query)), StoreGoodsDTO.class);
     }
 
+    @Override
+    public StoreGoodsDTO findById(Long id) {
+        return TransferUtils.transfer(storeGoodsDAO.selectById(id), StoreGoodsDTO.class);
+    }
+
 }

@@ -182,4 +182,9 @@ public interface StoreGoodsRepository {
      * 详情
      */
     StoreGoodsDTO detail(StoreGoodsQuery query);
+
+    /**
+     * 按主键查铺货行 (不存在返回 null)
+     */
+    StoreGoodsDTO findById(Long id);
 }

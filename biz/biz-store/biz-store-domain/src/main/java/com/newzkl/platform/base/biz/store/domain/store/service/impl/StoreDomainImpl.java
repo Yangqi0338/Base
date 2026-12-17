@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionRandomInfo;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
@@ -20,6 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,7 @@ public class StoreDomainImpl implements StoreDomain {
     private final StoreRepository storeRepository;
     private final UserFollowApi userFollowApi;
     private final StoreMessageApi storeMessageApi;
+    private final StoreEventApi storeEventApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -52,6 +56,8 @@ public class StoreDomainImpl implements StoreDomain {
         Long storeId = storeRepository.storeSave(item);
         if (creating && storeId != null) {
             storeMessageApi.publishStoreOpened(storeId, item.getChannelId());
+            // 门店创建成功埋点: BI 数字底座「接入经营主体」门店主体 +1(事件自包含, 不依赖事务提交后数据)
+            storeEventApi.opened(storeId, LocalDateTime.now());
         }
         return storeId;
     }
@@ -85,6 +91,21 @@ public class StoreDomainImpl implements StoreDomain {
         StoreQuery query = new StoreQuery();
         query.setChannelId(channelId);
         return storeRepository.store(query);
+    }
+
+    @Override
+    public List<StoreDTO> storeListByChannel(Long channelId) {
+        if (channelId == null) {
+            return new ArrayList<>();
+        }
+        StoreQuery query = new StoreQuery();
+        query.setChannelId(channelId);
+        return storeRepository.storeList(query);
+    }
+
+    @Override
+    public long storeCount() {
+        return storeRepository.storeCount();
     }
 
     @Override

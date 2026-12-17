@@ -73,6 +73,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /** 内容服务出站端口(biz-content): 创建商品营销视频 */
     private final ContentApi contentApi;
     private final StoreGoodsMarketActivityApi marketActivityApi;
+    /** 门店事件出站端口: 渠道商选品事件投递 */
+    private final StoreEventApi storeEventApi;
 
     /**
      * {@inheritDoc}
@@ -1013,7 +1015,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Transactional(rollbackFor = Exception.class)
     public void goodsDistribution(Long channelId, Long goodsId) {
         List<DistributionGoodsInfoVO> infos = marketDistribution(channelId, goodsId);
-        saveDistributions(channelId, goodsId, onSaleSpu(goodsId).getCode(), infos);
+        Long distributionId = saveDistributions(channelId, goodsId, onSaleSpu(goodsId).getCode(), infos);
+        if (distributionId != null) {
+            // 仅新落商品级行投递选品事件(上链): 重复铺货同铺货行不重复上链
+            storeEventApi.goodsDistributed(distributionId, channelId, LocalDateTime.now());
+        }
     }
 
     private List<DistributionGoodsInfoVO> marketDistribution(Long channelId, Long spuId) {
@@ -1240,12 +1246,13 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @param goodsId                商品ID
      * @param spuCode                商品编码
      * @param distributionGoodsInfos 铺货快照
+     * @return 本次新落商品级行主键 (即后续上链 bizNo); 无新商品级行(全量重复或仅补 SKU 行)返回 null
      */
-    private void saveDistributions(Long channelId, Long goodsId, String spuCode,
+    private Long saveDistributions(Long channelId, Long goodsId, String spuCode,
                                    List<DistributionGoodsInfoVO> distributionGoodsInfos) {
         List<StoreGoodsDTO> rows = buildDistributionRows(channelId, goodsId, spuCode, distributionGoodsInfos);
         List<StoreGoodsDTO> newRows = filterDuplicated(rows, channelId, goodsId);
-        saveNewDistributions(channelId, goodsId, newRows);
+        return saveNewDistributions(channelId, goodsId, newRows);
     }
 
     private List<StoreGoodsDTO> buildDistributionRows(Long channelId, Long goodsId, String spuCode,
@@ -1270,23 +1277,24 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         return storeGoodsList;
     }
 
-    private void saveNewDistributions(Long channelId, Long goodsId, List<StoreGoodsDTO> newStoreGoodsList) {
+    private Long saveNewDistributions(Long channelId, Long goodsId, List<StoreGoodsDTO> newStoreGoodsList) {
         if (CollUtil.isEmpty(newStoreGoodsList)) {
-            return;
+            return null;
         }
         StoreGoodsDTO spuRow = CollUtil.findOne(newStoreGoodsList,
                 it -> StoreGoodsEnum.Type.SPU == it.getDataType());
-        Long storeSpuId = spuRow == null ? queryStoreSpuId(channelId, goodsId)
-                : storeGoodsRepository.save(spuRow).getId();
+        Long newSpuRowId = spuRow == null ? null : storeGoodsRepository.save(spuRow).getId();
+        Long storeSpuId = spuRow == null ? queryStoreSpuId(channelId, goodsId) : newSpuRowId;
         List<StoreGoodsDTO> skuRows = newStoreGoodsList.stream()
                 .filter(it -> StoreGoodsEnum.Type.SKU == it.getDataType())
                 .collect(Collectors.toList());
         if (CollUtil.isEmpty(skuRows)) {
-            return;
+            return newSpuRowId;
         }
         ThrowsException.isTrue(storeSpuId == null, BaseErrorCode.NODATA.getCode(), "商品级铺货记录不存在");
         skuRows.forEach(it -> it.setGoodsId(storeSpuId));
         storeGoodsRepository.batchSave(skuRows);
+        return newSpuRowId;
     }
 
     /**
@@ -1832,6 +1840,14 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public StoreGoodsDTO detail(StoreGoodsQuery query) {
         return storeGoodsRepository.detail(query);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public StoreGoodsDTO findById(Long id) {
+        return storeGoodsRepository.findById(id);
     }
 
     @Override

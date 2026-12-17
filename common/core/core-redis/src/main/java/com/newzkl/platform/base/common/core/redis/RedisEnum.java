@@ -193,6 +193,17 @@ public class RedisEnum {
         BI_CHANNEL_MONTH(ModuleEnum.COMMON, "bi:channel:overview:month:%s", "渠道商本月交易走势缓存(按账号)"),
         /** 服务商首页概览缓存 */
         BI_PARTNER_OVERVIEW(ModuleEnum.COMMON, "bi:partner:overview", "服务商首页概览缓存"),
+        /** 门店经营总览缓存(%s=账号ID, %s=门店ID) */
+        BI_STORE_OVERVIEW(ModuleEnum.COMMON, "bi:store:overview:%s:%s", "门店经营总览缓存(账号+门店)"),
+        /** 门店近30天趋势缓存(%s=账号ID, %s=门店ID) */
+        BI_STORE_TREND(ModuleEnum.COMMON, "bi:store:trend:%s:%s", "门店近30天趋势缓存(账号+门店)"),
+        /** 门店消费结构缓存(%s=账号ID, %s=门店ID) */
+        /** 门店经营数据流缓存(%s=账号ID, %s=门店ID) */
+        BI_STORE_DATAFLOW(ModuleEnum.COMMON, "bi:store:dataflow:%s:%s", "门店经营数据流缓存(账号+门店)"),
+        /** 平台可信存证网络总览缓存(平台级, 不按主体) */
+        BI_PLATFORM_EVIDENCE(ModuleEnum.COMMON, "bi:platform:evidence", "平台可信存证网络总览缓存"),
+        /** 平台数字底座首页(数据汇聚中心)缓存(平台级, 不按主体) */
+        BI_PLATFORM_HOME_PAGE(ModuleEnum.COMMON, "bi:platform:home-page", "平台数字底座首页缓存"),
 
         /* ============ 兑换码 ============ */
         /** 兑换码核销失败次数, s = 账号ID */

@@ -1,8 +1,11 @@
 package com.newzkl.platform.base.common.ddd.model.enums.blockchain;
 
 import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.BizType;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -32,6 +35,43 @@ class BlockchainEnumBizTypeTest {
         assertEquals("goods:spu:audit:pass", BizType.GOODS_AUDIT.getEvent());
         assertEquals("goodsorder:paysuccess", BizType.ORDER_PAY.getEvent());
         assertEquals("order:delivery", BizType.LOGISTICS_DELIVERY.getEvent());
+    }
+
+    @Test
+    @DisplayName("码值契约: 7 证书签发 / 8 渠道商选品 / 9 商品信息修改审核通过 / 10 渠道商结算分润入账")
+    void newSceneCodes_areStable() {
+        assertEquals(7, BizType.CERTIFICATE_ISSUE.getCode());
+        assertEquals(8, BizType.GOODS_DISTRIBUTION.getCode());
+        assertEquals(9, BizType.GOODS_MODIFY.getCode());
+        assertEquals(10, BizType.CHANNEL_SETTLE.getCode());
+    }
+
+    @Test
+    @DisplayName("新场景事件键契约: 与发送方 MQ tag 字面量一致")
+    void newSceneEvents_areStable() {
+        assertEquals("certificate:issued", BizType.CERTIFICATE_ISSUE.getEvent());
+        assertEquals("goods:distribution", BizType.GOODS_DISTRIBUTION.getEvent());
+        assertEquals("goods:spu:modify:audit:pass", BizType.GOODS_MODIFY.getEvent());
+        assertEquals("finance:channel:income", BizType.CHANNEL_SETTLE.getEvent());
+    }
+
+    @Test
+    @DisplayName("新场景归属角色: 证书/选品/结算=渠道商, 商品修改=供应商")
+    void newSceneChainRoles_areStable() {
+        assertEquals(List.of(PurseEnum.User.CHANNEL), BizType.CERTIFICATE_ISSUE.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.CHANNEL), BizType.GOODS_DISTRIBUTION.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.SUPPLIER), BizType.GOODS_MODIFY.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.CHANNEL), BizType.CHANNEL_SETTLE.getChainRoles());
+    }
+
+    @Test
+    @DisplayName("存量订单场景追加渠道商归属: 四订单节点 chainRoles 均含供应商+渠道商")
+    void orderScenesChainRoles_containChannel() {
+        assertEquals(List.of(PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL), BizType.ORDER_PAY.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL), BizType.LOGISTICS_DELIVERY.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL), BizType.LOGISTICS_SIGNED.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL), BizType.ORDER_RECEIVE.getChainRoles());
+        assertEquals(List.of(PurseEnum.User.SUPPLIER), BizType.ORDER_SETTLE.getChainRoles());
     }
 
     @Test

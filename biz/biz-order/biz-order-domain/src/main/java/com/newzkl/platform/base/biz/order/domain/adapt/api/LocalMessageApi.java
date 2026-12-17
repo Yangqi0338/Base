@@ -136,9 +136,10 @@ public interface LocalMessageApi {
      * @param settleAmount   结算单应结毛额(单头权威值, 一张结算单一条消息)
      * @param depositAmount  保证金抽成金额; 实际入账 = settleAmount - depositAmount
      * @param occurredAt     实际入账时间
+     * @param storeIds       涉及门店id列表(生产端按结算行关联交易单去重得出, 可为空列表)
      */
     void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, Money depositAmount,
-                           LocalDateTime occurredAt);
+                           LocalDateTime occurredAt, List<Long> storeIds);
 
     /**
      * 发布订单全部发货完成事件
@@ -149,9 +150,12 @@ public interface LocalMessageApi {
      * @param orderId    交易单主键
      * @param orderNo    交易单号
      * @param supplierId 归属供应商账号
+     * @param storeId    订单归属门店
      * @param occurredAt 全部发货完成时间
+     * @param channelId  归属渠道商账号
      */
-    void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, LocalDateTime occurredAt);
+    void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, Long storeId, LocalDateTime occurredAt,
+                               Long channelId);
 
     /**
      * 发布物流签收事件

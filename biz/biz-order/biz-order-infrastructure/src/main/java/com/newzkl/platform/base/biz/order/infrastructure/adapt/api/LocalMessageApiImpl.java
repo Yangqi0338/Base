@@ -85,6 +85,8 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         refundPassEvent.setOrderNo(refund.getOrderNo());
         // 供应商交易/商品销售退款需要原订单主键; RefundDTO 有 orderId 但事件字段不同名, 手动透传
         refundPassEvent.setOrderId(refund.getOrderId());
+        // 订单归属门店随退款单快照透传, 事件与 RefundDTO 同名已自动映射, 显式赋值兜底构造路径遗漏
+        refundPassEvent.setStoreId(refund.getStoreId());
         refundPassEvent.setVideoId(refund.getVideoId());
         refundPassEvent.setOrderType(refund.getOrderType());
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
@@ -300,17 +302,19 @@ public class LocalMessageApiImpl implements LocalMessageApi {
 
     @Override
     public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, Money depositAmount,
-                                  LocalDateTime occurredAt) {
+                                  LocalDateTime occurredAt, List<Long> storeIds) {
         SettleDoneEvent event = new SettleDoneEvent(settleRecordId, supplierId, settleAmount, depositAmount,
-                occurredAt);
+                occurredAt, storeIds);
         MQUtil.send(MQ.Tag.ORDER_SETTLE_DONE, event);
         log.info("结算入账事件已投递 tag={} settleRecordId={} supplierId={} settleAmount={} depositAmount={}",
                 MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleAmount, depositAmount);
     }
 
     @Override
-    public void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, LocalDateTime occurredAt) {
-        MQUtil.send(MQ.Tag.ORDER_DELIVERY_DONE, new OrderDeliveryDoneEvent(orderId, orderNo, supplierId, occurredAt));
+    public void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, Long storeId,
+                                      LocalDateTime occurredAt, Long channelId) {
+        MQUtil.send(MQ.Tag.ORDER_DELIVERY_DONE,
+                new OrderDeliveryDoneEvent(orderId, orderNo, supplierId, storeId, occurredAt, channelId));
         log.info("订单全部发货完成事件已投递 tag={} orderId={} supplierId={}",
                 MQ.Tag.ORDER_DELIVERY_DONE, orderId, supplierId);
     }

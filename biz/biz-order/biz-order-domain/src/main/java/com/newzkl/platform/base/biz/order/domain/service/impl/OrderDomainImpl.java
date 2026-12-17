@@ -257,7 +257,7 @@ public class OrderDomainImpl implements OrderDomain {
             return;
         }
         localMessageApi.publishOrderDelivered(order.getId(), order.getOrderNo(), order.getSupplierId(),
-                LocalDateTime.now());
+                order.getStoreId(), LocalDateTime.now(), order.getChannelId());
     }
 
     /**
@@ -1075,6 +1075,7 @@ public class OrderDomainImpl implements OrderDomain {
         event.setChannelId(order.getChannelId());
         event.setOrderType(order.getOrderType());
         event.setSignedAt(signedAtOf(track));
+        event.setStoreId(order.getStoreId());
         localMessageApi.publishOrderSigned(event);
         return true;
     }

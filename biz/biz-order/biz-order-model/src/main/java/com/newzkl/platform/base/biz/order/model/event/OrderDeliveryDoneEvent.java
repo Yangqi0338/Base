@@ -27,6 +27,15 @@ public class OrderDeliveryDoneEvent implements Serializable {
     /** 归属供应商账号 */
     private Long supplierId;
 
+    /** 订单归属门店 */
+    private Long storeId;
+
     /** 全部发货完成时间 */
     private LocalDateTime occurredAt;
+
+    /**
+     * 归属渠道商账号
+     * @ext 交易单归属渠道商, 订阅方做渠道/门店维度统计时免反查订单域
+     */
+    private Long channelId;
 }

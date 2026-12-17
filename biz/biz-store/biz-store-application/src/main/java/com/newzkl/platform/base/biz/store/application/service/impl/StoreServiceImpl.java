@@ -66,6 +66,12 @@ public class StoreServiceImpl implements StoreService {
     }
 
     @Override
+    public StoreRes storeByChannel(Long channelId) {
+        StoreDTO storeDTO = storeDomain.getStoreByChannelId(channelId);
+        return TransferUtils.transfer(storeDTO, StoreRes::new);
+    }
+
+    @Override
     public StoreOrderPayRes orderPay(StoreOrderPayReq storeOrderPayReq) {
         PaymentEnum.PayType payType = storeOrderPayReq.getPayType();
         Long accountId = storeOrderPayReq.getAccountId();

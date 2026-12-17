@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
+import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
@@ -31,6 +32,8 @@ class StoreDomainImplStoreOpenedTest {
     private UserFollowApi userFollowApi;
     @Mock
     private StoreMessageApi storeMessageApi;
+    @Mock
+    private StoreEventApi storeEventApi;
 
     @Test
     @DisplayName("首次保存新门店后发布门店开业事件")
@@ -41,7 +44,7 @@ class StoreDomainImplStoreOpenedTest {
         req.setName("新门店");
         when(storeRepository.store(any(StoreQuery.class))).thenReturn(null);
         when(storeRepository.storeSave(any(StoreDTO.class))).thenReturn(100L);
-        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi);
+        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
 
         Long storeId = domain.storeSave(req);
 
@@ -58,7 +61,7 @@ class StoreDomainImplStoreOpenedTest {
         req.setName("已存在门店");
         when(storeRepository.store(any(StoreQuery.class))).thenReturn(new StoreDTO());
         when(storeRepository.storeSave(any(StoreDTO.class))).thenReturn(100L);
-        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi);
+        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
 
         domain.storeSave(req);
 
@@ -73,7 +76,7 @@ class StoreDomainImplStoreOpenedTest {
         req.setStyleCode("STYLE-1");
         when(storeRepository.store(any(StoreQuery.class))).thenReturn(new StoreDTO());
         when(storeRepository.storeSave(any(StoreDTO.class))).thenReturn(100L);
-        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi);
+        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
 
         domain.storeSave(req);
 

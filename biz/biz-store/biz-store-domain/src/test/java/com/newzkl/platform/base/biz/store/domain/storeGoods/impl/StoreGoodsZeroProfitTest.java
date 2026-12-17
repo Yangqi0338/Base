@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.domain.storeGoods.impl;
 
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
@@ -42,6 +43,7 @@ class StoreGoodsZeroProfitTest {
     @Mock private StoreGoodsRepository repository;
     @Mock private GoodsApi goodsApi;
     @Mock private MarketApi marketApi;
+    @Mock private StoreEventApi storeEventApi;
     @InjectMocks private StoreGoodsDomainImpl domain;
     @Captor private ArgumentCaptor<List<StoreGoodsDTO>> children;
     @Captor private ArgumentCaptor<StoreGoodsDTO> parent;

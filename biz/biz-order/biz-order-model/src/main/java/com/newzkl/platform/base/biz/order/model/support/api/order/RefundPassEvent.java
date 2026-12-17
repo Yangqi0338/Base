@@ -48,6 +48,10 @@ public class RefundPassEvent implements Serializable {
      */
     private Long supplierId;
     /**
+     * 订单归属门店
+     */
+    private Long storeId;
+    /**
      * (0,"待渠道商审核"),(2,"待供应商审核"),(4,"待提交物流"),(6,"待确认收货"),(7,"待平台介入"),(8,"平台介入中"),(9,"退款中"),(10,"已完成"),(-2,"已拒绝"),(-4,"已关闭"),
      */
     private RefundEnum.State refundState;

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.AccountEventApi;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.EmpRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
@@ -39,6 +40,7 @@ public class AdminClientDomainImpl implements AdminClientDomain {
     private final AccountRepository accountRepository;
     private final EmpAssembler empAssembler;
     private final AccountDomain accountDomain;
+    private final AccountEventApi accountEventApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -141,6 +143,8 @@ public class AdminClientDomainImpl implements AdminClientDomain {
         account.setId(accountId);
         account.setPassword(account.getNewPassword(req.getPassword()));
         accountRepository.accountSave(account);
+        // 账号注册埋点: BI 数字底座「接入经营主体」数字中台账号 +1(事件自包含, 不依赖事务提交后数据)
+        accountEventApi.publishAccountRegistered(accountId, identityList.get(0));
 
 //        EmpVO emp = new EmpVO();
 //        emp.setId(accountId);

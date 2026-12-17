@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.store.application.service.StoreGoodsTagServi
 import java.util.List;
 import com.newzkl.platform.base.biz.store.application.service.StoreGoodsService;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
+import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,5 +28,10 @@ public class StoreGoodsServiceImpl implements StoreGoodsService {
         //填充商品视频
 //        detail.setVideoList(TransferUtils.transfers(shortVideoFacade.getVideoBySpuId(goodsId), DistributionGoodsDetailRes.VideoVO::new));
         return detail;
+    }
+
+    @Override
+    public StoreGoodsDTO storeGoodsById(Long id) {
+        return storeGoodsDomain.findById(id);
     }
 }

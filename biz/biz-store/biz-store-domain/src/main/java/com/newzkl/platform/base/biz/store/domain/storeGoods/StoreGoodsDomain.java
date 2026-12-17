@@ -198,6 +198,11 @@ public interface StoreGoodsDomain {
     StoreGoodsDTO detail(StoreGoodsQuery query);
 
     /**
+     * 按主键查铺货行 (不存在返回 null)
+     */
+    StoreGoodsDTO findById(Long id);
+
+    /**
      * 查询门店信息
      */
     List<StoreGoodsDTO> list(StoreGoodsQuery query);
