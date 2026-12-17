@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * 零利润铺货请求
@@ -24,7 +25,12 @@ public class StoreGoodsZeroProfitRpcReq implements Serializable {
     private Long spuId;
 
     /**
-     * 授权商品统一使用正数平台采购价，自有商品传 null，按商品及各 SKU 的渠道销售价采购。
+     * 授权商品采购价，未按规格定价时作为统一采购价
      */
     private Money purchasePrice;
+
+    /**
+     * 按原始 SKU ID 指定的采购价，传入时须覆盖全部待铺规格
+     */
+    private Map<Long, Money> skuPurchasePrices;
 }

@@ -90,7 +90,8 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         if (req == null || req.getChannelId() == null || req.getSpuId() == null) {
             return;
         }
-        storeGoodsDomain.goodsDistributionZeroProfit(req.getChannelId(), req.getSpuId(), req.getPurchasePrice());
+        storeGoodsDomain.goodsDistributionZeroProfit(req.getChannelId(), req.getSpuId(),
+                req.getPurchasePrice(), req.getSkuPurchasePrices());
     }
 
     @Override

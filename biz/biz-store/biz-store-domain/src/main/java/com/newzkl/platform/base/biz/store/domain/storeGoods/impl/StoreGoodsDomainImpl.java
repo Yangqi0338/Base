@@ -538,7 +538,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             Money minSellPrice = distributions.stream()
                     .map(StoreGoodsDTO::getSellPrice)
                     .filter(Objects::nonNull)
-                    .min(Comparator.comparingLong(Money::getCent))
+                    .min(Comparator.naturalOrder())
                     .orElse(Money.nullVal());
             validateSellPrice(minSellPrice);
             // 上架守卫: 商品须在售(父行平台下架上面已拦截)
@@ -1031,6 +1031,13 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice) {
+        goodsDistributionZeroProfit(channelId, spuId, purchasePrice, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice,
+                                            Map<Long, Money> skuPurchasePrices) {
         if (purchasePrice != null) {
             validateSellPrice(purchasePrice);
         }
@@ -1041,13 +1048,26 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 || infos.stream().anyMatch(info -> !marketId.equals(info.getMarketId())),
                 MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         List<StoreGoodsDTO> rows = buildDistributionRows(channelId, spuId, spu.getCode(), infos);
+        boolean pricedBySku = skuPurchasePrices != null && !skuPurchasePrices.isEmpty();
+        Money parentPrice = purchasePrice;
+        if (pricedBySku && parentPrice == null) {
+            parentPrice = rows.stream()
+                    .filter(row -> row.getDataType() == StoreGoodsEnum.Type.SKU)
+                    .map(row -> skuPurchasePrices.get(row.getSkuId()))
+                    .filter(Objects::nonNull)
+                    .min(Comparator.naturalOrder())
+                    .orElse(null);
+        }
         for (StoreGoodsDTO row : rows) {
-            if (purchasePrice == null) {
-                validateSellPrice(row.getSupplierPrice());
-            } else {
-                row.setSupplierPrice(purchasePrice);
+            Money price = parentPrice;
+            if (pricedBySku && row.getDataType() == StoreGoodsEnum.Type.SKU) {
+                price = skuPurchasePrices.get(row.getSkuId());
+            } else if (!pricedBySku && purchasePrice == null) {
+                price = row.getSupplierPrice();
             }
-            row.setSellPrice(row.getSupplierPrice());
+            validateSellPrice(price);
+            row.setSupplierPrice(price);
+            row.setSellPrice(price);
             row.setUpTime(null);
         }
 

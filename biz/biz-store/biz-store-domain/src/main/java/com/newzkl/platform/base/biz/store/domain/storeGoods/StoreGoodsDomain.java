@@ -101,6 +101,16 @@ public interface StoreGoodsDomain {
      */
     void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice);
 
+    /**
+     * 按规格创建或刷新零利润采购凭证
+     *
+     * @param channelId 渠道商账号 ID
+     * @param spuId SPU 主键
+     * @param purchasePrice 授权商品父行价，未传时取待铺 SKU 最低价
+     * @param skuPurchasePrices 原始 SKU ID 到采购价的映射，为空时使用统一定价
+     */
+    void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice, Map<Long, Money> skuPurchasePrices);
+
     /** 查询当前渠道自有门店有效的零利润采购凭证对应的原始 SPU。 */
     List<Long> purchaseVoucherSpuIds(Long channelId, List<Long> spuIds);
 
