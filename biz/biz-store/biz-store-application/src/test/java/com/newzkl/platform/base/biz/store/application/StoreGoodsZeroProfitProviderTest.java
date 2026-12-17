@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
@@ -38,11 +39,16 @@ class StoreGoodsZeroProfitProviderTest {
         req.setChannelId(31L);
         req.setSpuId(71L);
         provider.createZeroProfitStoreGoods(req);
-        verify(domain).goodsDistributionZeroProfit(31L, 71L, null);
+        verify(domain).goodsDistributionZeroProfit(31L, 71L, null, null);
 
-        req.setPurchasePrice(Money.of(980L));
+        req.setPurchasePrice(Money.of("9.80"));
         provider.createZeroProfitStoreGoods(req);
-        verify(domain).goodsDistributionZeroProfit(31L, 71L, Money.of(980L));
+        verify(domain).goodsDistributionZeroProfit(31L, 71L, Money.of("9.80"), null);
+
+        Map<Long, Money> prices = Map.of(11L, Money.of("9.20"), 12L, Money.of("10.80"));
+        req.setSkuPurchasePrices(prices);
+        provider.createZeroProfitStoreGoods(req);
+        verify(domain).goodsDistributionZeroProfit(31L, 71L, Money.of("9.80"), prices);
         verifyNoMoreInteractions(domain);
     }
 }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.facade.model;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -19,9 +20,9 @@ public class SpuAuditPassRpcReq implements Serializable {
     private Long spuId;
 
     /**
-     * 平台销售价（分），仅平台入口使用
+     * 平台销售价
      */
-    private Long platformSalePrice;
+    private Money platformSalePrice;
 
     /**
      * SKU 销售价调整，仅渠道入口使用

@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,7 +37,7 @@ class StoreGoodsZeroProfitTest {
     private static final long CHANNEL = 31L;
     private static final long SPU = 71L;
     private static final long MARKET = 91L;
-    private static final Money PLATFORM_PRICE = Money.of(980L);
+    private static final Money PLATFORM_PRICE = Money.of("9.80");
 
     @Mock private StoreGoodsRepository repository;
     @Mock private GoodsApi goodsApi;
@@ -58,30 +59,87 @@ class StoreGoodsZeroProfitTest {
 
         verify(repository).save(parent.capture());
         verify(repository).batchSave(children.capture());
-        assertVoucher(parent.getValue(), 0L, 510L);
+        assertVoucher(parent.getValue(), 0L, Money.of("5.10"));
         assertThat(children.getValue()).singleElement().satisfies(row -> {
-            assertVoucher(row, 11L, 620L);
+            assertVoucher(row, 11L, Money.of("6.20"));
             assertThat(row.getGoodsId()).isEqualTo(parent.getValue().getId()).isNotNull();
         });
     }
 
     @Test
-    void authorizedGoodsUsePlatformPriceForParentAndEverySku() {
+    void emptySkuPricesUseLegacyPlatformPriceForParentAndEverySku() {
         marketGoods();
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
-        domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE);
+        domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE, Map.of());
         verify(repository).save(parent.capture());
         verify(repository).batchSave(children.capture());
-        assertVoucher(parent.getValue(), 0L, 980L);
+        assertVoucher(parent.getValue(), 0L, Money.of("9.80"));
         assertThat(children.getValue()).hasSize(2);
-        assertVoucher(children.getValue().getFirst(), 11L, 980L);
-        assertVoucher(children.getValue().getLast(), 12L, 980L);
+        assertVoucher(children.getValue().getFirst(), 11L, Money.of("9.80"));
+        assertVoucher(children.getValue().getLast(), 12L, Money.of("9.80"));
+    }
+
+    @Test
+    void authorizedSkuPricesOverrideLegacyPriceForEveryChild() {
+        marketGoods();
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
+        domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE,
+                Map.of(11L, Money.of("9.20"), 12L, Money.of("10.80")));
+        verify(repository).save(parent.capture());
+        verify(repository).batchSave(children.capture());
+        assertVoucher(parent.getValue(), 0L, Money.of("9.80"));
+        assertVoucher(children.getValue().getFirst(), 11L, Money.of("9.20"));
+        assertVoucher(children.getValue().getLast(), 12L, Money.of("10.80"));
+    }
+
+    @Test
+    void mapOnlyUsesLowestActivePriceForParentAndSkipsOffShelfSku() {
+        marketGoods();
+        ApiSkuVO unavailable = new ApiSkuVO();
+        unavailable.setId(12L);
+        unavailable.setSalesStatus(PalletGoodsEnum.OutState.OFF_SHELF);
+        when(goodsApi.skuList(SPU)).thenReturn(List.of(unavailable));
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
+        domain.goodsDistributionZeroProfit(CHANNEL, SPU, null, Map.of(11L, Money.of("9.20")));
+        verify(repository).save(parent.capture());
+        verify(repository).batchSave(children.capture());
+        assertVoucher(parent.getValue(), 0L, Money.of("9.20"));
+        assertThat(children.getValue()).singleElement().satisfies(row -> assertVoucher(row, 11L, Money.of("9.20")));
+    }
+
+    @Test
+    void missingOrInvalidSkuPriceRejectsBeforeAnyWriteEvenWithLegacyPrice() {
+        marketGoods();
+        Map<Long, Money> prices = new java.util.HashMap<>();
+        prices.put(11L, Money.of("9.20"));
+        assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE, prices))
+                .isInstanceOf(BusinessException.class);
+        for (Money invalid : new Money[]{null, Money.ZERO, Money.of("-0.01")}) {
+            prices.put(12L, invalid);
+            assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE, prices))
+                    .isInstanceOf(BusinessException.class);
+        }
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void retryRefreshesChangedSkuAndAddsMissingSkuAtItsOwnPrice() {
+        marketGoods();
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, Money.of("9.80")), existing(11L, Money.of("6.20"))));
+        when(repository.update(any(), any())).thenReturn(1);
+        domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE,
+                Map.of(11L, Money.of("9.20"), 12L, Money.of("10.80")));
+        verify(repository).update(parent.capture(), any());
+        assertThat(parent.getValue().getSupplierPrice()).isEqualTo(Money.of("9.20"));
+        assertThat(parent.getValue().getSellPrice()).isEqualTo(Money.of("9.20"));
+        verify(repository).batchSave(children.capture());
+        assertThat(children.getValue()).singleElement().satisfies(row -> assertVoucher(row, 12L, Money.of("10.80")));
     }
 
     @Test
     void retryUpdatesOnlyStalePricesAndAddsMissingSkuUnderExistingParent() {
         marketGoods();
-        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, 510L), existing(11L, 620L)));
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, Money.of("5.10")), existing(11L, Money.of("6.20"))));
         when(repository.update(any(), any())).thenReturn(1);
         domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE);
         verify(repository, never()).save(any());
@@ -102,7 +160,7 @@ class StoreGoodsZeroProfitTest {
         });
         verify(repository).batchSave(children.capture());
         assertThat(children.getValue()).singleElement().satisfies(row -> {
-            assertVoucher(row, 12L, 980L);
+            assertVoucher(row, 12L, Money.of("9.80"));
             assertThat(row.getGoodsId()).isEqualTo(100L);
         });
     }
@@ -111,7 +169,7 @@ class StoreGoodsZeroProfitTest {
     void unchangedRetryDoesNotWrite() {
         marketGoods();
         when(repository.queryDistributionsList(any())).thenReturn(List.of(
-                existing(0L, 510L), existing(11L, 620L), existing(12L, 740L)));
+                existing(0L, Money.of("5.10")), existing(11L, Money.of("6.20")), existing(12L, Money.of("7.40"))));
         domain.goodsDistributionZeroProfit(CHANNEL, SPU, null);
         verify(repository).queryDistributionsList(any());
         verifyNoMoreInteractions(repository);
@@ -120,28 +178,28 @@ class StoreGoodsZeroProfitTest {
     @ParameterizedTest
     @EnumSource(value = StoreGoodsEnum.SubState.class, mode = EnumSource.Mode.EXCLUDE, names = "PENDING_LISTING")
     void blockedOrNonPendingRowsAreNeverRepricedOrExtended(StoreGoodsEnum.SubState subState) {
-        StoreGoodsDTO child = existing(11L, 620L);
+        StoreGoodsDTO child = existing(11L, Money.of("6.20"));
         child.setSubState(subState);
-        assertProtected(existing(0L, 510L), child);
+        assertProtected(existing(0L, Money.of("5.10")), child);
     }
 
     @Test
     void listedStoreIsProtected() {
-        StoreGoodsDTO row = existing(0L, 510L);
+        StoreGoodsDTO row = existing(0L, Money.of("5.10"));
         row.setState(StoreGoodsEnum.State.LISTED);
         assertProtected(row);
     }
 
     @Test
     void pendingStoreWithRetailMarginIsProtected() {
-        StoreGoodsDTO row = existing(11L, 620L);
-        row.setSellPrice(Money.of(800L));
-        assertProtected(existing(0L, 510L), row);
+        StoreGoodsDTO row = existing(11L, Money.of("6.20"));
+        row.setSellPrice(Money.of("8.00"));
+        assertProtected(existing(0L, Money.of("5.10")), row);
     }
 
     @Test
     void ordinaryStoreAtCostIsProtected() {
-        StoreGoodsDTO row = existing(0L, 510L);
+        StoreGoodsDTO row = existing(0L, Money.of("5.10"));
         row.setUpTime(LocalDateTime.now());
         assertProtected(row);
     }
@@ -160,7 +218,7 @@ class StoreGoodsZeroProfitTest {
     void nonPositivePlatformPriceCannotFallBackToOwnPrice() {
         assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, Money.ZERO))
                 .isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, Money.of(-1L)))
+        assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, Money.of("-0.01")))
                 .isInstanceOf(BusinessException.class);
         verifyNoInteractions(repository, marketApi, goodsApi);
     }
@@ -168,9 +226,9 @@ class StoreGoodsZeroProfitTest {
     @Test
     void changedMarketIsRefreshedEvenWhenPriceIsUnchanged() {
         marketGoods();
-        StoreGoodsDTO old = existing(0L, 510L);
+        StoreGoodsDTO old = existing(0L, Money.of("5.10"));
         old.setMarketId(81L);
-        when(repository.queryDistributionsList(any())).thenReturn(List.of(old, existing(11L, 620L), existing(12L, 740L)));
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(old, existing(11L, Money.of("6.20")), existing(12L, Money.of("7.40"))));
         when(repository.update(any(), any())).thenReturn(1);
         domain.goodsDistributionZeroProfit(CHANNEL, SPU, null);
         verify(repository).update(parent.capture(), any());
@@ -181,42 +239,42 @@ class StoreGoodsZeroProfitTest {
     @Test
     void concurrentStateOrPriceChangeStopsSkuCreation() {
         marketGoods();
-        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, 510L)));
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, Money.of("5.10"))));
         assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE))
                 .isInstanceOf(BusinessException.class);
         ArgumentCaptor<StoreGoodsQuery> condition = ArgumentCaptor.forClass(StoreGoodsQuery.class);
         verify(repository).update(any(), condition.capture());
-        assertThat(condition.getValue().getSellPrice()).containsExactly(Money.of(510L), Money.of(510L));
-        assertThat(condition.getValue().getSupplierPrice()).containsExactly(Money.of(510L), Money.of(510L));
+        assertThat(condition.getValue().getSellPrice()).containsExactly(Money.of("5.10"), Money.of("5.10"));
+        assertThat(condition.getValue().getSupplierPrice()).containsExactly(Money.of("5.10"), Money.of("5.10"));
         verify(repository, never()).batchSave(any());
     }
 
     @Test
     void genericSnapshotCannotReplacePlatformPriceOrAddUnpricedVoucherSku() {
         ApiSpuVO spu = new ApiSpuVO();
-        spu.setSalePrice(Money.of(510L));
+        spu.setSalePrice(Money.of("5.10"));
         when(goodsApi.spu(SPU)).thenReturn(spu);
         ApiSkuVO sku = new ApiSkuVO();
         sku.setId(11L);
-        sku.setSalePrice(Money.of(620L));
+        sku.setSalePrice(Money.of("6.20"));
         ApiSkuVO added = new ApiSkuVO();
         added.setId(12L);
-        added.setSalePrice(Money.of(740L));
+        added.setSalePrice(Money.of("7.40"));
         when(goodsApi.skuList(SPU)).thenReturn(List.of(sku, added));
-        StoreGoodsDTO shop = existing(0L, 980L);
+        StoreGoodsDTO shop = existing(0L, Money.of("9.80"));
         shop.setId(200L);
         shop.setGoodsId(200L);
         shop.setChannelId(32L);
         shop.setStoreId(32L);
         shop.setUpTime(LocalDateTime.now());
-        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, 980L), existing(11L, 980L), shop));
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, Money.of("9.80")), existing(11L, Money.of("9.80")), shop));
 
         assertThat(domain.refreshSnapshot(SPU)).isEqualTo(3);
 
         verify(repository).batchUpdateStoreGoods(children.capture());
         assertThat(children.getValue()).singleElement().satisfies(update -> {
             assertThat(update.getId()).isEqualTo(200L);
-            assertThat(update.getSupplierPrice()).isEqualTo(Money.of(510L));
+            assertThat(update.getSupplierPrice()).isEqualTo(Money.of("5.10"));
         });
         verify(repository).batchSave(children.capture());
         assertThat(children.getValue()).hasSize(2).allSatisfy(row -> {
@@ -228,7 +286,7 @@ class StoreGoodsZeroProfitTest {
     @Test
     void voucherOnlySnapshotSkipsWritesThenOwnRetryRepricesAndCompletesSkus() {
         marketGoods();
-        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, 410L), existing(11L, 420L)));
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, Money.of("4.10")), existing(11L, Money.of("4.20"))));
         assertThat(domain.refreshSnapshot(SPU)).isZero();
         verify(repository).queryDistributionsList(any());
         verifyNoMoreInteractions(repository);
@@ -245,34 +303,34 @@ class StoreGoodsZeroProfitTest {
         assertThat(scope.getSubStateList()).isNullOrEmpty();
         verify(repository, times(2)).update(parent.capture(), any());
         assertThat(parent.getAllValues()).extracting(StoreGoodsDTO::getSellPrice)
-                .containsExactly(Money.of(510L), Money.of(620L));
+                .containsExactly(Money.of("5.10"), Money.of("6.20"));
         assertThat(parent.getAllValues()).allSatisfy(update ->
                 assertThat(update.getSupplierPrice()).isEqualTo(update.getSellPrice()));
         verify(repository).batchSave(children.capture());
-        assertThat(children.getValue()).singleElement().satisfies(row -> assertVoucher(row, 12L, 740L));
+        assertThat(children.getValue()).singleElement().satisfies(row -> assertVoucher(row, 12L, Money.of("7.40")));
     }
 
     @Test
     void copiedShopSharingSourceGoodsIdStillGetsItsOwnSnapshot() {
         ApiSpuVO spu = new ApiSpuVO();
-        spu.setSalePrice(Money.of(510L));
+        spu.setSalePrice(Money.of("5.10"));
         when(goodsApi.spu(SPU)).thenReturn(spu);
-        StoreGoodsDTO copy = existing(0L, 980L);
+        StoreGoodsDTO copy = existing(0L, Money.of("9.80"));
         copy.setId(300L);
         copy.setChannelId(32L);
         copy.setStoreId(32L);
-        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, 980L), copy));
+        when(repository.queryDistributionsList(any())).thenReturn(List.of(existing(0L, Money.of("9.80")), copy));
         assertThat(domain.refreshSnapshot(SPU)).isOne();
         verify(repository).batchUpdateStoreGoods(children.capture());
         assertThat(children.getValue()).singleElement().satisfies(row -> {
             assertThat(row.getId()).isEqualTo(300L);
-            assertThat(row.getSupplierPrice()).isEqualTo(Money.of(510L));
+            assertThat(row.getSupplierPrice()).isEqualTo(Money.of("5.10"));
         });
     }
 
     @Test
     void blockedParentPreventsAddingAnyNewSkus() {
-        StoreGoodsDTO blocked = existing(0L, 510L);
+        StoreGoodsDTO blocked = existing(0L, Money.of("5.10"));
         blocked.setSubState(StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED);
         assertProtected(blocked);
     }
@@ -280,7 +338,7 @@ class StoreGoodsZeroProfitTest {
     @Test
     void missingMarketIdOrMissingOwnPriceIsRejectedBeforeWriting() {
         marketGoods();
-        DistributionGoodsInfoVO info = snapshot(0L, 510L);
+        DistributionGoodsInfoVO info = snapshot(0L, Money.of("5.10"));
         info.setMarketId(null);
         when(marketApi.queryGoodsDistribution(CHANNEL, SPU)).thenReturn(List.of(info));
         assertThatThrownBy(() -> domain.goodsDistributionZeroProfit(CHANNEL, SPU, PLATFORM_PRICE))
@@ -294,7 +352,7 @@ class StoreGoodsZeroProfitTest {
 
     @Test
     void copiedTemplateAtCostIsProtected() {
-        StoreGoodsDTO row = existing(0L, 510L);
+        StoreGoodsDTO row = existing(0L, Money.of("5.10"));
         row.setGoodsId(300L);
         assertProtected(row);
     }
@@ -305,7 +363,7 @@ class StoreGoodsZeroProfitTest {
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
         domain.goodsDistribution(CHANNEL, SPU);
         verify(repository).save(parent.capture());
-        assertThat(parent.getValue().getSupplierPrice()).isEqualTo(Money.of(510L));
+        assertThat(parent.getValue().getSupplierPrice()).isEqualTo(Money.of("5.10"));
         assertThat(parent.getValue().getSellPrice()).isEqualTo(Money.ZERO);
         assertThat(parent.getValue().getUpTime()).isNotNull();
     }
@@ -314,26 +372,26 @@ class StoreGoodsZeroProfitTest {
     void templateStillBypassesMarketAndDoesNotSetRetailPrice() {
         ApiSpuVO spu = new ApiSpuVO();
         spu.setId(SPU);
-        spu.setSalePrice(Money.of(510L));
+        spu.setSalePrice(Money.of("5.10"));
         when(goodsApi.spu(SPU)).thenReturn(spu);
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
         domain.goodsDistributionIgnoreScope(CHANNEL, SPU);
         verifyNoInteractions(marketApi);
         verify(repository).save(parent.capture());
         assertThat(parent.getValue().getSellPrice()).isEqualTo(Money.ZERO);
-        assertThat(parent.getValue().getSupplierPrice()).isEqualTo(Money.of(510L));
+        assertThat(parent.getValue().getSupplierPrice()).isEqualTo(Money.of("5.10"));
     }
 
     @Test
     void purchaseSelectionRequiresOwnVoucherParentWithRealMarket() {
-        StoreGoodsDTO voucher = existing(0L, 510L);
-        StoreGoodsDTO shop = existing(0L, 510L);
+        StoreGoodsDTO voucher = existing(0L, Money.of("5.10"));
+        StoreGoodsDTO shop = existing(0L, Money.of("5.10"));
         shop.setSpuId(72L);
         shop.setStoreId(32L);
-        StoreGoodsDTO unbound = existing(0L, 510L);
+        StoreGoodsDTO unbound = existing(0L, Money.of("5.10"));
         unbound.setSpuId(73L);
         unbound.setMarketId(null);
-        StoreGoodsDTO listed = existing(0L, 510L);
+        StoreGoodsDTO listed = existing(0L, Money.of("5.10"));
         listed.setSpuId(74L);
         listed.setState(StoreGoodsEnum.State.LISTED);
         when(repository.queryDistributionsList(any())).thenReturn(List.of(voucher, shop, unbound, listed));
@@ -355,24 +413,24 @@ class StoreGoodsZeroProfitTest {
 
     private ApiSpuVO marketGoods() {
         when(marketApi.queryGoodsDistribution(CHANNEL, SPU)).thenReturn(List.of(
-                snapshot(0L, 510L), snapshot(11L, 620L), snapshot(12L, 740L)));
+                snapshot(0L, Money.of("5.10")), snapshot(11L, Money.of("6.20")), snapshot(12L, Money.of("7.40"))));
         ApiSpuVO spu = new ApiSpuVO();
         spu.setState(SpuEnum.State.SALE);
         when(goodsApi.spu(SPU)).thenReturn(spu);
         return spu;
     }
 
-    private static DistributionGoodsInfoVO snapshot(long skuId, long cents) {
+    private static DistributionGoodsInfoVO snapshot(long skuId, Money price) {
         DistributionGoodsInfoVO info = new DistributionGoodsInfoVO();
         info.setSpuId(SPU);
         info.setSkuId(skuId);
         info.setMarketId(MARKET);
-        info.setSellPrice(Money.of(cents));
-        info.setUnitPrice(Money.of(2000L));
+        info.setSellPrice(price);
+        info.setUnitPrice(Money.of("20.00"));
         return info;
     }
 
-    private static StoreGoodsDTO existing(long skuId, long cents) {
+    private static StoreGoodsDTO existing(long skuId, Money price) {
         StoreGoodsDTO row = new StoreGoodsDTO();
         row.setId(100L + skuId);
         row.setGoodsId(100L);
@@ -385,19 +443,19 @@ class StoreGoodsZeroProfitTest {
         row.setMarketId(MARKET);
         row.setState(StoreGoodsEnum.State.UNLISTED);
         row.setSubState(StoreGoodsEnum.SubState.PENDING_LISTING);
-        row.setSupplierPrice(Money.of(cents));
-        row.setSellPrice(Money.of(cents));
+        row.setSupplierPrice(price);
+        row.setSellPrice(price);
         return row;
     }
 
-    private static void assertVoucher(StoreGoodsDTO row, long skuId, long cents) {
+    private static void assertVoucher(StoreGoodsDTO row, long skuId, Money price) {
         assertThat(row.getSkuId()).isEqualTo(skuId);
         assertThat(row.getStoreId()).isEqualTo(CHANNEL);
         assertThat(row.getChannelId()).isEqualTo(CHANNEL);
         assertThat(row.getMarketId()).isEqualTo(MARKET);
-        assertThat(row.getSupplierPrice()).isEqualTo(Money.of(cents));
-        assertThat(row.getSellPrice()).isEqualTo(Money.of(cents));
-        assertThat(row.getUnitPrice()).isEqualTo(Money.of(2000L));
+        assertThat(row.getSupplierPrice()).isEqualTo(price);
+        assertThat(row.getSellPrice()).isEqualTo(price);
+        assertThat(row.getUnitPrice()).isEqualTo(Money.of("20.00"));
         assertThat(row.getState()).isEqualTo(StoreGoodsEnum.State.UNLISTED);
         assertThat(row.getSubState()).isEqualTo(StoreGoodsEnum.SubState.PENDING_LISTING);
         assertThat(row.getUpTime()).isNull();
