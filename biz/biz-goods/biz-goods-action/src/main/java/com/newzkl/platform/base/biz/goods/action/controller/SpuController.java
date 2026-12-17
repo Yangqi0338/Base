@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockAddCommand
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuStateCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.MarketSimpleSpuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.PalletSelectCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -239,15 +240,14 @@ public class SpuController {
      *
      * <p>仅平台角色可用, 落库为外部供应链商品草稿。</p>
      *
-     * @param spuVO 商品视图对象
+     * @param command 货盘选品请求
      * @return 商品主键
      */
     @PostMapping("/palletSelectGoods")
     @FuncPermission("货盘选品")
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
-    public PlatformResult<Long> palletSelectGoods(@RequestBody SpuVO spuVO) {
-        spuVO.setChannelType(SpuEnum.ChannelType.OUT);
-        return PlatformResult.success(spuService.palletSelectGoods(spuVO));
+    public PlatformResult<Long> palletSelectGoods(@RequestBody PalletSelectCommand command) {
+        return PlatformResult.success(spuService.palletSelectGoods(command));
     }
 
     /**
