@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.relation.impl;
 
+import com.newzkl.platform.base.biz.market.facade.AuthorizedMarketPolicy;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -81,6 +82,25 @@ class GoodsRelationDomainExclusiveMarketTest {
         when(goodsApi.platformAuditedSpuIds(List.of(10L))).thenReturn(Set.of());
         assertNull(domain.queryGoodsDistribution(1L, 10L));
         org.mockito.Mockito.verify(goodsApi, org.mockito.Mockito.never()).spuListByIds(any());
+    }
+
+    @Test
+    void authorizedMarketRejectsAuditedGoodsWithoutPricingBeforeWriting() {
+        var req = new SaveGoodsRelationReq();
+        req.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
+        req.setGoodsIds(List.of(10L, 20L));
+        req.setMarketId(200L);
+        var market = new MarketRes();
+        market.setMarketType(MarketEnum.MarketTypeEnum.AUTHORIZED);
+        when(marketDomain.queryMarket(200L)).thenReturn(market);
+        var domain = this.domain(false);
+        assertThrows(BusinessException.class, () -> domain.saveGoodsRelation(req));
+        var policy = org.mockito.Mockito.mock(AuthorizedMarketPolicy.class);
+        domain.setAuthorizedMarketPolicy(policy);
+        org.mockito.Mockito.doThrow(BusinessException.class).doNothing().when(policy).validateAdmission(req.getGoodsIds());
+        assertThrows(BusinessException.class, () -> domain.saveGoodsRelation(req));
+        org.mockito.Mockito.verifyNoInteractions(goodsRelationRepository);
+        assertEquals(req.getGoodsIds(), domain.saveGoodsRelation(req));
     }
 
     @Test
