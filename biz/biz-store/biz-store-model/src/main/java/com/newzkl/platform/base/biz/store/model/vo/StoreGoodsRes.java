@@ -36,7 +36,7 @@ public class StoreGoodsRes extends BaseRes {
     private Long goodsId;
 
     /**
-     * 商品ID
+     * 商品ID (存证业务编号, 商品审核通过存证以 spuId 取号)
      */
     @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
     private Long spuId;
@@ -158,6 +158,23 @@ public class StoreGoodsRes extends BaseRes {
 
     public String getChannelName(){
         return Opt.ofNullable(channel).map(AccountInfo::getNickname).orElse(null);
+    }
+
+    /**
+     * 供应商ID
+     *
+     * <p>取 SPU 归属供应商账号 (spu.accountId)</p>
+     */
+    private Long supplierId;
+
+    /**
+     * 供应商展示信息 (名称/头像)
+     */
+    @JsonUnwrapped(prefix = "supplier")
+    private AccountInfo supplier;
+
+    public String getSupplierName(){
+        return Opt.ofNullable(supplier).map(AccountInfo::getNickname).orElse(null);
     }
 
     /**

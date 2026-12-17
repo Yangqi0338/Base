@@ -41,7 +41,7 @@ class AccountPurseDomainImplOutGuardTest {
     @DisplayName("计入总账户科目只命中 TOTAL 一行: 视为余额不足抛错, 不落流水")
     void totalRelationOutHitOnlyOneRowShouldFail() {
         when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(1);
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         assertThrows(BusinessException.class, () -> domain.subAmount(req(PurseEnum.Type.PURCHASE)));
         verify(accountPurseRepository, never()).saveAccountPurseAlterRecord(anyList());
@@ -52,7 +52,7 @@ class AccountPurseDomainImplOutGuardTest {
     void totalRelationOutHitTwoRowsShouldPass() {
         when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(2);
         stubAssembler();
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         assertDoesNotThrow(() -> domain.subAmount(req(PurseEnum.Type.PURCHASE)));
         verify(accountPurseRepository).saveAccountPurseAlterRecord(anyList());
@@ -63,7 +63,7 @@ class AccountPurseDomainImplOutGuardTest {
     void nonTotalRelationOutHitOneRowShouldPass() {
         when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(1);
         stubAssembler();
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         assertDoesNotThrow(() -> domain.subAmount(req(PurseEnum.Type.MARKETING)));
     }
@@ -72,7 +72,7 @@ class AccountPurseDomainImplOutGuardTest {
     @DisplayName("命中 0 行仍抛错")
     void outHitZeroRowShouldFail() {
         when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(0);
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         assertThrows(BusinessException.class, () -> domain.subAmount(req(PurseEnum.Type.MARKETING)));
     }
@@ -82,7 +82,7 @@ class AccountPurseDomainImplOutGuardTest {
     void inKeepsLegacyRowCheck() {
         when(accountPurseRepository.addAccountPurseAmount(any(), any(), anyBoolean(), any(), any())).thenReturn(1);
         stubAssembler();
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         assertDoesNotThrow(() -> domain.addAmount(req(PurseEnum.Type.PURCHASE)));
     }

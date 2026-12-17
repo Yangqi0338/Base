@@ -37,7 +37,7 @@ class OrderTagFacadeContractTest {
                 .thenReturn(order);
         when(tags.historical(anyList(), eq(Identity.MEMBER))).thenReturn(
                 List.of(new SpuTagsVO(8L, List.of(delivery)), new SpuTagsVO(9L, List.of())));
-        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, null, null, null, null, null);
+        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(facade, "tagViewService", new OrderTagViewService(tags));
         ApiOrderDetailRpcQuery query = ApiOrderDetailRpcQuery.of(42L, "external-order");
         query.setViewerIdentityCode(1000L);
@@ -66,7 +66,7 @@ class OrderTagFacadeContractTest {
         page.setRecords(List.of(order));
         when(queryService.orderVOList(any())).thenReturn(page);
         when(tags.historical(anyList(), eq(Identity.CHANNEL))).thenReturn(List.of(new SpuTagsVO(8L, List.of(margin))));
-        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, queryService, null, null, null, null);
+        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, queryService, null, null, null, null, null, null);
         ReflectionTestUtils.setField(facade, "tagViewService", new OrderTagViewService(tags));
         ApiOrderListRpcQuery query = ApiOrderListRpcQuery.of(9L, new ApiOrderReq());
         query.setViewerIdentityCode(1002L);
@@ -88,7 +88,7 @@ class OrderTagFacadeContractTest {
         order.setSpuInfoList(List.of(missing, invalid));
         when(domain.orderAggVO(any(com.newzkl.platform.base.biz.order.model.req.query.OrderQuery.class)))
                 .thenReturn(order);
-        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, null, null, null, null, null);
+        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(facade, "tagViewService", new OrderTagViewService(tags));
         ApiOrderDetailRpcQuery query = ApiOrderDetailRpcQuery.of(42L, "external-order");
         query.setViewerIdentityCode(1000L);

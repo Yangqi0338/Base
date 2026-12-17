@@ -16,7 +16,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;
 import org.dromara.autotable.annotation.ColumnType;
-import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.autotable.annotation.TableIndex;
@@ -51,6 +50,19 @@ public class OrderDO extends BaseDO {
      * 订单类型
      */
     private OrderEnum.OrderType orderType;
+
+    /**
+     * 扩展列1 订单类型
+     * @ext 1=普通订单, 2=CCI活动订单; 由 ext_column2 (活动ID) 推导落库 (泛化扩展列), 存量行 DEFAULT 补 1
+     */
+    @ColumnDefault("1")
+    private Integer extColumn1;
+
+    /**
+     * 扩展列2 活动ID
+     * @ext 普通单不存值, 活动单存活动ID (泛化扩展列, 订单表活动标记唯一真源); 活动数据本体见活动订单关联表
+     */
+    private Long extColumn2;
 
     /**
      * 订单业务区分类型
@@ -248,4 +260,18 @@ public class OrderDO extends BaseDO {
      * 门店SPU ID集合(逗号分隔)
      */
     private String storeSpuId;
+
+    /**
+     * 余额支付金额
+     * @ext 组合支付时回填, 默认 0
+     */
+    @ColumnDefault("0")
+    private Money balancePayAmount;
+
+    /**
+     * CCI 支付金额
+     * @ext 组合支付时回填, 默认 0 (CCI 实扣真源, 活动关联表仅存追溯快照)
+     */
+    @ColumnDefault("0")
+    private Money cciPayAmount;
 }

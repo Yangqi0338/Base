@@ -89,14 +89,14 @@ public class WithdrawController {
     }
 
     /**
-     * 查询转出申请
+     * 查询转出申请 (含申请人昵称/头像)
      *
      * @param req 转出申请查询
      * @return 转出申请分页
      */
     @PostMapping("/queryWithdrawRecords")
     public PlatformResult<Page<RollOutApplyVO>> queryWithdrawRecords(@RequestBody RollOutApplyQuery req) {
-        return PlatformResult.success(withdrawDomain.queryRollOutApplyPage(req));
+        return PlatformResult.success(withdrawDomain.queryRollOutApplyPageWithApplicant(req));
     }
 
     /**
@@ -106,7 +106,6 @@ public class WithdrawController {
      * @return 转出申请分页
      */
     @PostMapping("/queryClientWithdrawRecords")
-    @ApiPending
     public PlatformResult<Page<RollOutApplyVO>> queryClientWithdrawRecords(@RequestBody @Valid RollOutApplyQuery req) {
         return PlatformResult.success(withdrawDomain.queryRollOutApplyPage(req));
     }

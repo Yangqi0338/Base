@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 订单facade
@@ -120,6 +121,26 @@ public interface OrderFacade {
     OrderAggRpcRes orderAggVO(OrderIdRpcQuery rpcQuery);
 
     /**
+     * 按订单主键查分佣基础信息
+     *
+     * <p>分佣消费侧取报单人/应付金额/活动ID/结算节点 最小字段集; 订单不存在返回 null</p>
+     *
+     * @param rpcQuery 订单主键查询
+     * @return 分佣基础信息, 订单不存在返回 null
+     */
+    OrderCommissionRpcRes orderCommissionBase(OrderIdRpcQuery rpcQuery);
+
+    /**
+     * 按结算单主键反查订单主键集
+     *
+     * <p>结算完成事件为供应商月度聚合维度, 订阅方经此展开为订单维度; 结算单无归属订单返回空集</p>
+     *
+     * @param rpcQuery 结算单主键查询
+     * @return 订单主键集 (去重), 无归属订单返回空集
+     */
+    List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery);
+
+    /**
      * 按订单状态批量计数(按归属渠道商)
      *
      * <p>一次调用返回各指定状态的订单数, 状态集为空或账号为空时返回空 Map。
@@ -142,12 +163,12 @@ public interface OrderFacade {
     Map<RefundEnum.State, Long> countRefundByState(RefundStateCountRpcQuery rpcQuery);
 
     /**
-     * 按结算单主键反查订单主键集
+     * 按会员账号查当前持有的有效订单覆盖的铺货行
      *
-     * <p>结算完成事件为供应商月度聚合维度, 订阅方经此展开为订单维度; 结算单无归属订单返回空集</p>
+     * <p>活动商品卡「是否买过」角标用; 有效订单 = 已支付且未关闭, 待付款与已关闭不算</p>
      *
-     * @param rpcQuery 结算单主键查询
-     * @return 订单主键集 (去重), 无归属订单返回空集
+     * @param rpcQuery 会员账号ID + 铺货 SPU 行 ID 集
+     * @return 已购铺货行 ID 集 (入参子集, 去重), 无已购返回空集
      */
-    List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery);
+    Set<Long> purchasedStoreGoodsIds(PurchasedStoreGoodsRpcQuery rpcQuery);
 }

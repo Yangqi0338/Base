@@ -162,4 +162,6 @@ public interface LocalMessageApi {
      * @param event 物流签收事件负载(交易单归属 + 包裹信息 + 签收时间)
      */
     void publishOrderSigned(LogisticsSignedEvent event);
+
+    void memberDirectPayWithChannel(OrderRes orderRes, Money payAmount);
 }

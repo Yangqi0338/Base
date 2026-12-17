@@ -40,6 +40,17 @@ public interface WithdrawDomain {
     Page<RollOutApplyVO> queryRollOutApplyPage(RollOutApplyQuery req);
 
     /**
+     * 查询转出申请分页 (含申请人展示信息)
+     *
+     * <p>管理端列表用, 在 {@link #queryRollOutApplyPage} 基础上按创建人批量回填
+     * 申请人昵称/头像; 申请人信息查询失败时降级为不带展示信息, 不阻断列表</p>
+     *
+     * @param req 转出申请查询
+     * @return 转出申请分页 (记录含申请人昵称/头像)
+     */
+    Page<RollOutApplyVO> queryRollOutApplyPageWithApplicant(RollOutApplyQuery req);
+
+    /**
      * 查询转出申请根据id
      *
      * @param id

@@ -73,6 +73,7 @@ version: "1.1"
 | 用户关注 | 当前登录用户、目标用户不能是自己 | controller -> follow domain -> repository | 自关注拒绝、重复关注幂等、following/follower 方向不可反 | rules/docs/follow.md |
 | 用户互动 | 互动类型和请求模型已确认 | controller -> interaction domain/provider -> repository | 未确认的重复、计数和幂等语义不得猜 | rules/docs/interaction.md |
 | 邀请小程序码 | 当前登录用户、Nacos `wx.ma.*` 已配置 | controller -> invite domain -> WxacodeApi -> gateway/wechatma | scene 只放 `i=<账号ID>`、secret 不进日志、不落邀请记录(未签)、海报合成在前端 | rules/docs/invite.md |
+| 我的团队查询 | 当前登录用户 | controller -> UserTeamDomain -> AccountTeamApi -> biz-account Facade | 直邀口径(inviteAccountId=当前账号)、不剔除已注销、手机号脱敏不出账户域、邀请树表未签不施工 | rules/docs/invite.md |
 | 群分享小程序码 | Nacos `wx.ma.*` 已配置 | controller -> invite domain -> WxacodeApi -> gateway/wechatma | query 只放 `groupId=<群ID>`、群 ID 不校验(属 IM 域)、不循环调用(额度 10 万) | rules/docs/invite.md |
 
 ### 收藏商品
@@ -129,6 +130,8 @@ flowchart LR
 | HTTP | TenantController#qrcode | GET /user/invite/qrcode | 海报邀请 | `@ApiPending` + `@FuncPermission("生成邀请小程序码")` | TenantUserInviteDomain.inviteQrcode -> WxacodeApi -> WechatMaGateway | 直读源码 2026-11-06(codegraph CLI 本机不可用) |
 | HTTP | TenantController#groupQrcode | GET tenant/group-qrcode | 群分享拉新 | `@ApiPending` + `@FuncPermission("群小程序码")` | TenantUserInviteDomain.groupQrcode -> WxacodeApi -> WechatMaGateway | 直读源码 2026-11-06(codegraph CLI 本机不可用) |
 | HTTP | TenantController#userTenant | GET /tenant | 前端取当前租户 | 无 | TenantConfig 配置直读 | 直读源码 2026-11-06(codegraph CLI 本机不可用) |
+| HTTP | UserTeamController#summary | GET /user/team/summary | 我的团队卡片汇总(直邀总人数+邀请人昵称) | `@ApiPending` + 类级 `@FuncPermission("我的团队")`,账号ID取登录态 | UserTeamDomain.teamSummary -> AccountTeamApi -> AccountFacade.inviteePage/accountInfo | 直读源码 2026-11-26(codegraph CLI 本机不可用) |
+| HTTP | UserTeamController#invitees | GET /user/team/invitees | 我的团队明细分页(直邀,邀请时间倒序,手机号脱敏) | `@ApiPending` + 类级 `@FuncPermission("我的团队")`,账号ID取登录态 | UserTeamDomain.inviteePage -> AccountTeamApi -> AccountFacade.inviteePage | 直读源码 2026-11-26(codegraph CLI 本机不可用) |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

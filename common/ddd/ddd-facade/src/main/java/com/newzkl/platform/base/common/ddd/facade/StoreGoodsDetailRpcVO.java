@@ -7,6 +7,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * 铺货详情VO（三表联查结果）
@@ -100,6 +101,21 @@ public class StoreGoodsDetailRpcVO extends BaseInfo {
     private SpuEnum.ChannelType channelType;
     /** spu.supply_price */
     private Money spuSupplyPrice;
+
+    /** 上架时间 (铺货行 up_time, queryDistributions 出参同款) */
+    private LocalDateTime upTime;
+
+    /** 品牌ID (SPU) */
+    private Long brandId;
+
+    /** 品牌名称 (SPU) */
+    private String brandName;
+
+    /** 分类ID (SPU) */
+    private Long categoryId;
+
+    /** 分类名称 (SPU) */
+    private String categoryName;
 
     /** 购买数量 */
     private Integer bugNum;

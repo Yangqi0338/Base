@@ -28,6 +28,14 @@ public interface GoodsApi {
     Long selectBySkuId(Long channelId, Long storeId, Long skuId);
 
     /**
+     * 按铺货行主键批量查询铺货明细
+     *
+     * @param storeGoodsIdList 铺货行 ID (store_goods 主键) 集
+     * @return 铺货明细列表, 恒非 null; 不存在的主键不回行
+     */
+    List<StoreGoodsDetailRpcVO> storeGoodsByIds(List<Long> storeGoodsIdList);
+
+    /**
      * 校验下单商品(V2)
      *
      * @param checkReq  校验请求(渠道/门店/收货地址)

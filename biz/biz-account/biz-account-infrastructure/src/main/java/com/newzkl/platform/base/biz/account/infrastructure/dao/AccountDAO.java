@@ -40,6 +40,7 @@ public interface AccountDAO extends BaseMapper<AccountDO> {
                 .notEmptyLike(AccountDO::getUsername, query.getUsername())
                 .notEmptyLike(AccountDO::getRealName, query.getRealName())
                 .likeList(query.getSearch(), AccountDO::getUsername, AccountDO::getNickname, AccountDO::getRealName)
+                .eqList(query.getSearchKey(), AccountDO::getId, AccountDO::getPhone)
                 .notEmptyIn(AccountDO::getId, query.getIdList())
                 .notEmptyEq(AccountDO::getState, query.getState())
                 .notEmptyGe(AccountDO::getState, query.getStateOver())
@@ -49,6 +50,11 @@ public interface AccountDAO extends BaseMapper<AccountDO> {
                 .notEmptyLe(AccountDO::getCancelTime, query.getCancelTimeBefore())
                 ;
         wrapper.orderBy(query);
+        // 二级间推子查询放链尾单独调用 (inSql 返回父类 LambdaQueryWrapper, 链中调用会丢 Base 扩展方法)
+        if (Objects.nonNull(query.getSecondLevelInviterAccountId())) {
+            wrapper.inSql(AccountDO::getInviteAccountId,
+                    "SELECT id FROM account WHERE invite_account_id = " + query.getSecondLevelInviterAccountId());
+        }
         return wrapper;
     }
 

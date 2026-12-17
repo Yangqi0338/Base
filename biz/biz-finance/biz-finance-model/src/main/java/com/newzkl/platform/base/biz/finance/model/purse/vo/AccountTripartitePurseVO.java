@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.purse.vo;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -57,6 +58,11 @@ public class AccountTripartitePurseVO extends BaseRes {
     private PurseEnum.TripartitePurchasePlatform accountType;
 
     /**
+     * 记录类型（对应 account_tripartite_purse.data_type, 1 汇付开户 2 绑定银行卡）
+     */
+    private PurseEnum.TripartitePurseDataType dataType;
+
+    /**
      * 等级
      */
     private String accountLevel;
@@ -76,6 +82,11 @@ public class AccountTripartitePurseVO extends BaseRes {
      * 资料信息
      */
     private String commitInfo;
+
+    /**
+     * 默认银行卡标记
+     */
+    private CommonEnum.YesOrNo isDefault;
 
     /**
      * 开户资料影像 (出参经 @JsonUnwrapped 平展为顶层字段)

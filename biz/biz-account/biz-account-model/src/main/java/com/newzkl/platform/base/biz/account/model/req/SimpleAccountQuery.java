@@ -17,4 +17,9 @@ public class SimpleAccountQuery extends BizPageQuery {
      * 昵称
      */
     private String nickname;
+
+    /**
+     * 查询关键字
+     */
+    private String searchKey;
 }

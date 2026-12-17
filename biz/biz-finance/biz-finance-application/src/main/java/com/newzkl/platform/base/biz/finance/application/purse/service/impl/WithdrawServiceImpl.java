@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.date.DateUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -13,9 +14,11 @@ import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRollOutReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRollOutRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -51,9 +54,11 @@ public class WithdrawServiceImpl implements WithdrawService {
     private final AccountPurseDomain accountPurseService;
     private final AccountPurseConfigRepository accountPurseConfigRepository;
     private final AccountApi accountApi;
+    private final DictApi dictApi;
 
     private static HuiFuRollOutReq buildRollOutReq(RollOutApplyVO rollOutApplyVO) {
         HuiFuRollOutReq rollOutReq = new HuiFuRollOutReq();
+        // 余额/CCI 已分流线下, 走汇付的仅其余科目, 按申请全额打款
         rollOutReq.setApplyAmount(rollOutApplyVO.getApplyAmount());
         rollOutReq.setHuifuId(rollOutApplyVO.getTripartiteAccountId());
         rollOutReq.setRollOutId(rollOutApplyVO.getId());
@@ -80,7 +85,15 @@ public class WithdrawServiceImpl implements WithdrawService {
 
         // 3、修改账户变动记录remark为审核结果 TODO
 
-        //4、提现 (dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
+        //4、出款路由: 余额/CCI 提现打款走线下, 审核通过即置已到账, 不调汇付
+        // (申请时已全额扣款, 单号留空; where 仅命中未到账行, 重复回写天然幂等)
+        if (rollOutApplyVO.getPurseType() == PurseEnum.Type.BALANCE
+                || rollOutApplyVO.getPurseType() == PurseEnum.Type.CCI) {
+            withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
+                    CommonEnum.YesOrNo.YES.getCode(), null);
+            return new HuiFuRollOutRes();
+        }
+        //5、汇付打款 (其余科目, dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
         HuiFuRollOutReq rollOutReq = buildRollOutReq(rollOutApplyVO);
         HuiFuRollOutRes rollOutRes = HuiFuMethod.rollOut(rollOutReq);
         // 到账态只在 trans_stat=S 时回写: isSuccess 仅表达「请求已被汇付受理」,
@@ -98,6 +111,9 @@ public class WithdrawServiceImpl implements WithdrawService {
         // 算力仅用于 AI 消耗, 不允许转出提现; 须在扣款与落申请前拦截
         ThrowsException.isTrue(req.getPurseType() == PurseEnum.Type.COMPUTING,
                 FinanceErrorCode.COMPUTING_WITHDRAW_NOT_ALLOWED);
+
+        // 会员余额/CCI 提现开关未开放直接拒绝, 与 C 端提现入口展示同口径 (字典 FISSION_CONFIG 1016)
+        checkWithdrawSwitch(req);
 
         // 获取渠道商提现配置
         ChannelConfigVO channelConfigVO = accountPurseConfigRepository.defaultChannelConfig();
@@ -150,10 +166,35 @@ public class WithdrawServiceImpl implements WithdrawService {
         return req;
     }
 
+    /**
+     * 校验会员提现开关
+     *
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的提现设置; 配置缺失/设置缺失/开关未开
+     * 一律拒绝, 与 C 端提现入口展示口径一致; 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
+     *
+     * @param req 转出申请
+     */
+    private void checkWithdrawSwitch(RollOutApplyReq req) {
+        if (req.getAccountType() != PurseEnum.User.MEMBER
+                || (req.getPurseType() != PurseEnum.Type.BALANCE && req.getPurseType() != PurseEnum.Type.CCI)) {
+            return;
+        }
+        CciActivityConfigVO.WithdrawSettings settings = dictApi.currentWithdrawSettings();
+        boolean opened = req.getPurseType() == PurseEnum.Type.BALANCE
+                ? settings != null && Boolean.TRUE.equals(settings.getBalanceWithdraw())
+                : settings != null && Boolean.TRUE.equals(settings.getCciWithdraw());
+        ThrowsException.isTrue(!opened, BaseErrorCode.CUSTOM,
+                req.getPurseType() == PurseEnum.Type.BALANCE ? "余额提现入口未开放" : "CCI提现入口未开放");
+    }
+
     private void checkRollOutApply(RollOutApplyReq req, ChannelConfigVO channelConfigVO) {
-        // 判断是否为渠道商且提现实为总余额
-        if (req.getAccountType() == PurseEnum.User.CHANNEL &&
-                req.getPurseType() == PurseEnum.Type.GOODS_INCOME) {
+        // 渠道商分润提现与会员余额提现共用同一套提现规则配置 (CHANNEL_CONFIG)
+        boolean sharedRule = (req.getAccountType() == PurseEnum.User.CHANNEL
+                && req.getPurseType() == PurseEnum.Type.GOODS_INCOME)
+                || (req.getAccountType() == PurseEnum.User.MEMBER
+                && req.getPurseType() == PurseEnum.Type.BALANCE);
+        // 判断是否命中共用提现规则
+        if (sharedRule) {
             //校验最小提现金额
             ThrowsException.isTrue(channelConfigVO.getMinimumWithdrawalAmount().greaterThan(req.getAmount()), FinanceErrorCode.LESS_THAN_MINIMUM_WITHDRAWAL_AMOUNT);
 
@@ -162,7 +203,7 @@ public class WithdrawServiceImpl implements WithdrawService {
             rollOutApplyReq.setAccountId(SecurityUtils.getAccountId());
             rollOutApplyReq.setApplyTimeL(DateUtil.beginOfDay(DateUtil.date()).toLocalDateTime());
             rollOutApplyReq.setApplyTimeR(DateUtil.endOfDay(DateUtil.date()).toLocalDateTime());
-            rollOutApplyReq.setAuditStateList(Arrays.asList(AuditEnum.WithdrawSate.AUDITING, AuditEnum.WithdrawSate.SUCCESS));
+            rollOutApplyReq.setAuditStateList(Arrays.asList(AuditEnum.State.AUDITING, AuditEnum.State.SUCCESS));
             rollOutApplyReq.resetQueryList();
             List<RollOutApplyVO> rollOutApplyVOS = withdrawDomain.queryRollOutApplyPage(rollOutApplyReq).getRecords();
             //单日申请提现总金额 (分累加)

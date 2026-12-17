@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTreeBindRpcReq;
 import com.newzkl.platform.base.biz.account.facade.model.WxBindRpcReq;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
@@ -66,6 +67,11 @@ public class AccountApiImpl implements AccountApi {
     @Override
     public AccountRpcVO register(List<IdentityRegisterRpcReq> registerRpcReq) {
         return accountFacade.register(registerRpcReq);
+    }
+
+    @Override
+    public boolean bindInvite(Long descendantAccountId, Long ancestorAccountId) {
+        return accountFacade.bindInvite(InviteTreeBindRpcReq.of(descendantAccountId, ancestorAccountId));
     }
 
     @Override

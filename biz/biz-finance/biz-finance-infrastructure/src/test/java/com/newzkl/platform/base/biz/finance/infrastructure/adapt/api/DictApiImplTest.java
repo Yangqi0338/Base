@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,10 +15,15 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.Objects;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +49,11 @@ class DictApiImplTest {
         dictFacade = mock(IDictFacade.class);
         dictApi = new DictApiImpl();
         ReflectionTestUtils.setField(dictApi, "dictFacade", dictFacade);
+    }
+
+    private void stubDict(Long code, String value) {
+        when(dictFacade.get(argThat(query -> query != null && Objects.equals(code, query.getCode()))))
+                .thenReturn(value);
     }
 
     @Test
@@ -133,6 +144,90 @@ class DictApiImplTest {
 
         assertEquals(100L, config.getRechargeMinAmount().getCent());
         assertEquals(5000L, config.getRechargeMaxAmount().getCent());
+    }
+
+    @Test
+    @DisplayName("提现/转赠开关读裂变配置 1016")
+    void currentSwitch_shouldReadFissionConfig() {
+        // 1015 与 1016 取值相反, 断言只认 1016
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":false},"
+                        + "\"transferSettings\":{\"balanceTransfer\":false,\"cciTransfer\":true}}");
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":false,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":false}}");
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertFalse(withdraw.getBalanceWithdraw());
+        assertTrue(withdraw.getCciWithdraw());
+        assertTrue(transfer.getBalanceTransfer());
+        assertFalse(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("裂变配置缺失返回空开关, 不回退一期")
+    void currentSwitch_missingShouldReturnEmpty() {
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), null);
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertNotNull(withdraw);
+        assertNull(withdraw.getBalanceWithdraw());
+        assertNull(withdraw.getCciWithdraw());
+        assertNotNull(transfer);
+        assertNull(transfer.getBalanceTransfer());
+        assertNull(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("裂变配置损坏返回空开关, 不抛异常")
+    void currentSwitch_brokenShouldReturnEmpty() {
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), "not-a-json");
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertNotNull(withdraw);
+        assertNull(withdraw.getBalanceWithdraw());
+        assertNotNull(transfer);
+        assertNull(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("CCI币提现开关读 1016")
+    void cciCoinWithdrawEnabled_shouldReadFissionConfig() {
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":false,\"cciCoinWithdraw\":true}}");
+
+        assertTrue(dictApi.cciCoinWithdrawEnabled());
+    }
+
+    @Test
+    @DisplayName("CCI币提现开关字段缺省关闭, 与 cciWithdraw 独立")
+    void cciCoinWithdrawEnabled_missingFieldShouldBeFalse() {
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true}}");
+
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
+    }
+
+    @Test
+    @DisplayName("CCI币提现配置缺失或损坏按未开放")
+    void cciCoinWithdrawEnabled_missingOrBrokenShouldBeFalse() {
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), null);
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
+
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("not-a-json");
+        assertFalse(dictApi.cciCoinWithdrawEnabled());
     }
 
     @Test

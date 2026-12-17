@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.goods.facade.GoodsTagFacade;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
+import com.newzkl.platform.base.biz.goods.facade.model.GoodsTagsRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
@@ -14,13 +16,16 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
+import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -29,11 +34,14 @@ import java.util.stream.Collectors;
  * @author KC
  */
 @Slf4j
-@Component
+@Component("marketGoodsApi")
 public class GoodsApiImpl implements GoodsApi {
 
     @RpcReference
     private ISpuFacade spuFacade;
+
+    @RpcReference
+    private GoodsTagFacade goodsTagFacade;
 
     @RpcReference
     private FreightTemplateFacade freightTemplateFacade;
@@ -68,6 +76,16 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
+    public List<ApiSkuVO> skuListBySpuIds(List<Long> goodsIdList) {
+        if (goodsIdList == null || goodsIdList.isEmpty()) {
+            return List.of();
+        }
+        SkuQuery query = new SkuQuery();
+        query.setSpuIdList(goodsIdList);
+        return spuFacade.skuVOList(query);
+    }
+
+    @Override
     public Page<ApiSpuVO> spuSalePage(MarketGoodsQuery marketGoodsQuery) {
         if (marketGoodsQuery == null) {
             return new Page<>();
@@ -99,5 +117,31 @@ public class GoodsApiImpl implements GoodsApi {
         return freightTemplateFacade.listByIds(FreightTemplateRpcQuery.of(templateIds)).stream()
                 .collect(Collectors.toMap(FreightTemplateRpcVO::getId,
                         row -> TransferUtils.transfer(row, FreightTemplateInfo.class), (first, second) -> first));
+    }
+
+    /**
+     * 按身份口径批量查商品可见标签 (商品标签服务授权口径)
+     *
+     * <p>空集零 IO; 标签服务异常时打日志返回空映射, 不击穿调用方主链路</p>
+     *
+     * @param spuIds SPU ID 集
+     * @param identityCode 查看者身份编码, 可空
+     * @return SPU ID → 可见标签列表
+     */
+    @Override
+    public Map<Long, List<DisplayTagVO>> tagsByIds(List<Long> spuIds, Long identityCode) {
+        if (spuIds == null || spuIds.isEmpty()) {
+            return Map.of();
+        }
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(spuIds.stream().filter(Objects::nonNull).distinct().toList());
+        query.setIdentityCode(identityCode);
+        try {
+            return goodsTagFacade.current(query).stream()
+                    .collect(Collectors.toMap(SpuTagsVO::spuId, SpuTagsVO::tags, (first, second) -> first));
+        } catch (RuntimeException exception) {
+            log.error("商品标签批量查询失败 spuIds={}", spuIds, exception);
+            return Map.of();
+        }
     }
 }

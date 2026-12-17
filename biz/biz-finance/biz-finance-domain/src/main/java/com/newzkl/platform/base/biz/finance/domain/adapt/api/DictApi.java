@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 
@@ -45,10 +46,30 @@ public interface DictApi {
     OrderConfigVO queryOrderConfig();
 
     /**
+     * 查询当前生效的提现开关
+     *
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的提现开关; 配置缺失或损坏时返回空开关,
+     * 调用方按未开放处理, 不回退一期 {@code CCI_ACTIVITY_CONFIG} (1015)</p>
+     *
+     * @return 提现开关, 恒非 null
+     */
+    CciActivityConfigVO.WithdrawSettings currentWithdrawSettings();
+
+    /**
+     * 查询当前生效的转赠开关
+     *
+     * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的转赠开关; 配置缺失或损坏时返回空开关,
+     * 调用方按未开放处理, 不回退一期 {@code CCI_ACTIVITY_CONFIG} (1015)</p>
+     *
+     * @return 转赠开关, 恒非 null
+     */
+    CciActivityConfigVO.TransferSettings currentTransferSettings();
+
+    /**
      * 查询 CCI 币提现到金豆入口开关
      *
-     * <p>读 {@code FISSION_CONFIG} (1016) 的 {@code withdrawSettings.cciCoinWithdraw},
-     * 未配置/损坏/字段非 true 均按未开放处理</p>
+     * <p>读取 {@code FISSION_CONFIG} (1016) 的 {@code withdrawSettings.cciCoinWithdraw},
+     * 未配置/损坏/字段非 true 均按未开放处理, 不回退一期 CCI 提现开关</p>
      *
      * @return true 表示入口开放
      */

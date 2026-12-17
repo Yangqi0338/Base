@@ -5,6 +5,8 @@ import com.newzkl.platform.base.biz.finance.model.support.api.UpIdRes;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
+import java.util.List;
+
 /**
  * 账户域跨服务出站端口 (outbound port)
  *
@@ -20,6 +22,15 @@ public interface AccountApi {
      * @return 账户基础信息, 无则 null
      */
     AccountGroupVO account(AccountEnum.Client client, Long accountId);
+
+    /**
+     * 按账号ID批量查账户基础信息 (仅头像 + 昵称)
+     *
+     * @param client     端类型, 为空不限端
+     * @param accountIds 账号ID列表
+     * @return 账户基础信息列表, 恒非 null
+     */
+    List<AccountGroupVO> accounts(AccountEnum.Client client, List<Long> accountIds);
 
     /**
      * 获取账户多级上级链路

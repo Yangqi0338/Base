@@ -1,5 +1,4 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
-import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -15,10 +14,12 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.TripartiteWithdrawRe
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawRecordVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,19 @@ public class WithdrawRepositoryImpl extends RepositorySupport implements Withdra
     public Page<RollOutApplyVO> queryRollOutApplyPage(RollOutApplyQuery query) {
         Page<AccountPurseRollOutDO> pageList = rollOutDAO.selectPage(RepositorySupport.page(query), rollOutDAO.getLw(query));
         return TransferUtils.transferPage(pageList, RollOutApplyVO.class);
+    }
+
+    @Override
+    public Money sumRollOutApplyAmount(Long accountId, PurseEnum.User accountType, PurseEnum.Type purseType, List<AuditEnum.State> auditStates) {
+        if (auditStates == null || auditStates.isEmpty()) {
+            return Money.ZERO;
+        }
+        RollOutApplyQuery query = new RollOutApplyQuery();
+        query.setAccountId(accountId);
+        query.setAccountType(accountType);
+        query.setPurseType(purseType);
+        query.setAuditStateList(auditStates);
+        return rollOutDAO.sumApplyAmount(query);
     }
 
     @Override

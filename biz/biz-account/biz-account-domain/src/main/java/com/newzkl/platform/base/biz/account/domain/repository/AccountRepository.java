@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author muc_fang
@@ -107,4 +108,14 @@ public interface AccountRepository {
      * @return 子账号数量
      */
     Long selectCount(AccountQuery query);
+
+    /**
+     * 批量统计各账号的直邀人数
+     *
+     * <p>按 invite_account_id 分组计数, 供团队明细列表回填每行邀请人数</p>
+     *
+     * @param inviterAccountIdList 邀请人账号ID列表
+     * @return 邀请人账号ID -> 直邀人数, 无被邀记录的账号不在结果中, 入参空返回空 Map
+     */
+    Map<Long, Long> inviteeCountMap(List<Long> inviterAccountIdList);
 }

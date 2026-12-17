@@ -58,7 +58,7 @@ class OrderDomainImplOrderAggTest {
     void orderAggVO_shouldThrowWhenOrderMissing() {
         when(orderRepository.order(any(OrderQuery.class))).thenReturn(null);
         OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, channelApi, supplierApi, localMessageApi,
-                goodsApi, balancePayApi, freightDomain, settleDomain);
+                goodsApi, balancePayApi, freightDomain, settleDomain, null);
 
         assertThrows(BusinessException.class, () -> domain.orderAggVO(new OrderQuery()));
     }
@@ -76,7 +76,7 @@ class OrderDomainImplOrderAggTest {
         when(orderRepository.order(any(OrderQuery.class))).thenReturn(order);
         when(orderRepository.skuOrderList(any())).thenReturn(new Page<>());
         OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, channelApi, supplierApi, localMessageApi,
-                goodsApi, balancePayApi, freightDomain, settleDomain);
+                goodsApi, balancePayApi, freightDomain, settleDomain, null);
 
         OrderRes res = domain.orderAggVO(new OrderQuery());
 

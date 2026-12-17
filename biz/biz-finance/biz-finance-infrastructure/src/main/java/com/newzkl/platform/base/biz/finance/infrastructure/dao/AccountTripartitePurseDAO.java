@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * AccountTripartitePurseDAO
  *
- * <p>只增不查不维护: 仅依赖 {@link BaseMapper#insert} 落库。</p>
+ * <p>汇付开户记录纯 insert 落库; 绑定银行卡记录支持查询与默认标记维护</p>
  */
 @Mapper
 public interface AccountTripartitePurseDAO extends BaseMapper<AccountTripartitePurseDO> {
@@ -24,6 +24,8 @@ public interface AccountTripartitePurseDAO extends BaseMapper<AccountTripartiteP
         BaseLambdaQueryWrapper<AccountTripartitePurseDO> wrapper = new BaseLambdaQueryWrapper<AccountTripartitePurseDO>()
                 .notEmptyEq(AccountTripartitePurseDO::getAccountType, query.getAccountType())
                 .notEmptyEq(AccountTripartitePurseDO::getAccountId, query.getAccountId())
+                .notEmptyEq(AccountTripartitePurseDO::getDataType, query.getDataType())
+                .notEmptyEq(AccountTripartitePurseDO::getBankNo, query.getBankNo())
                 ;
         wrapper.orderBy(query);
         return wrapper;

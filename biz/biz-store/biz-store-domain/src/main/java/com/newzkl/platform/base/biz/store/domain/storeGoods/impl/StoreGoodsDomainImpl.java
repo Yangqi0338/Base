@@ -945,6 +945,15 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     public Page<StoreGoodsRes> queryDistributions(StoreGoodsQuery query) {
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
+        if (CollUtil.isNotEmpty(query.getSupplierIdList())) {
+            // 供应商ID不在铺货行上: 先换为商品ID集合再过滤, 换后清空避免下漏到仓储层
+            List<Long> spuIdList = resolveSupplierSpuIds(query.getSupplierIdList(), query.getSpuIdList());
+            query.setSupplierIdList(null);
+            if (CollUtil.isEmpty(spuIdList)) {
+                return new Page<>();
+            }
+            query.setSpuIdList(spuIdList);
+        }
         Page<StoreGoodsDTO> page = storeGoodsRepository.page(query);
 
         // StoreName和skuIds
@@ -979,6 +988,23 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             res.setSpuState(spu.getState());
         });
 
+        // 回填供应商展示信息 (accountId 取自 SPU 归属供应商, 批量一次 RPC)
+        List<Long> supplierIdList = spuMap.values().stream()
+                .map(ApiSpuVO::getAccountId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, AccountInfo> supplierInfoMap = CollUtil.isEmpty(supplierIdList)
+                ? Map.of() : accountApi.querySupplierByIds(supplierIdList);
+        resPage.getRecords().forEach(res -> {
+            ApiSpuVO spu = spuMap.get(res.getSpuId());
+            if (spu == null || spu.getAccountId() == null) {
+                return;
+            }
+            res.setSupplierId(spu.getAccountId());
+            res.setSupplier(supplierInfoMap.get(spu.getAccountId()));
+        });
+
         // 回填 SKU 库存（SPU 粒度：所有 SKU stock 求和；会订货等三方货盘 stock 为 null 不汇总）
         List<ApiSkuVO> allSkus = goodsApi.skuListBySpuIds(spuIdList);
         Map<Long, Integer> spuStockMap = allSkus.stream()
@@ -994,6 +1020,27 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         });
 
         return resPage;
+    }
+
+    /**
+     * 解析供应商ID过滤条件为商品ID集合
+     *
+     * <p>供应商账号ID → 商品ID, 与入参已有的商品ID集合取交集
+     * (两个条件同时传时按 AND 收敛)</p>
+     *
+     * @param supplierIdList 供应商账号ID集合
+     * @param existSpuIdList 查询已带的商品ID集合, 可为 null
+     * @return 收敛后的商品ID集合, 无商品时返回空集合
+     */
+    private List<Long> resolveSupplierSpuIds(List<Long> supplierIdList, List<Long> existSpuIdList) {
+        List<Long> spuIdList = goodsApi.spuIdsByAccountIds(supplierIdList);
+        if (CollUtil.isEmpty(existSpuIdList)) {
+            return spuIdList;
+        }
+        return spuIdList.stream()
+                .filter(Set.copyOf(existSpuIdList)::contains)
+                .distinct()
+                .toList();
     }
 
     @Override

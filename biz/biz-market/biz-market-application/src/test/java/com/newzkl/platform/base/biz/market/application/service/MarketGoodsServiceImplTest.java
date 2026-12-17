@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGo
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.mq.model.port.MarketCatalogNotifyApi;
@@ -110,6 +111,8 @@ class MarketGoodsServiceImplTest {
         } finally {
             SecurityContextHolder.remove();
         }
+        verify(repository).queryGoodsRelationListByDTO(argThat(query -> query.getTargetIdList() != null
+                && query.getTargetIdList().contains(60L)));
         verify(repository).marketGoodsCategories(List.of(MARKET_ID));
     }
 

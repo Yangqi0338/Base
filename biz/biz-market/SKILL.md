@@ -89,6 +89,7 @@ version: "1.2"
 |---|---|---|---|---|---|---|
 | HTTP POST | MarketController.platformSupplierBindMarket | /market/platformSupplierBindMarket | marketId/supplierId/supplierName | ADMIN + 市场绑定供应商 | MarketSupplierRelationService → MarketDomain/GoodsRelationDomain/SupplierApi/GoodsApi | 2026-11-21 codegraph explore platformSupplierBindMarket |
 | RPC | MarketRelationProvider.bindSupplierMarkets | bindSupplierMarkets | channelId/supplierId | 渠道商注册初始化 | MarketChannelRelationService → MarketDomain/FinanceApi | 2026-11-21 codegraph explore MarketRelationFacade | 命令 + 日期 |
+| — | CCI 分销活动全域 | — | 2026-12-01 slug 45 迁出 | — | 活动域已整域迁至插件 Plugin/plugin-activity（契约 CciActivityFacade/CciCommissionFacade 留本仓 facade），端点/MQ/RPC 登记见 plugin-activity/SKILL.md | — |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

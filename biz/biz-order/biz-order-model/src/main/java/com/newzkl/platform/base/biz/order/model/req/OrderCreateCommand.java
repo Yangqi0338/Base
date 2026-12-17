@@ -10,7 +10,6 @@ import lombok.EqualsAndHashCode;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
@@ -62,6 +61,12 @@ public class OrderCreateCommand {
      */
     @NotEmpty(message = "orderGoodsList?")
     private List<OrderItemCommand> orderGoodsList;
+
+    /**
+     * CCI 分销活动ID
+     * @ext 可空, 空=普通下单链路零影响; 非空时整单挂该活动, 商品必须全在活动内
+     */
+    private Long activityId;
 
     /**
      * 订单业务区分类型

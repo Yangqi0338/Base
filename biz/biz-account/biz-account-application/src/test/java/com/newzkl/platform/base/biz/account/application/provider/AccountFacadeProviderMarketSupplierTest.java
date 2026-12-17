@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
+import com.newzkl.platform.base.biz.account.domain.service.InviteTreeDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
@@ -29,7 +30,8 @@ class AccountFacadeProviderMarketSupplierTest {
     void registerPassesMarketSupplierIdIndependentlyFromInviteAccount() {
         AccountDomain accountDomain = mock(AccountDomain.class);
         AccountFacadeProvider provider = new AccountFacadeProvider(mock(AccountRepository.class),
-                mock(MemberRepository.class), accountDomain, mock(ChannelClientDomain.class), mock(UserClientDomain.class));
+                mock(MemberRepository.class), accountDomain, mock(ChannelClientDomain.class), mock(UserClientDomain.class),
+                mock(InviteTreeDomain.class));
         IdentityRegisterRpcReq rpcReq = new IdentityRegisterRpcReq();
         rpcReq.setIdentity(AccountEnum.Identity.CHANNEL);
         rpcReq.setMarketSupplierId(20L);

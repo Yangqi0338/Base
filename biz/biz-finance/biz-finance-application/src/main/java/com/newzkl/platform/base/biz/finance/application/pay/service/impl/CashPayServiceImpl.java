@@ -132,6 +132,7 @@ public class CashPayServiceImpl implements CashPayService {
                                 tradeNo, orderNo, orderId);
                         break;
                     }
+                    // 3、CCI/余额组合支付扣款在支付发起时已直接出账, 回调无需再动账
                     Long payOrderChannelId = orderApi.orderChannelId(orderId);
                     notifyApi.orderPaySuccess(orderId, tradeOrder.getPayAmount(),
                             payOrderChannelId, tradeOrder.getPayTime());
@@ -412,6 +413,12 @@ public class CashPayServiceImpl implements CashPayService {
                     closed++;
                     // 套餐支付超时关闭同样释放限购预占
                     packagePurchaseRecordDomain.close(payment.getOrderNo());
+                    // 组合支付扣款返还(幂等, 无扣款流水静默跳过); 返还失败留待下轮, 不影响关单
+                    try {
+                        accountPurseService.refundByBizNo(payment.getOrderNo());
+                    } catch (Exception ex) {
+                        log.warn("支付单超时关单返还组合支付扣款失败, 留待人工核查: tradeNo={}, orderNo={}", tradeNo, payment.getOrderNo(), ex);
+                    }
                     log.info("支付单超时关闭: tradeNo={}, orderNo={}", tradeNo, payment.getOrderNo());
                 }
             } catch (Exception e) {

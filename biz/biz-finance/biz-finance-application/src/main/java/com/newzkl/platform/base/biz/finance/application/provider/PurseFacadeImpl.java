@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.provider;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
@@ -14,6 +15,7 @@ import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcRe
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseBizNoRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseRechargeWithTermRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
@@ -88,8 +90,10 @@ public class PurseFacadeImpl implements PurseFacade {
         }
 
         if (req.getPurseUser() == PurseEnum.User.MEMBER) {
-            // 余额账户 (金豆) 与 CCI币账户 (应用市场数量型虚拟币) 随会员开户初始化; 存量户由入账兜底补建
+            // C 端会员注册即开余额/CCI 两科目 (CCI 分销组合支付依赖); 存量户由首次动账兜底补建
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.BALANCE));
+            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.CCI));
+            // CCI币账户 (应用市场数量型虚拟币) 随会员开户初始化; 存量户由 CCI币入账兜底补建
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.CCI_COIN));
         }
 
@@ -250,6 +254,41 @@ public class PurseFacadeImpl implements PurseFacade {
         }
         // 收益走 addAmount: 加余额且计入累计额度, 与返还(不计累计)区分口径
         accountPurseDomain.addAmount(toAlterRecordReq(rpcReq));
+    }
+
+    @Override
+    @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
+    public void purseFreeze(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的冻结只允许一次, 兜住重放与重复提交 (分布式锁内查重, 兜住并发窗口)
+        ThrowsException.isTrue(existsAlterRecord(rpcReq), BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
+        accountPurseDomain.freezeAmount(toAlterRecordReq(rpcReq));
+    }
+
+    @Override
+    @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
+    public void purseDeductFrozen(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的扣冻结只允许一次, 兜住支付回调重放与人工补单
+        ThrowsException.isTrue(existsAlterRecord(rpcReq), BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
+        accountPurseDomain.subFrozenAmount(toAlterRecordReq(rpcReq));
+    }
+
+    @Override
+    @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
+    public void purseUnfreeze(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的解冻只返还一次, 兜住取消/关单重复触发
+        if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank() && existsAlterRecord(rpcReq)) {
+            log.warn("钱包解冻重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
+            return;
+        }
+        accountPurseDomain.unfreezeAmount(toAlterRecordReq(rpcReq));
+    }
+
+    @Override
+    @DistributedLock(key = "'purse:alter:bizNo:' + #rpcReq.bizNo")
+    public void purseRefundByBizNo(PurseBizNoRpcQuery rpcReq) {
+        ThrowsException.isTrue(rpcReq == null || StrUtil.isBlank(rpcReq.getBizNo()),
+                BaseErrorCode.PARAM, "业务单号不能为空");
+        accountPurseDomain.refundByBizNo(rpcReq.getBizNo());
     }
 
     @Override

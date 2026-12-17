@@ -43,6 +43,11 @@ public class AccountQuery extends BizPageQuery {
      * 搜索 (查询)
      */
     private String search;
+
+    /**
+     * 精确搜索
+     */
+    private String searchKey;
     /**
      * 用户列表
      */
@@ -59,6 +64,12 @@ public class AccountQuery extends BizPageQuery {
      * 邀请人账号ID
      */
     private List<Long> inviteAccountIdList;
+    /**
+     * 二级间推邀请人账号ID (查询)
+     *
+     * @ext 查其直邀下级所邀请的账号 (我→A→B 的 B, 只算第 2 层), 与 inviteAccountIdList 由调用方保证互斥
+     */
+    private Long secondLevelInviterAccountId;
     /**
      * 父id列表
      */

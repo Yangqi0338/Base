@@ -88,6 +88,10 @@ version: "1.2"
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 触发条件 | 身份/权限 | 下游链路 | CodeGraph 证据 |
 |---|---|---|---|---|---|---|
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
+| HTTP | BankController | POST /bank/setDefaultBankCard | 会员设置默认到账卡 | Identity.MEMBER (@RoleLimit) | TripartitePurseDomain.setDefaultBankCard → AccountPurseRepository.clear/markBankCardDefault | 源码确认 2026-11-26 (slug34), 见 rules/docs/endpoint-catalog.md |
+| HTTP | PurseController | POST /purse/transfer | 会员钱包转赠 (余额/CCI 科目, 入参 purseType) | Identity.MEMBER (@RoleLimit USER) | PurseService.transfer → DictApi.queryCciActivityConfig(转赠开关校验) + AccountApi.account(对方会员校验) + AccountPurseDomain.subAmount/addAmount (同事务先出后入, bizNo 按科目幂等, 对方科目兜底补建) | 源码确认 2026-11-26 |
+| HTTP | PurseController | POST /purse/cciCoinWithdraw | 会员 CCI币提现到金豆 (开关读 1016 cciCoinWithdraw) | Identity.MEMBER (@RoleLimit USER) | PurseService.cciCoinWithdraw → DictApi.cciCoinWithdrawEnabled + CciIncomeDomain.withdraw (FOR UPDATE 锁池/换算/全额回写) + AccountPurseDomain.subAmount(CCI_COIN)/addAmount(BALANCE) (同事务, bizNo 五元组幂等) | 源码确认 2026-12-07 |
+| HTTP | PurseController | POST /purse/queryPlatformPurseUserPage | 平台钱包用户列表 (余额/CCI 两科目, 分页; 累计结算金额=已入账分佣分组合计, 可提现金额=账户余额) | @RoleLimit ADMIN + MMT_CHANNEL | AccountPurseDomain.queryPlatformPurseUserPage → AccountPurseRepository.queryPlatformPurseUserPage(account_purse 分页) + CciCommissionApi.listEnteredCommission(跨域 facade) + AccountApi.accounts(昵称/头像, 失败降级) | 源码确认 2026-11-26 (slug37) |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

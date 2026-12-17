@@ -17,6 +17,7 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.biz.order.model.event.LogisticsSignedEvent;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
@@ -90,6 +91,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final PayApi balancePayApi;
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
+    private final PurseApi purseApi;
     /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
     @Autowired(required = false)
     private List<OrderBizExt> orderBizExtList = List.of();
@@ -111,12 +113,28 @@ public class OrderDomainImpl implements OrderDomain {
 
     private void saveOrderAgg(OrderRes orderRes) {
         try {
-            orderRepository.orderSave(TransferUtils.transfer(orderRes,OrderDTO.class));
+            orderRepository.orderSave(deriveOrderCategory(TransferUtils.transfer(orderRes, OrderDTO.class)));
             orderRepository.skuOrderSave(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderDTO.class));
         } catch (DuplicateKeyException e) {
             log.error("订单持久化异常:", e);
             ThrowsException.exception(BaseErrorCode.EXIST_DATA, "订单");
         }
+    }
+
+    /**
+     * 推导订单类型扩展列
+     *
+     * <p>按 ext_column2 (活动ID) 推导 ext_column1: 有活动为 2 (CCI活动单), 否则 1 (普通单);
+     * 仅落库 DTO 侧推导, 订单表活动数据本体归活动订单关联表</p>
+     *
+     * @param orderDTO 订单落库 DTO (extColumn2 已随聚合透传)
+     * @return 落库 DTO (extColumn1 已置)
+     */
+    private OrderDTO deriveOrderCategory(OrderDTO orderDTO) {
+        boolean activityOrder = orderDTO.getExtColumn2() != null;
+        orderDTO.setExtColumn1(activityOrder
+                ? OrderTypeEnum.ACTIVITY.getCode() : OrderTypeEnum.NORMAL.getCode());
+        return orderDTO;
     }
 
     @Override
@@ -477,6 +495,9 @@ public class OrderDomainImpl implements OrderDomain {
                 })
                 .orElse(null);
         batchUpdateOrderState(Collections.singletonList(orderNo), orderRes.getOrderState(), OrderEnum.State.CLOSE, updateOrderExt);
+
+        // 组合支付扣款返还(幂等, 普通支付单无扣款流水静默跳过); 支付时已直接扣减 CCI/余额, 取消需退回
+        purseApi.refundComboPay(orderNo);
 
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
         // 取消订单不触结算: 待结算容器自发货节点才建, 而取消只能在发货前操作, 此时尚无 settle_order 行可撤
@@ -1202,6 +1223,9 @@ public class OrderDomainImpl implements OrderDomain {
         OrderDTO order = new OrderDTO();
         order.init(orderCreateCommand, orderId, skuOrderList);
         order.setOrderNo(orderNo);
+        // 活动标记落泛化扩展列: ext_column2 存活动ID (订单表活动标记唯一真源), 类型 ext_column1 落库前按其推导;
+        // 活动数据本体 (编号/快照/实扣) 归活动订单关联表
+        order.setExtColumn2(orderCreateCommand.getActivityId());
         // 业务来源随订单聚合同事务透传, 含义由消费方解释
         order.setBizType(orderCreateCommand.getBizType());
         order.setBizParam(orderCreateCommand.getBizParam());

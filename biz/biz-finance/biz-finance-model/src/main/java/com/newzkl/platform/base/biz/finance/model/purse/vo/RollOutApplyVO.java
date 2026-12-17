@@ -72,4 +72,18 @@ public class RollOutApplyVO extends BaseRes {
      */
     private Money handlingFee;
 
+    /**
+     * 申请人昵称
+     *
+     * <p>管理端列表展示字段, 由领域层按创建人批量回填, 不落库</p>
+     */
+    private String applicantNickname;
+
+    /**
+     * 申请人头像
+     *
+     * <p>同申请人昵称, 展示字段不落库</p>
+     */
+    private String applicantHead;
+
 }

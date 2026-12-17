@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
  *
  * <p>{@code /purse/accountMovementDetails} 原先仅在 {@code accountId == null} 时收敛登录账号,
  * 非平台端传他人 accountId 即可越权查询; 现与 {@code /purse/queryAccountPurseAlterRecords}
- * 对齐: 非平台端强制当前账号, 平台端可查指定账号。纯 JUnit 5 + Mockito(静态 mock SecurityUtils)。</p>
+ * 对齐: 平台端与脉脉通渠道商端可查指定账号, 其余端强制当前账号。纯 JUnit 5 + Mockito(静态 mock SecurityUtils)。</p>
  *
  * @author KC
  */
@@ -91,6 +91,26 @@ class PurseControllerReadScopeTest {
 
         assertEquals(OTHER_ACCOUNT_ID, req.getAccountId());
         assertEquals(null, req.getAccountType());
+        verify(accountPurseDomain).queryAccountPurseAlterRecords(req);
+    }
+
+    @Test
+    @DisplayName("脉脉通渠道商端: 保留指定 accountId, 可跨账号查询")
+    void accountMovementDetails_mmtChannel_shouldKeepTargetAccount() {
+        when(accountPurseDomain.queryAccountPurseAlterRecords(any())).thenReturn(new Page<AccountPurseAlterRecordVO>());
+
+        AccountPurseAlterRecordQuery req = new AccountPurseAlterRecordQuery();
+        req.setAccountId(OTHER_ACCOUNT_ID);
+
+        try (MockedStatic<SecurityUtils> security = Mockito.mockStatic(SecurityUtils.class)) {
+            security.when(SecurityUtils::getClient).thenReturn(AccountEnum.Client.MMT_CHANNEL);
+            security.when(SecurityUtils::getAccountId).thenReturn(LOGIN_ACCOUNT_ID);
+            security.when(SecurityUtils::getIdentity).thenReturn(AccountEnum.Identity.MMT_CHANNEL);
+
+            purseController.accountMovementDetails(req);
+        }
+
+        assertEquals(OTHER_ACCOUNT_ID, req.getAccountId());
         verify(accountPurseDomain).queryAccountPurseAlterRecords(req);
     }
 }
