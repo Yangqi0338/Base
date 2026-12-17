@@ -130,7 +130,7 @@ class GoodsRelationDomainExclusiveMarketTest {
         when(financeApi.getPalletScope(any())).thenReturn(ChannelEnum.PalletScope.BIND_MARKET);
         BindMarketVO market = new BindMarketVO();
         market.setMarketId(200L);
-        market.setMarketType("GENERAL");
+        market.setMarketType(MarketEnum.MarketTypeEnum.GENERAL);
         when(marketDomain.queryBindMarket(any())).thenReturn(List.of(market));
         when(goodsRelationRepository.queryGoodsRelationListByDTO(any())).thenReturn(List.of(relation(200L, 20L)));
         when(goodsApi.spuSalePage(any())).thenReturn(new Page<>());
@@ -185,7 +185,7 @@ class GoodsRelationDomainExclusiveMarketTest {
         when(financeApi.getPalletScope(2L)).thenReturn(ChannelEnum.PalletScope.BIND_ALL_MARKET);
         BindMarketVO market = new BindMarketVO();
         market.setMarketId(200L);
-        market.setMarketType("AUTHORIZED");
+        market.setMarketType(MarketEnum.MarketTypeEnum.AUTHORIZED);
         when(marketDomain.queryBindMarket(any())).thenReturn(List.of(market));
         when(goodsApi.platformAuditedSpuIds(List.of(10L))).thenReturn(Set.of(10L), Set.of());
         var domain = domain(true);

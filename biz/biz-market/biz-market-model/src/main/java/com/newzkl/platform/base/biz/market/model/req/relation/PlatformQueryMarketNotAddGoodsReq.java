@@ -49,10 +49,8 @@ public class PlatformQueryMarketNotAddGoodsReq extends PageQuery {
 
     /**
      * 市场类型
-     *
-     * @ext GENERAL-普通市场，SPECIAL-专区; 候选枚举 {@link MarketEnum.MarketTypeEnum}
      */
-    private String marketType;
+    private MarketEnum.MarketTypeEnum marketType;
     /**
      * 零售价左
      */

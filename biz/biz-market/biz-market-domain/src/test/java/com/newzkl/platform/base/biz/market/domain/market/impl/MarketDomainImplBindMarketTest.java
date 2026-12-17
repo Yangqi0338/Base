@@ -133,7 +133,7 @@ class MarketDomainImplBindMarketTest {
         assertEquals("desc12", result.get(0).getMarketDesc());
         assertEquals(5, result.get(0).getGoodsNum());
         assertEquals(2, result.get(0).getSubBindNum());
-        assertEquals("GENERAL", result.get(0).getMarketType());
+        assertEquals(MarketEnum.MarketTypeEnum.GENERAL, result.get(0).getMarketType());
     }
 
     @Test

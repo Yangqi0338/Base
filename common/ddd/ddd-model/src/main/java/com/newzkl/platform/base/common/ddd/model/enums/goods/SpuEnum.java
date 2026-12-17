@@ -7,7 +7,6 @@ import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import java.util.Arrays;
 import java.util.stream.Stream;
 
 /**
@@ -40,10 +39,6 @@ public class SpuEnum {
         @JsonValue
         private final Integer code;
         private final String value;
-
-        public static SpuChannelSource findByCode(Integer code) {
-            return Arrays.stream(SpuChannelSource.values()).filter(it -> it.getCode().equals(code)).findFirst().orElse(null);
-        }
     }
 
     @Getter
