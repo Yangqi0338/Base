@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.goods.action.cmd.SpuCmd;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuService;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
+import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
@@ -54,6 +55,7 @@ import java.util.List;
 public class SpuController {
 
     private final SpuDomain spuDomain;
+    private final SpuAssembler spuAssembler;
     private final SpuService spuService;
     private final GoodsQueryService goodsQueryService;
     private final SpuTagQueryService tagQueryService;
@@ -136,14 +138,15 @@ public class SpuController {
     /**
      * 货盘商品审核
      *
-     * @param spuDTO 商品请求
+     * @param spuVO 商品详情及调整后的 SKU 价格
      * @return 空结果
      */
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("palletSpuAudit")
     @FuncPermission("修改商品")
-    public PlatformResult<Void> palletSpuEdit(@RequestBody SpuDTO spuDTO) {
-        ThrowsException.isTrue(spuDTO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
+    public PlatformResult<Void> palletSpuEdit(@RequestBody SpuVO spuVO) {
+        ThrowsException.isTrue(spuVO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
+        SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
         spuDTO.setState(SpuEnum.State.PLATFORM_DOWN);
         // 编码由后端持有, 不接受入参覆盖
         spuDTO.setCode(null);

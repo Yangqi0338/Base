@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
+import com.newzkl.platform.base.biz.market.facade.AuthorizedMarketPolicy;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
@@ -57,6 +58,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
     private TenantChannelPolicy tenantChannelPolicy;
+    private AuthorizedMarketPolicy authorizedMarketPolicy;
 
     @Autowired(required = false)
     void setTenantChannelPolicy(TenantChannelPolicy tenantChannelPolicy) {
@@ -67,10 +69,24 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         return tenantChannelPolicy != null && tenantChannelPolicy.isTenantChannel(channelId);
     }
 
-    private boolean requiresReview(Long marketId) {
+    @Autowired(required = false)
+    void setAuthorizedMarketPolicy(AuthorizedMarketPolicy authorizedMarketPolicy) {
+        this.authorizedMarketPolicy = authorizedMarketPolicy;
+    }
+
+    private void validateAdmission(Long marketId, List<Long> goodsIds) {
         var type = marketDomain.queryMarket(marketId).getMarketType();
-        return type == MarketEnum.MarketTypeEnum.AUTHORIZED
-                || (tenantChannelPolicy != null && type != MarketEnum.MarketTypeEnum.EXCLUSIVE);
+        if (type == MarketEnum.MarketTypeEnum.AUTHORIZED) {
+            if (authorizedMarketPolicy == null) {
+                throw new BusinessException(BaseErrorCode.NO_AUTH, "当前平台不支持授权市场");
+            }
+            authorizedMarketPolicy.validateAdmission(goodsIds);
+            return;
+        }
+        if (tenantChannelPolicy != null && type != MarketEnum.MarketTypeEnum.EXCLUSIVE
+                && !goodsApi.platformAuditedSpuIds(goodsIds).containsAll(goodsIds)) {
+            throw new BusinessException(SpuErrorCode.AUDIT_STATE);
+        }
     }
 
     @Override
@@ -82,12 +98,8 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        if (GoodsRelationEnum.GoodsRelation.MARKET_GOODS == req.getRelationType()
-                && this.requiresReview(req.getMarketId())) {
-            Set<Long> auditedIds = goodsApi.platformAuditedSpuIds(goodsIds);
-            if (!auditedIds.containsAll(goodsIds)) {
-                throw new BusinessException(SpuErrorCode.AUDIT_STATE);
-            }
+        if (GoodsRelationEnum.GoodsRelation.MARKET_GOODS == req.getRelationType() && !goodsIds.isEmpty()) {
+            this.validateAdmission(req.getMarketId(), goodsIds);
         }
         goodsIds.forEach(x -> {
             MarketRelationQuery query = new MarketRelationQuery();
