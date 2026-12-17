@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.PalletSelectCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -42,12 +43,13 @@ public class SpuServiceImpl implements SpuService {
      *
      * <p>按直接来源和外部商品 ID 查重，先登记上游采购关系，再创建本地草稿。</p>
      *
-     * @param spuVO 商品视图对象
+     * @param command 货盘选品请求
      * @return 商品主键
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long palletSelectGoods(SpuVO spuVO) {
+    public Long palletSelectGoods(PalletSelectCommand command) {
+        SpuVO spuVO = command.product();
         ThrowsException.isTrue(StrUtil.isBlank(spuVO.getOutSpuId()), SpuErrorCode.THIRD_PARTY_DATA_UNAVAILABLE);
         var strategy = goodsProcessor.requireStrategy(spuVO.getPlatformType());
         if (spuVO.getPlatformType() == null) {
@@ -62,6 +64,7 @@ public class SpuServiceImpl implements SpuService {
         }
         strategy.selectProduct(spuVO.getOutSpuId());
         SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
+        spuDTO.setVideo(command.videos());
         strategy.bindLocalReferences(spuDTO);
         spuDTO.setIdentity(AccountEnum.Identity.PLATFORM);
         Long spuId = spuDomain.spuPreSave(spuDTO);
