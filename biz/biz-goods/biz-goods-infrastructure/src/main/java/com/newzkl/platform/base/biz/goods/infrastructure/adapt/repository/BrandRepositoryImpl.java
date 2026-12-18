@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 
@@ -55,5 +56,22 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
     public Page<BrandDTO> brandPage(BrandQuery brandQuery) {
         Page<BrandDO> page = brandDAO.selectPage(RepositorySupport.page(brandQuery), brandDAO.getLw(brandQuery));
         return TransferUtils.transferPage(page, BrandDTO.class);
+    }
+
+    @Override
+    public List<Long> listIdsByCreatorId(Long creatorId) {
+        return brandDAO.selectList(Wrappers.<BrandDO>lambdaQuery().select(BrandDO::getId)
+                        .eq(BrandDO::getCreatorId, creatorId).orderByAsc(BrandDO::getId))
+                .stream().map(BrandDO::getId).toList();
+    }
+
+    @Override
+    public boolean insert(BrandDTO brand) {
+        return brandDAO.insert(TransferUtils.transfer(brand, BrandDO.class)) == 1;
+    }
+
+    @Override
+    public boolean updateById(BrandDTO brand) {
+        return brandDAO.updateById(TransferUtils.transfer(brand, BrandDO.class)) == 1;
     }
 }

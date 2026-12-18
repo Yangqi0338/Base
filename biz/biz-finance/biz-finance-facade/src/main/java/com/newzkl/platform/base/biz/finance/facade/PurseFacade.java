@@ -29,6 +29,13 @@ public interface PurseFacade {
     void initFinance(InitFinanceReq req);
 
     /**
+     * 为租户关联的渠道账号初始化零余额渠道采购金科目。
+     *
+     * @param req 渠道账号 ID、名称和资金账户类型
+     */
+    void initChannelPurchasePurse(InitFinanceReq req);
+
+    /**
      * 供应商保证金账户充值
      *
      * <p>保证金审核通过后给供应商保证金账户增额并同步记录保证金充值动账。
@@ -88,7 +95,8 @@ public interface PurseFacade {
     /**
      * 钱包出账扣减
      *
-     * <p>按账户+身份+科目原子扣减余额并落一条出账变动记录, 余额不足由 DB 条件更新拦截。
+     * <p>按账户+身份+科目原子扣减余额并落一条出账变动记录，由科目的余额规则决定是否允许透支。
+     * 渠道采购金的同单同金额重试沿用原结果，金额不同则返回业务错误。
      * 供跨域 AI 任务等先扣后调的消费场景复用, 不承载任何业务状态的流转</p>
      *
      * @param req 动账入参(账户/身份/科目/金额/类型/业务单号)

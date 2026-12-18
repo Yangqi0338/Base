@@ -45,5 +45,5 @@ public interface ThirdPartyGoodsDomain {
      * @param outState 外部商品状态 0 已上架 1 已下架 (同 {@code spu.out_state} 语义)
      * @return 命中的 SPU 主键; 查无返回 null (调用方据此落失败原因, 不抛栈)
      */
-    Long syncSpuOutState(String outSpuId, PalletGoodsEnum.OutState outState);
+    Long syncSpuOutState(String outSpuId, PalletGoodsEnum.OutState outState, ThirdPartyOrderEnum.PlatformTypeEnum platformType);
 }

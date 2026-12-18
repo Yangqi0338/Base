@@ -36,20 +36,30 @@ class SupplierWorkbenchEventPayloadTest {
     }
 
     @Test
-    @DisplayName("结算事件携带保证金抽成")
+    @DisplayName("结算事件携带保证金抽成与涉及门店")
     void settleEventShouldCarryDepositAmount() {
         SettleDoneEvent event = new SettleDoneEvent(300L, 11L, Money.of(1000L), Money.of(200L),
-                LocalDateTime.of(2025, 3, 1, 10, 0));
+                LocalDateTime.of(2025, 3, 1, 10, 0), List.of(66L, 67L));
         assertEquals(Money.of(200L), event.getDepositAmount());
+        assertEquals(List.of(66L, 67L), event.getStoreIds());
     }
 
     @Test
-    @DisplayName("发货完成事件携带订单与供应商")
+    @DisplayName("发货完成事件携带订单、供应商与归属门店")
     void deliveryDoneShouldCarryOrderAndSupplier() {
-        OrderDeliveryDoneEvent event = new OrderDeliveryDoneEvent(100L, "ORD-1", 11L,
-                LocalDateTime.of(2025, 3, 1, 10, 0));
+        OrderDeliveryDoneEvent event = new OrderDeliveryDoneEvent(100L, "ORD-1", 11L, 66L,
+                LocalDateTime.of(2025, 3, 1, 10, 0), 22L);
         assertEquals(100L, event.getOrderId());
         assertEquals("ORD-1", event.getOrderNo());
         assertEquals(11L, event.getSupplierId());
+        assertEquals(66L, event.getStoreId());
+    }
+
+    @Test
+    @DisplayName("退款事件携带订单归属门店")
+    void refundEventShouldCarryStoreId() {
+        RefundPassEvent event = new RefundPassEvent();
+        event.setStoreId(66L);
+        assertEquals(66L, event.getStoreId());
     }
 }

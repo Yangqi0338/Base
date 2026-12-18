@@ -14,6 +14,4 @@ import lombok.EqualsAndHashCode;
 @Data
 @TableName(autoResultMap = true)
 public class SpuCategoryDO extends CategoryLayerDO {
-
-
 }

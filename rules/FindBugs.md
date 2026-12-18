@@ -120,3 +120,10 @@
   - BUG-4：重复注册时 pid=self 覆盖——不修
 - 影响：CCI 邀请分佣自 2026-11-26 起从 `invite_tree` 实时树取链（plans/04）；树增量随邀请码注册自动织入（plans/07），存量账号无树
 - 后果备注：存量账号无树 → 分佣仅 generation 0、团队统计 0、明细空页（S2 已签口径）
+
+### FB-014：biz-ai-domain 三个测试类 AiImageDrawRequest 构造器签名过期
+
+- 状态：待解决
+- 现象：`AiImageDesignDomainTest` / `AiImageDomainBatchTest` / `ImageDesignSceneStrategyTest` 按旧参数个数调 AiImageDrawRequest 构造器，testCompile «找不到合适的构造器»（2026-12-15 验证为存量失败，与证书/订单节点改动无关）
+- 影响范围：biz-ai-domain 单测编译；主代码不受影响
+- 待补证据：AiImageDrawRequest 字段演进历史（疑加字段后测试夹具未同步）

@@ -16,6 +16,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface FreightTemplateDAO extends BaseMapper<FreightTemplateDO> {
 
+    /** 按 P 侧来源查本地模板，唯一键冲突后使用当前读，避免读到事务旧快照。 */
+    default FreightTemplateDO findPlatformTemplate(Long sourceId, boolean currentRead) {
+        var query = new BaseLambdaQueryWrapper<FreightTemplateDO>();
+        query.eq(FreightTemplateDO::getPlatformTemplateId, sourceId).last(currentRead, "FOR UPDATE");
+        return selectOne(query);
+    }
+
     /**
      * 构建运费模板分页查询条件
      *

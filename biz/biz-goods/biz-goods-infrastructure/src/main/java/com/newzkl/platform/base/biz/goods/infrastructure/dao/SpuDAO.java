@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -41,10 +42,17 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
                 .notEmptyEq(SpuDO::getIdentity, query.getIdentity())
                 .notEmptyEq(SpuDO::getBrandId, query.getBrandId())
                 .notEmptyEq(SpuDO::getFreightTemplateId, query.getFreightTemplateId())
+                .notEmptyEq(SpuDO::getPlatformType, query.getPlatformType())
                 .notEmptyEq(SpuDO::getOutSpuId, query.getOutSpuId())
                 .between(SpuDO::getSupplyPrice, query.getSupplyPriceStart(), query.getSupplyPriceEnd())
                 .between(SpuDO::getSalePrice, query.getSalePriceStart(), query.getSalePriceEnd())
                 .between(SpuDO::getCreateTime, query.getCreateTime());
+        if (query.getPlatformAuditFlag() == CommonEnum.YesOrNo.NO) {
+            wrapper.and(p -> p.eq(SpuDO::getPlatformAuditFlag, CommonEnum.YesOrNo.NO)
+                    .or().isNull(SpuDO::getPlatformAuditFlag));
+        } else if (query.getPlatformAuditFlag() == CommonEnum.YesOrNo.YES) {
+            wrapper.eq(SpuDO::getPlatformAuditFlag, CommonEnum.YesOrNo.YES);
+        }
         // 利润区间: 无独立列, 按 (unit_price - sale_price) 计算, 列存分
         if (query.getProfitStart() != null) {
             wrapper.apply("(unit_price - sale_price) >= {0}", query.getProfitStart().getCent());

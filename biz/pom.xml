@@ -31,5 +31,7 @@
         <module>biz-course</module>
         <module>biz-store</module>
         <module>biz-ai</module>
+        <module>biz-tenant</module>
+        <module>biz-supplier</module>
     </modules>
 </project>

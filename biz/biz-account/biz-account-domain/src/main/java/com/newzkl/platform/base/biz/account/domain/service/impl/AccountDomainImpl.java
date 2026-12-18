@@ -7,7 +7,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.AccountEventApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
-import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
@@ -61,10 +60,10 @@ public class AccountDomainImpl implements AccountDomain {
         // 修改account基础信息
         boolean updated = accountRepository.accountEdit(account, null);
 
-        // 角色特定修改: 身份策略按需同步身份表冗余列 (如渠道商名称随昵称)
-        AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(req.getIdentity());
-        if (policy != null) {
-            policy.saveByAccount(req);
+        // 平台管理员只有账号资料，其余身份按需同步各自的身份资料
+        AccountEnum.Identity identity = req.getIdentity();
+        if (identity != null && identity != AccountEnum.Identity.PLATFORM) {
+            AbsIdentityPolicySupport.getPolicy(identity).saveByAccount(req);
         }
         return updated;
     }

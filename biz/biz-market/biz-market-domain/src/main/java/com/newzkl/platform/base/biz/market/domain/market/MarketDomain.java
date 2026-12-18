@@ -36,9 +36,19 @@ public interface MarketDomain {
     MarketRes queryMarket(Long marketId);
 
     /**
-     * 保存市场
+     * 手工保存市场，带主键时编辑已有市场
      */
     void saveMarket(MarketDTO marketDTO);
+
+    /**
+     * 租户初始化时创建专属市场并绑定其渠道账号
+     *
+     * @param market 待创建的市场，不允许指定主键
+     * @param channelId 租户渠道账号 ID
+     * @return 新建市场 ID
+     */
+    Long createExclusiveMarket(MarketDTO market, Long channelId);
+
     /**
      * 修改市场
      */
@@ -106,4 +116,28 @@ public interface MarketDomain {
      */
     List<MarketRpcVO> queryAccountBindMarket(Long accountId);
 
+    /**
+     * 查询渠道当前租户的专属市场 ID
+     *
+     * @param channelId 渠道账号 ID
+     * @return 专属市场 ID，不存在返回 null
+     */
+    Long queryExclusiveMarketId(Long channelId);
+
+    /**
+     * 判断专属市场是否已存在 SPU 关系
+     *
+     * @param marketId 市场 ID
+     * @param spuId    SPU ID
+     * @return true=已存在
+     */
+    boolean existsMarketGoods(Long marketId, Long spuId);
+
+    /**
+     * 创建市场商品关系
+     *
+     * @param marketId 市场 ID
+     * @param spuId    SPU ID
+     */
+    void createMarketGoods(Long marketId, Long spuId);
 }

@@ -17,6 +17,14 @@ public interface StoreService {
     StoreRes store(Long storeId);
 
     /**
+     * 按渠道商查门店 (证书申请等链账户场景取开通信息快照)
+     *
+     * @param channelId 渠道商账号ID
+     * @return 门店信息, 渠道商未开通门店返回 null
+     */
+    StoreRes storeByChannel(Long channelId);
+
+    /**
      * 数智门店购买下单支付
      *
      * <p>校验下单账号身份 (渠道商或会员),

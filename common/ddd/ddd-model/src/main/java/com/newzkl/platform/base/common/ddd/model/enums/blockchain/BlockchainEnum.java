@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -31,32 +32,68 @@ public class BlockchainEnum {
         /**
          * 订单支付成功
          */
-        ORDER_PAY(2, "订单支付成功", "goodsorder:paysuccess", PurseEnum.User.SUPPLIER),
+        ORDER_PAY(2, "订单支付成功", "goodsorder:paysuccess", PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL),
 
         /**
          * 物流发货
          */
-        LOGISTICS_DELIVERY(3, "物流发货", "order:delivery", PurseEnum.User.SUPPLIER),
+        LOGISTICS_DELIVERY(3, "物流发货", "order:delivery", PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL),
 
         /**
          * 物流签收 (定时任务扫物流已签收发货单投递, 一包裹一条存证)
          */
-        LOGISTICS_SIGNED(4, "物流签收", "order:logistics:signed", PurseEnum.User.SUPPLIER),
+        LOGISTICS_SIGNED(4, "物流签收", "order:logistics:signed", PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL),
 
         /**
          * 订单确认收货 (复用交易单状态变更事件, handler 按目标态过滤)
          */
-        ORDER_RECEIVE(5, "订单确认收货", "order:state:record:msg", PurseEnum.User.SUPPLIER),
+        ORDER_RECEIVE(5, "订单确认收货", "order:state:record:msg", PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL),
 
         /**
          * 结算打款完成
          */
-        ORDER_SETTLE(6, "结算打款完成", "order:settle:done", PurseEnum.User.SUPPLIER);
+        ORDER_SETTLE(6, "结算打款完成", "order:settle:done", PurseEnum.User.SUPPLIER),
+
+        /**
+         * 数字权益证书签发 (证书类型存证, 落 cert_no; 事件由审核通过同事务投递)
+         */
+        CERTIFICATE_ISSUE(7, "数字权益证书签发", "certificate:issued", PurseEnum.User.CHANNEL),
+
+        /**
+         * 渠道商选品 (铺货落快照后投递, 重复铺货同铺货行不重复上链)
+         */
+        GOODS_DISTRIBUTION(8, "渠道商选品", "goods:distribution", PurseEnum.User.CHANNEL),
+
+        /**
+         * 商品信息修改审核通过 (仅 spuUpdate 工单, bizNo=工单id 每次修改唯一)
+         */
+        GOODS_MODIFY(9, "商品信息修改审核通过", "goods:spu:modify:audit:pass", PurseEnum.User.SUPPLIER),
+
+        /**
+         * 渠道商结算分润入账 (复用渠道收益事件, 一订单一笔分润, bizNo=订单id 天然幂等)
+         */
+        CHANNEL_SETTLE(10, "渠道商结算分润入账", "finance:channel:income", PurseEnum.User.CHANNEL),
+
+        /**
+         * 门店新增会员 (会员数据集存证, bizNo=会员id+事件键幂等, 不受控免费上链)
+         */
+        MEMBER_REGISTER(11, "门店新增会员", "member:dataset:register", PurseEnum.User.CHANNEL),
+
+        /**
+         * 门店会员信息更新 (会员数据集存证, 档案字段有效变化时投递, bizNo=会员id+事件键幂等, 不受控免费上链)
+         */
+        MEMBER_UPDATE(12, "门店会员信息更新", "member:dataset:update", PurseEnum.User.CHANNEL),
+
+        /**
+         * 用户行为数据 (行为数据集存证, bizNo=行为事件标识幂等, 不受控免费上链)
+         */
+        BEHAVIOR_DATASET(13, "用户行为数据", "user:behavior:dataset", PurseEnum.User.CHANNEL);
 
         /**
          * 业务类型码
          */
         @EnumValue
+        @JsonValue
         private final int code;
 
         /**
@@ -202,6 +239,11 @@ public class BlockchainEnum {
          * 监管/审计通道 (平台侧核验任意记录)
          */
         PLATFORM(4, "监管审计"),
+
+        /**
+         * 渠道商核验 (登录渠道商核验自己链账户记录)
+         */
+        CHANNEL(5, "渠道商核验"),
         ;
 
 

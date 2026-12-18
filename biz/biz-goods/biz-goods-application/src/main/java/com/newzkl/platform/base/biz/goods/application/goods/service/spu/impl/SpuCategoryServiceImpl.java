@@ -2,21 +2,16 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.spu.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
-import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
-import com.newzkl.platform.base.biz.goods.model.assembler.CategoryAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,10 +39,8 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
      */
     private static final String GAP = "TODO[capability-gap]: ";
 
-    private final IndustryRepository industryRepository;
     private final SpuCategoryRepository spuCategoryRepository;
     private final SpuRepository spuRepository;
-    private final CategoryAssembler categoryAssembler;
     private final BrandDomain brandDomain;
 
     /**
@@ -66,29 +59,6 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
                 .collect(Collectors.toMap(SpuCategoryVO::getId, SpuCategoryVO::getSpuNum, (a, b) -> a));
         list.forEach(item -> item.setSpuNum(numMap.get(item.getId())));
         return list;
-    }
-
-    /**
-     * 分类绑定/解绑行业
-     *
-     * <p>行业侧以逗号串保存已绑定的分类 ID 集合, 绑定即追加, 解绑即剔除。</p>
-     *
-     * @param industryId 行业主键
-     * @param categoryId 分类主键
-     * @param bind       true 绑定, false 解绑
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void bindIndustry(Long industryId, Long categoryId, boolean bind) {
-        IndustryVO industry = industryRepository.industry(industryId);
-        String newIdList = bind
-                ? BizUtil.addIdString(industry.getCategoryIdList(), categoryId)
-                : BizUtil.cutIdString(industry.getCategoryIdList(), categoryId);
-        IndustryReq industryReq = categoryAssembler.vo2Req(industry);
-        industryReq.setCategoryIdList(newIdList);
-        industryRepository.industryEdit(industryReq);
-        log.info("[goods][category] 分类绑定行业完成 industryId={} categoryId={} bind={}",
-                industryId, categoryId, bind);
     }
 
     /**

@@ -1,29 +1,39 @@
 package com.newzkl.platform.base.biz.account.domain.policy;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PermissionApi;
+import com.newzkl.platform.base.biz.account.facade.model.SupplierRpcQuery;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
-import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
+import com.newzkl.platform.base.biz.account.model.req.SupplierQuery;
+import com.newzkl.platform.base.biz.account.model.res.SupplierAuditRes;
+import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.facade.CompanyInfoVO;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
 
 /**
+ * 账号身份策略的基础实现
+ *
  * @author muc_fang
- * @Description: 
- * @date 
  */
-@Component
-public abstract class AbsIdentityPolicy {
+public abstract non-sealed class AbsIdentityPolicy implements IdentityService {
 
     @Autowired
     private PermissionApi permissionApi;
 
+    /**
+     * 获取当前策略负责的账号身份
+     *
+     * @return 账号身份
+     */
     public abstract AccountEnum.Identity support();
 
     /**
@@ -60,24 +70,98 @@ public abstract class AbsIdentityPolicy {
      * 使自助注册的端主账号开箱即拥有全部权限。非默认身份(如后续引入的员工)不触发,
      * 改由管理员分配角色。端无 SUPER_ADMIN 角色则静默跳过</p>
      *
-     * @param accountId 账号 id
+     * @param id 身份记录 ID
      */
-    public void autoBindDefaultSuperAdmin(Long accountId) {
+    @Override
+    public void autoBindDefaultSuperAdmin(Long id) {
         AccountEnum.Identity identity = support();
         AccountEnum.Client client = identity.getClient();
         if (identity.getCode().equals(client.getDefaultIdentityCode())) {
-            permissionApi.bindSuperAdmin(client, accountId);
+            permissionApi.bindSuperAdmin(client, id);
         }
     }
 
-    /**
-     * 个人注册角色
-     * @param customSaveReq
-     * @return
-     */
-    public abstract IdentityRegisterRes customRegister(IdentityCustomSaveReq customSaveReq);
+    @Override
+    public IdentityRegisterRes register(IdentityCustomSaveReq req) {
+        throw unsupported("register");
+    }
 
-    public abstract boolean destroy(AccountVO accountVO, String destroyReason);
+    @Override
+    public void delete(Long id) {
+        throw unsupported("delete");
+    }
 
-    public abstract void saveByAccount(AccountReq req);
+    @Override
+    public void saveByAccount(AccountReq req) {
+        throw unsupported("saveByAccount");
+    }
+
+    @Override
+    public SupplierVO getById(Long id) {
+        throw unsupported("getById");
+    }
+
+    @Override
+    public List<SupplierVO> listByIds(List<Long> ids) {
+        throw unsupported("listByIds");
+    }
+
+    @Override
+    public List<Long> listIds() {
+        throw unsupported("listIds");
+    }
+
+    @Override
+    public void submitAudit(Long id, CompanyInfoVO companyInfo) {
+        throw unsupported("submitAudit");
+    }
+
+    @Override
+    public void auditPass(Long id) {
+        throw unsupported("auditPass");
+    }
+
+    @Override
+    public void auditFail(Long id, String reason) {
+        throw unsupported("auditFail");
+    }
+
+    @Override
+    public Page<SupplierAuditRes> auditPage(SupplierQuery query) {
+        throw unsupported("auditPage");
+    }
+
+    @Override
+    public SupplierAuditRes auditDetail(Long id) {
+        throw unsupported("auditDetail");
+    }
+
+    @Override
+    public void promisePaySubmitAudit(Long id) {
+        throw unsupported("promisePaySubmitAudit");
+    }
+
+    @Override
+    public void promisePayAuditSuccess(Long id, Money amount) {
+        throw unsupported("promisePayAuditSuccess");
+    }
+
+    @Override
+    public void promisePayAuditFail(Long id) {
+        throw unsupported("promisePayAuditFail");
+    }
+
+    @Override
+    public List<SettlementConfigOutVO> listSettlementConfigs(List<Long> ids) {
+        throw unsupported("listSettlementConfigs");
+    }
+
+    @Override
+    public Page<SupplierVO> page(SupplierRpcQuery query) {
+        throw unsupported("page");
+    }
+
+    private UnsupportedOperationException unsupported(String operation) {
+        return new UnsupportedOperationException(support() + " 不支持 " + operation);
+    }
 }

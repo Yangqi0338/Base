@@ -77,6 +77,8 @@ public class PurseEnum implements Serializable {
         SUPPLIER_INCOME(13, true, true, "商品货款结余账户"),
         /** 采购金账户 */
         PURCHASE(2, true, "采购金账户"),
+        /** 租户在总平台的渠道采购金账户 */
+        CHANNEL_PURCHASE(8, false, true, "渠道采购金账户"),
         /** 保证金账户 */
         PROMISE(3, true, "保证金账户"),
         /** 营销账户 */
@@ -98,7 +100,7 @@ public class PurseEnum implements Serializable {
          */
         BALANCE(15, true, "余额账户"),
         /**
-         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化, 与一期 CCI 账户并列无关联)
+         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化, 与一期 CCI 账户并列无关)
          */
         CCI_COIN(16, false, "CCI币账户"),
         ;
@@ -245,6 +247,12 @@ public class PurseEnum implements Serializable {
         APPMARKET_REWARD(42, "应用市场奖励"),
         /** CCI币提现 (CCI币账户出账/金豆入账共用, 币种由动账科目区分) */
         CCI_COIN_WITHDRAW(43, "CCI币提现"),
+        /** 保证金充值 */
+        CHANNEL_RECHARGE(44, "渠道采购金充值"),
+        /** 分发订单派发扣款 */
+        CHANNEL_ORDER_PAY(45, "分发订单派发扣款"),
+        /** 渠道采购金扣款 */
+        CHANNEL_DEDUCT(46, "渠道采购金扣款"),
         ;
 
         @EnumValue

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
+import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
@@ -35,12 +36,14 @@ class StoreDomainImplIncreaseTotalSellNumTest {
     private UserFollowApi userFollowApi;
     @Mock
     private StoreMessageApi storeMessageApi;
+    @Mock
+    private StoreEventApi storeEventApi;
 
     private StoreDomainImpl storeDomain;
 
     @BeforeEach
     void setUp() {
-        storeDomain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi);
+        storeDomain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
     }
 
     @Test

@@ -31,6 +31,11 @@ public class AccountApiImpl implements AccountApi {
     }
 
     @Override
+    public String ensureMemberNo(Long accountId) {
+        return accountFacade.ensureMemberNo(AccountIdRpcQuery.of(AccountEnum.Client.USER, accountId));
+    }
+
+    @Override
     public AccountGroupVO accountInfo(Long accountId) {
         return accountFacade.accountInfo(AccountIdRpcQuery.of(AccountEnum.Client.USER, accountId));
     }

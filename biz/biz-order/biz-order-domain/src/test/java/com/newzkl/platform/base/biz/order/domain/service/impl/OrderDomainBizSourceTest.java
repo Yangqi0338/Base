@@ -40,6 +40,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -138,6 +139,17 @@ class OrderDomainBizSourceTest {
 
         assertNotNull(res, "未识别业务类型不应拦截下单");
         assertEquals("other:scene", res.getOrderAgg().getBizType(), "订单聚合应透传业务类型");
+    }
+
+    @Test
+    @DisplayName("下单时按登录会员 ID 获取会员编号并写入订单快照")
+    void shouldSnapshotMemberNoForCurrentMember() {
+        when(accountApi.ensureMemberNo(1L)).thenReturn("U8K3M2");
+
+        OrderCreateRes res = createOrder(command(null, null));
+
+        verify(accountApi).ensureMemberNo(1L);
+        assertEquals("U8K3M2", res.getOrderAgg().getOrderExt().getMemberNo());
     }
 
     /**

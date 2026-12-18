@@ -57,6 +57,11 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
                 storeDAO.selectPage(RepositorySupport.page(query), storeDAO.getLw(query)), StoreDTO::new);
     }
 
+    @Override
+    public long storeCount() {
+        return storeDAO.selectCount(null);
+    }
+
 
 
     @Override

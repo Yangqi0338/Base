@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.common.core.utils.generator;
 
 import com.newzkl.platform.base.common.core.utils.generator.random.AvatarGenerator;
+import com.newzkl.platform.base.common.core.utils.generator.random.RandomDigitGenerator;
 import com.newzkl.platform.base.common.core.utils.generator.random.UserNameGenerator;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -43,6 +44,8 @@ public enum BusinessType {
     /* 供应链金融 */
     SCF_FINANCE_APPLY("SCF", "供应链金融申请"),
     /* 用户 */
+    MEMBER_NO("U", "会员号", null, true),
+    TENANT("", "租户", new RandomDigitGenerator()),
     USER_DEFAULT_AVATAR("", "默认头像", new AvatarGenerator()),
     USER_DEFAULT_NAME("", "默认用户名", new UserNameGenerator()),
     /* 素材 */

@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.account.domain.repository.EmpRepository;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
-import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.EmpVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +31,7 @@ public class EmpIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public IdentityRegisterRes customRegister(IdentityCustomSaveReq customSaveReq) {
+    public IdentityRegisterRes register(IdentityCustomSaveReq customSaveReq) {
         Long accountId = customSaveReq.getId();
         // 建员工身份行: 主键与 account 行共用, 类型默认普通员工
         EmpVO emp = new EmpVO();
@@ -45,12 +44,10 @@ public class EmpIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public boolean destroy(AccountVO accountVO, String destroyReason) {
-        Long accountId = accountVO.getId();
+    public void delete(Long id) {
         // 移除员工身份: 删 emp 行并解绑账号-角色
-        empRepository.delete(Collections.singletonList(accountId));
-        unbindRoles(accountId);
-        return true;
+        empRepository.delete(Collections.singletonList(id));
+        unbindRoles(id);
     }
 
     @Override

@@ -153,7 +153,7 @@ class SpuDomainImplTest {
     @Test
     @DisplayName("审核拒绝: CAS 未命中抛 AUDIT_STATE 不发事件")
     void spuAuditFailLostRace() {
-        when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(false))).thenReturn(0);
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> spuDomain.spuAuditFail(spu(), "原因"));
@@ -312,7 +312,7 @@ class SpuDomainImplTest {
     @Test
     @DisplayName("审核通过: CAS 未命中抛 AUDIT_STATE 不发事件")
     void spuAuditSuccessLostRace() {
-        when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(true))).thenReturn(0);
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> spuDomain.spuAuditSuccess(spu(), Map.of()));

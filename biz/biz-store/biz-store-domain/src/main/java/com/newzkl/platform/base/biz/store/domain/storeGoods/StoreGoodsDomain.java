@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.*;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
@@ -92,6 +93,28 @@ public interface StoreGoodsDomain {
     void goodsDistributionIgnoreScope(Long channelId, Long spuId);
 
     /**
+     * 创建或刷新待上架的零利润采购凭证
+     *
+     * @param channelId     渠道商账号 ID
+     * @param spuId         SPU 主键
+     * @param purchasePrice 授权商品的平台采购价，自有商品传 null，按各行渠道销售价计价
+     */
+    void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice);
+
+    /**
+     * 按规格创建或刷新零利润采购凭证
+     *
+     * @param channelId 渠道商账号 ID
+     * @param spuId SPU 主键
+     * @param purchasePrice 授权商品父行价，未传时取待铺 SKU 最低价
+     * @param skuPurchasePrices 原始 SKU ID 到采购价的映射，为空时使用统一定价
+     */
+    void goodsDistributionZeroProfit(Long channelId, Long spuId, Money purchasePrice, Map<Long, Money> skuPurchasePrices);
+
+    /** 查询当前渠道自有门店有效的零利润采购凭证对应的原始 SPU。 */
+    List<Long> purchaseVoucherSpuIds(Long channelId, List<Long> spuIds);
+
+    /**
      * 按渠道商与铺货记录ID解析商品SPU ID
      *
      * <p>只查该渠道商的商品级铺货行; spuId 为空的历史行以 goodsId 兜底, 结果去重</p>
@@ -173,6 +196,11 @@ public interface StoreGoodsDomain {
      * 查询铺货表数据
      */
     StoreGoodsDTO detail(StoreGoodsQuery query);
+
+    /**
+     * 按主键查铺货行 (不存在返回 null)
+     */
+    StoreGoodsDTO findById(Long id);
 
     /**
      * 查询门店信息

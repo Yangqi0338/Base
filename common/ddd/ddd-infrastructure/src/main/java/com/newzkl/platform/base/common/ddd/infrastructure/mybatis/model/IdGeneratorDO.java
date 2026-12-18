@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseIdDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.dromara.autotable.annotation.Index;
 import org.dromara.mpe.autotable.annotation.UniqueIndex;
 
 import java.time.LocalDateTime;
@@ -30,6 +29,9 @@ public class IdGeneratorDO extends BaseIdDO {
     private Long currentValue;
 
     private String description;
+
+    /** 已消费的候选序号数量，仅作统计，不参与分段。 */
+    private Long usedCount;
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;

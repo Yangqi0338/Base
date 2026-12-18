@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 // TODO[infra-auth satoken]: import cn.dev33.satoken.stp.StpUtil; (登出属 auth 基础设施)
 
 import cn.hutool.core.util.StrUtil;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.AccountEventApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.SmsApi;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
@@ -54,6 +55,7 @@ public class UserClientDomainImpl implements UserClientDomain {
 
     private final AccountDomain accountDomain;
     private final SmsApi smsApi;
+    private final AccountEventApi accountEventApi;
 
     @Override
     public Long memberSave(MemberReq memberCommand) {
@@ -61,7 +63,14 @@ public class UserClientDomainImpl implements UserClientDomain {
                 (c, v) -> v.setResidence(joinResidence(c)));
 //        item.init();
 //        item.setPid(memberCommand.getInviteId());
-        return memberRepository.memberSave(item);
+        Long memberId = memberRepository.memberSave(item);
+        // 门店新增会员 → 会员数据集免费存证 (发送失败不阻断注册)
+        try {
+            accountEventApi.publishMemberDatasetRegister(memberId, LocalDateTime.now());
+        } catch (Exception e) {
+            log.warn("会员数据集注册事件投递失败, memberId : {}", memberId, e);
+        }
+        return memberId;
     }
 
     @Override
@@ -80,7 +89,16 @@ public class UserClientDomainImpl implements UserClientDomain {
             v.setId(id);
             v.setResidence(joinResidence(c));
         });
-        return memberRepository.memberEdit(item);
+        int updated = memberRepository.memberEdit(item);
+        // 会员档案更新 → 会员数据集免费存证 (发送失败不阻断编辑)
+        if (updated > 0) {
+            try {
+                accountEventApi.publishMemberDatasetUpdate(id, LocalDateTime.now());
+            } catch (Exception e) {
+                log.warn("会员数据集更新事件投递失败, memberId : {}", id, e);
+            }
+        }
+        return updated;
     }
 
     @Override
@@ -171,10 +189,7 @@ public class UserClientDomainImpl implements UserClientDomain {
         // 物理删前按注销时保留的 identityList 逐身份清理: 删身份实体 + 解绑角色
         for (AccountVO account : accountList) {
             for (String code : StrUtil.split(account.getIdentityList(), ',', true, true)) {
-                AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(Long.valueOf(code));
-                if (policy != null) {
-                    policy.destroy(account, null);
-                }
+                AbsIdentityPolicySupport.getPolicy(Long.valueOf(code)).delete(account.getId());
             }
         }
         List<Long> idList = accountList.stream().map(AccountVO::getId).toList();

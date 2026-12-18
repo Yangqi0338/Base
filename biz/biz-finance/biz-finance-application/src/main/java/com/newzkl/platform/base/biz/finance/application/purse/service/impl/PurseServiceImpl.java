@@ -45,8 +45,8 @@ import java.util.List;
  *
  * @author niu
  */
-@Service
 @Slf4j
+@Service
 @RequiredArgsConstructor
 public class PurseServiceImpl implements PurseService {
 

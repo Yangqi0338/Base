@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -32,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * SPU 仓储实现
@@ -219,10 +221,14 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public Long spuId(SpuEnum.ChannelType channelType, String outSpuId) {
+    public Long spuId(SpuEnum.ChannelType channelType, String outSpuId, PlatformTypeEnum platformType) {
         SpuQuery query = new SpuQuery();
         query.setChannelType(channelType);
+        if (platformType == null || outSpuId == null || outSpuId.isBlank()) {
+            return null;
+        }
         query.setOutSpuId(outSpuId);
+        query.setPlatformType(platformType);
         return getId(spuDAO, spuDAO.getLw(query));
     }
 
@@ -319,4 +325,17 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         }).toList();
     }
 
+    @Override
+    public List<SpuDTO> listByFreightTemplateIds(Set<Long> templateIds, PlatformTypeEnum platformType) {
+        if (templateIds == null || templateIds.isEmpty()) {
+            return List.of();
+        }
+        return spuDAO.selectList(Wrappers.<SpuDO>lambdaQuery()
+                .select(SpuDO::getFreightTemplateId, SpuDO::getOutSpuId)
+                .eq(SpuDO::getChannelType, SpuEnum.ChannelType.OUT)
+                .eq(SpuDO::getPlatformType, platformType)
+                .in(SpuDO::getFreightTemplateId, templateIds)
+                .isNotNull(SpuDO::getOutSpuId)).stream()
+                .map(row -> TransferUtils.transfer(row, SpuDTO.class)).toList();
+    }
 }

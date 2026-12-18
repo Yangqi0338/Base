@@ -68,4 +68,10 @@ public class LogisticsSignedEvent implements Serializable {
      * 物流签收时间 (取轨迹末节点时间, 解析失败取扫描时刻)
      */
     private LocalDateTime signedAt;
+
+    /**
+     * 归属门店id
+     * @ext 交易单首个 SKU 行所在门店, 订单无门店维度时为 null
+     */
+    private Long storeId;
 }

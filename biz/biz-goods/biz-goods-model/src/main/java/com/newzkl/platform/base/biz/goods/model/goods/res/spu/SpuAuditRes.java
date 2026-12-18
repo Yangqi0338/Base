@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.res.spu;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -52,6 +53,8 @@ public class SpuAuditRes extends BaseRes {
      * 供应商账号 ID
      */
     private Long accountId;
+    /** 自有供应商经营行业名称。 */
+    private String industryName;
 
     /**
      * 所属平台分类 ID
@@ -76,6 +79,10 @@ public class SpuAuditRes extends BaseRes {
      * 审批状态 (取值见 {@link AuditEnum.State}: 0 待用户提交 / 1 待审核 / 2 通过 / 3 未通过 / 4 终止)
      */
     private AuditEnum.State auditState;
+
+    /** 平台复审是否通过，1 已通过，0 未通过。 */
+    private CommonEnum.YesOrNo platformAuditFlag;
+
 
     /**
      * 最后拒绝原因

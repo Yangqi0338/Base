@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.store.facade.model.CancelSelectedRpcReq;
@@ -30,5 +31,10 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
     @Override
     public void cancelSelected(Long goodsId, Long channelId) {
         storeGoodsFacade.cancelSelected(CancelSelectedRpcReq.of(goodsId, channelId));
+    }
+
+    @Override
+    public List<Long> selectedChannelIds(Long spuId) {
+        return storeGoodsFacade.selectedChannelIds(SpuIdRpcReq.of(spuId));
     }
 }

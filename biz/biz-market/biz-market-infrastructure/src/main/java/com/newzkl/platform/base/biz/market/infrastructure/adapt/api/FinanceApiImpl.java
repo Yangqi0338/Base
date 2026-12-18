@@ -4,7 +4,6 @@ import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
-import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.extern.slf4j.Slf4j;
@@ -32,13 +31,5 @@ public class FinanceApiImpl implements FinanceApi {
             return ChannelEnum.PalletScope.ALL_PLATFORM;
         }
         return config.getPalletScope();
-    }
-
-    @Override
-    public void savePalletScope(Long channelId, ChannelEnum.PalletScope palletScope) {
-        ChargeConfigChannelReq req = new ChargeConfigChannelReq();
-        req.setChannelId(channelId);
-        req.setPalletScope(palletScope);
-        accountConfigFacade.saveChannelChargeConfig(req);
     }
 }

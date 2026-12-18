@@ -25,6 +25,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRec
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
@@ -35,6 +36,7 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,6 +114,19 @@ public class PurseFacadeImpl implements PurseFacade {
 
         if (CollUtil.isNotEmpty(addAccountPurseReqs)) {
             accountPurseDomain.addAccountPurse(addAccountPurseReqs);
+        }
+    }
+
+    @Override
+    public void initChannelPurchasePurse(InitFinanceReq req) {
+        ThrowsException.isTrue(req.getAccountId() == null || req.getPurseUser() != PurseEnum.User.CHANNEL,
+                BaseErrorCode.PARAM, "渠道采购金钱包要求有效的渠道账号");
+        AccountPurseQuery query = new AccountPurseQuery();
+        query.setAccountId(req.getAccountId());
+        query.setAccountType(PurseEnum.User.CHANNEL);
+        query.setPurseType(PurseEnum.Type.CHANNEL_PURCHASE);
+        if (accountPurseDomain.queryAccountPurse(query).isEmpty()) {
+            accountPurseDomain.addAccountPurse(List.of(buildAddAccountPurseReq(req, PurseEnum.Type.CHANNEL_PURCHASE)));
         }
     }
 
@@ -223,9 +238,34 @@ public class PurseFacadeImpl implements PurseFacade {
     @Override
     @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
     public void purseDeduct(PurseAlterRpcReq rpcReq) {
-        // 幂等: 同业务单号同类型的出账只允许一次, 兜住重放与重复提交 (分布式锁内查重, 兜住并发窗口)
+        if (rpcReq.getPurseType() == PurseEnum.Type.CHANNEL_PURCHASE) {
+            deductDispatchChannelPurchase(toAlterRecordReq(rpcReq));
+            return;
+        }
         ThrowsException.isTrue(existsAlterRecord(rpcReq), BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
         accountPurseDomain.subAmount(toAlterRecordReq(rpcReq));
+    }
+
+    private void deductDispatchChannelPurchase(AccountPurseAlterRecordReq req) {
+        String orderNo = req.getJoinRecordKey();
+        long amount = req.getAmount().getCent();
+        ThrowsException.isTrue(orderNo == null || orderNo.isBlank() || amount < 0,
+                BaseErrorCode.PARAM, "渠道采购金扣款需要订单号和非负金额");
+        AccountPurseAlterRecordVO existing = findAlterRecordByBizNo(req.getAccountId(), req.getAccountType(),
+                req.getPurseType(), req.getAlterType(), orderNo, EarningsEnum.PurseAlterTypeEnum.OUT);
+        if (existing != null) {
+            ThrowsException.isTrue(existing.getAmount().getCent() != amount, BaseErrorCode.REPEAT,
+                    "该订单已确认的渠道采购金金额与本次请求不同，订单号 " + orderNo);
+            return;
+        }
+        if (amount == 0) {
+            // 零金额也保留确认记录，防止同单改用非零金额发起扣款。
+            AccountPurseAlterRecordVO record = TransferUtils.transfer(req, AccountPurseAlterRecordVO.class);
+            record.setEarningAlterType(EarningsEnum.PurseAlterTypeEnum.OUT);
+            accountPurseDomain.saveAccountPurseAlterRecord(List.of(record));
+            return;
+        }
+        accountPurseDomain.subAmount(req);
     }
 
     @Override
@@ -386,6 +426,7 @@ public class PurseFacadeImpl implements PurseFacade {
             case RECHARGE -> PurseEnum.Type.PURCHASE;
             case GOODS_POSITION_BUY, PLATFORM_GIFT_GOODS_SEAT -> PurseEnum.Type.GOODS_SEAT;
             case SUPPLIER_PROMISE -> PurseEnum.Type.PROMISE;
+            case CHANNEL_RECHARGE -> PurseEnum.Type.CHANNEL_PURCHASE;
             default -> null;
         };
     }
@@ -424,18 +465,24 @@ public class PurseFacadeImpl implements PurseFacade {
     private boolean existsAlterRecordByBizNo(Long accountId, PurseEnum.User accountType,
                                               PurseEnum.Type purseType, PurseEnum.AlterType alterType,
                                               String bizNo) {
-        if (bizNo == null || bizNo.isBlank()) {
-            return false;
-        }
+        return bizNo != null && !bizNo.isBlank()
+                && findAlterRecordByBizNo(accountId, accountType, purseType, alterType, bizNo, null) != null;
+    }
+
+    private AccountPurseAlterRecordVO findAlterRecordByBizNo(Long accountId, PurseEnum.User accountType,
+                                                             PurseEnum.Type purseType, PurseEnum.AlterType alterType,
+                                                             String bizNo, EarningsEnum.PurseAlterTypeEnum direction) {
         AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
         query.setAccountId(accountId);
         // accountType 必须显式带上: 为空时 DAO 不拼该条件, 查重会跨客户类型误判/漏判
         query.setAccountType(accountType);
         query.setPurseType(purseType);
         query.setAlterType(alterType);
+        query.setEarningAlterType(direction);
         query.setJoinRecordKey(bizNo);
         query.resetQuerySingle();
-        return CollUtil.isNotEmpty(accountPurseDomain.queryAccountPurseAlterRecords(query).getRecords());
+        List<AccountPurseAlterRecordVO> records = accountPurseDomain.queryAccountPurseAlterRecords(query).getRecords();
+        return records.isEmpty() ? null : records.getFirst();
     }
 
     /**

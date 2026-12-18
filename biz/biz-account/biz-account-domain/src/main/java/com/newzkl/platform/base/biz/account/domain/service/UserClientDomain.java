@@ -20,13 +20,13 @@ public interface UserClientDomain {
     Long memberSave(MemberReq memberCommand);
 
     /**
- * 会员修改
- *
- * @param id            会员账号ID (与 member 主键同值)
- * @param memberCommand 会员修改入参
- * @return 影响行数
- * @ext 主数据 member / 副数据 account
- */
+     * 会员修改
+     *
+     * @param id            会员账号ID (与 member 主键同值)
+     * @param memberCommand 会员修改入参
+     * @return 影响行数
+     * @ext 主数据 member / 副数据 account
+     */
     int memberEdit(Long id, MemberReq memberCommand);
 
     int memberDelete(List<Long> memberIdList);
@@ -46,45 +46,45 @@ public interface UserClientDomain {
     MemberVO member(Long memberId);
 
     /**
- * 会员纯净详情
- *
- * @param memberId 会员账号ID
- * @return 会员纯净视图
- * @ext 主数据 member (无副数据)
- */
+     * 会员纯净详情
+     *
+     * @param memberId 会员账号ID
+     * @return 会员纯净视图
+     * @ext 主数据 member (无副数据)
+     */
     MemberDTO memberBase(Long memberId);
 
     /**
- * 会员聚合详情
- *
- * @param memberId 会员账号ID
- * @return 会员聚合视图
- * @ext 主数据 member / 副数据 account
- */
+     * 会员聚合详情
+     *
+     * @param memberId 会员账号ID
+     * @return 会员聚合视图
+     * @ext 主数据 member / 副数据 account
+     */
     MemberRes memberDetail(Long memberId);
 
     /**
- * 微信绑定回写: 把 openId/unionId 落到 member 表
- *
- * @param accountId 会员账号ID (与 member 主键同值)
- * @param openId    微信 openId
- * @param unionId   微信 unionId
- * @return 是否回写成功
- */
+     * 微信绑定回写: 把 openId/unionId 落到 member 表
+     *
+     * @param accountId 会员账号ID (与 member 主键同值)
+     * @param openId    微信 openId
+     * @param unionId   微信 unionId
+     * @return 是否回写成功
+     */
     boolean bindMemberWx(Long accountId, String openId, String unionId);
 
     /**
- * 注销账号
- *
- * @param accountId 账号 ID
- * @param command   注销命令
- */
+     * 注销账号
+     *
+     * @param accountId 账号 ID
+     * @param command   注销命令
+     */
     void cancelAccount(Long accountId, CancelMemberReq command);
 
     /**
- * 回收已注销超过24h宽限期的用户账号(物理删除, 释放 username 唯一索引)
- *
- * @return 删除行数
- */
+     * 回收已注销超过24h宽限期的用户账号(物理删除, 释放 username 唯一索引)
+     *
+     * @return 删除行数
+     */
     int recycleCanceledMember();
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.vo.market;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -71,5 +72,5 @@ public class BindMarketVO {
     /**
      * 市场类型
      */
-    private String marketType;
+    private MarketEnum.MarketTypeEnum marketType;
 }

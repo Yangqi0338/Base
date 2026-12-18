@@ -1,160 +1,209 @@
 package com.newzkl.platform.base.common.ddd.infrastructure.mybatis.generator;
 
-import cn.hutool.core.util.ArrayUtil;
-import cn.hutool.core.util.NumberUtil;
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.Generator;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.dao.IdGeneratorMapper;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.IdGeneratorDO;
+import com.newzkl.platform.base.common.ddd.model.vo.MemberNoConfigSource;
+import com.newzkl.platform.base.common.ddd.model.vo.MemberNoStock;
 import jakarta.annotation.PostConstruct;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.EnumMap;
+import java.util.Map;
 
-/**
- * 号段模式 DB 发号器
- *
- * <p>每次从 id_generator 表原子取一段(步长 step)缓存内存,段内 AtomicLong 自增,用尽再取下一段。
- * 分布式唯一 + 单调不回退,重启仅浪费当前段剩余不重复</p>
- *
- * @author KC
- */
+/** 主备号段只在独立事务提交后发布。重启丢弃未用序号，不回收。 */
 public class SegmentIdGenerator implements Generator {
-
     private final IdGeneratorMapper mapper;
-    private final String generatorKey;
+    private final BusinessType type;
     private final int step;
+    private final TransactionTemplate transaction;
+    private long cursor;
+    private long end;
+    private long consumed;
+    private Segment standby;
 
-    private final AtomicLong cursor = new AtomicLong(0);
-    private volatile long max = 0;
+    private record Segment(long start, long end) {}
 
-    public SegmentIdGenerator(IdGeneratorMapper mapper, String generatorKey, int step) {
+    SegmentIdGenerator(IdGeneratorMapper mapper, PlatformTransactionManager manager, BusinessType type, int step) {
+        if (step <= 0) {
+            throw new IllegalArgumentException("号段步长必须为正数");
+        }
         this.mapper = mapper;
-        this.generatorKey = generatorKey;
+        this.type = type;
         this.step = step;
+        transaction = new TransactionTemplate(manager);
+        transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    /**
-     * 生成下一个数值 ID
-     *
-     * @param entity 上下文参数(号段模式忽略)
-     * @return 生成的数值
-     */
     @Override
-    public synchronized Number nextId(Object entity) {
-        long next = cursor.incrementAndGet();
-        if (next > max) {
-            loadNextSegment();
-            next = cursor.incrementAndGet();
+    public synchronized Long nextId(Object entity) {
+        if (cursor == end) {
+            advance();
         }
-        return next;
+        consumed++;
+        return ++cursor;
     }
 
-    /**
-     * 生成下一个字符串编码
-     *
-     * @param entity 截断长度(大于 0 时截断,与 SnowflakeGenerator 语义一致)
-     * @return 生成的编码
-     */
-    @Override
-    public String nextUUID(Object... entity) {
-        String result = String.valueOf(nextId(entity).longValue());
-        int len = getLength(entity);
-        if (len > 0) {
-            result = result.substring(0, Math.min(len, result.length()));
+    /** 查看下个序号，用来确定本批靓号的长度。 */
+    synchronized long nextSequence() {
+        if (cursor == end) {
+            advance();
         }
-        return result;
+        return cursor + 1;
     }
 
-    /**
-     * 原子取下一段并重置游标
-     */
-    private void loadNextSegment() {
-        long newMax = allocateSegment();
-        cursor.set(newMax - step);
-        max = newMax;
-    }
-
-    /**
-     * 原子分配一个号段,返回该段最大值
-     *
-     * @return 分配后 current_value 的新值
-     */
-    private long allocateSegment() {
-        ensureRowExists();
-        mapper.update(null, new LambdaUpdateWrapper<IdGeneratorDO>()
-                .setSql("current_value = current_value + " + step)
-                .set(IdGeneratorDO::getUpdateTime, LocalDateTime.now())
-                .eq(IdGeneratorDO::getGeneratorKey, generatorKey));
-        IdGeneratorDO row = selectByKey();
-        return row.getCurrentValue();
-    }
-
-    /**
-     * 保证号段行存在,不存在则插入初始行(current_value = 0)
-     */
-    private void ensureRowExists() {
-        if (selectByKey() != null) {
+    /** 增量回写统计，始终保留已预留的数据库上限。 */
+    synchronized void flushUsage() {
+        if (consumed == 0) {
             return;
         }
-        try {
-            IdGeneratorDO init = new IdGeneratorDO();
-            init.setGeneratorKey(generatorKey);
-            init.setCurrentValue(0L);
-            init.setUpdateTime(LocalDateTime.now());
-            mapper.insert(init);
-        } catch (DuplicateKeyException e) {
-            // 并发下他线程已插入,忽略
+        int count = mapper.update(null, new LambdaUpdateWrapper<IdGeneratorDO>()
+                .setSql("used_count = COALESCE(used_count, 0) + " + consumed)
+                .eq(IdGeneratorDO::getGeneratorKey, type.name()));
+        if (count != 1) {
+            throw new IllegalStateException("发号统计更新失败：" + type);
+        }
+        consumed = 0;
+    }
+
+    private void advance() {
+        Segment next = standby == null ? reserve() : standby;
+        cursor = next.start() - 1;
+        end = next.end();
+        standby = null;
+    }
+
+    /** 仅补空槽；定时任务未运行或备段用尽时由 nextId 同步兜底。 */
+    synchronized void preload() {
+        if (cursor == end) {
+            advance();
+        }
+        if (standby == null && end < limit()) {
+            standby = reserve();
         }
     }
 
-    /**
-     * 按 key 查号段行
-     *
-     * @return 号段行,不存在返 null
-     */
-    private IdGeneratorDO selectByKey() {
-        return mapper.selectOne(new LambdaQueryWrapper<IdGeneratorDO>()
-                .eq(IdGeneratorDO::getGeneratorKey, generatorKey));
+    long limit() {
+        return Long.MAX_VALUE;
     }
 
-    /**
-     * 号段发号器启动注册器
-     *
-     * <p>与发号器同文件便于管理。容器就绪后为标记 dbSegment 的 BusinessType 构造 SegmentIdGenerator
-     * 覆盖注册进 BusinessCodeUtil,替换枚举默认内存发号器。注册不触库,取段在首次发号时懒加载,
-     * 故用 @PostConstruct 安全</p>
-     *
-     * @author KC
-     */
+    private Segment reserve() {
+        IdGeneratorDO row = transaction.execute(status -> {
+            ensureRow(mapper, type);
+            int updated = mapper.update(null, new LambdaUpdateWrapper<IdGeneratorDO>()
+                    .setSql("current_value = current_value + " + step)
+                    .set(IdGeneratorDO::getUpdateTime, LocalDateTime.now())
+                    .eq(IdGeneratorDO::getGeneratorKey, type.name())
+                    .lt(IdGeneratorDO::getCurrentValue, limit()));
+            if (updated != 1) {
+                throw new PlatformException(BaseErrorCode.CUSTOM, "号段耗尽或更新失败：" + type);
+            }
+            return mapper.selectOne(byType(type));
+        });
+        long start = row.getCurrentValue() - step + 1;
+        if (start < 1 || start > limit()) {
+            throw new PlatformException(BaseErrorCode.CUSTOM, "号段越界：" + type);
+        }
+
+        return new Segment(start, Math.min(row.getCurrentValue(), limit()));
+    }
+
+    static LambdaQueryWrapper<IdGeneratorDO> byType(BusinessType type) {
+        return new LambdaQueryWrapper<IdGeneratorDO>().eq(IdGeneratorDO::getGeneratorKey, type.name());
+    }
+
+    static void ensureRow(IdGeneratorMapper mapper, BusinessType type) {
+        if (mapper.selectOne(byType(type)) != null) {
+            return;
+        }
+        IdGeneratorDO init = new IdGeneratorDO();
+        init.setGeneratorKey(type.name());
+        init.setCurrentValue(0L);
+        init.setUpdateTime(LocalDateTime.now());
+        try {
+            mapper.insert(init);
+        } catch (DuplicateKeyException concurrentInsert) {
+            // 其他实例已初始化，后续按唯一 key 更新并检查行数。
+        }
+    }
+
+    @Override
+    public String nextUUID(Object... entity) {
+        String result = nextId(entity).toString();
+        int len = getLength(entity);
+        return len > 0 ? result.substring(0, Math.min(len, result.length())) : result;
+    }
+
+    /** 按枚举统一注册和预热，单个业务失败不影响其他业务。 */
+    @Slf4j
     @Component
+    @EnableScheduling
     @RequiredArgsConstructor
     public static class Registrar {
-
-        private final IdGeneratorMapper idGeneratorMapper;
+        private final IdGeneratorMapper mapper;
+        private final PlatformTransactionManager manager;
+        private final Map<BusinessType, SegmentIdGenerator> generators = new EnumMap<>(BusinessType.class);
 
         @Value("${id.generator.step:1000}")
         private int step;
 
-        /**
-         * 启动期覆盖注册 DB 号段发号器
-         */
+        @Autowired
+        private ObjectProvider<MemberNoConfigSource> configSources;
+        @Autowired
+        private ObjectProvider<MemberNoStock> stocks;
+        @Value("${id.generator.member-no.pretty-pool-size:100}")
+        private int poolSize = 100;
+
         @PostConstruct
         public void register() {
             for (BusinessType type : BusinessType.values()) {
                 if (type.isDbSegment()) {
-                    Generator generator = new SegmentIdGenerator(idGeneratorMapper, type.name(), step);
+                    SegmentIdGenerator generator = type == BusinessType.MEMBER_NO
+                            ? new MemberNoGenerator(mapper, manager, step)
+                            : new SegmentIdGenerator(mapper, manager, type, step);
+                    if (generator instanceof MemberNoGenerator member && configSources != null) {
+                        member.configure(configSources::getIfAvailable, stocks::getIfAvailable, poolSize);
+                    }
+                    generators.put(type, generator);
                     BusinessCodeUtil.addSequence(type, generator);
                 }
             }
+        }
+
+        @EventListener(ApplicationReadyEvent.class)
+        @Scheduled(initialDelayString = "${id.generator.initial-delay-ms:5000}", fixedDelayString = "${id.generator.refresh-ms:10000}")
+        public void refresh() {
+            generators.forEach((type, generator) -> {
+                try {
+                    if (generator instanceof MemberNoGenerator member) {
+                        member.refreshDictionary();
+                    }
+                    generator.preload();
+                    generator.flushUsage();
+                } catch (RuntimeException ex) {
+                    log.error("预取号段失败：{}", type, ex);
+                }
+            });
         }
     }
 }

@@ -10,4 +10,6 @@ public interface StoreGoodsApi {
     Long queryGoodsIdById(Long storeGoodsId, Long channelId);
 
     void cancelSelected(Long goodsId, Long channelId);
+
+    List<Long> selectedChannelIds(Long spuId);
 }

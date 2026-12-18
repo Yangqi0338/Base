@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.domain.service.impl;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -23,6 +24,7 @@ import com.newzkl.platform.base.biz.order.model.req.SettleOrderNodeCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
@@ -308,7 +310,43 @@ public class SettleDomainImpl implements SettleDomain {
     @Override
     public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, Money depositAmount,
                                   LocalDateTime occurredAt) {
-        localMessageApi.publishSettleDone(settleRecordId, supplierId, settleAmount, depositAmount, occurredAt);
+        localMessageApi.publishSettleDone(settleRecordId, supplierId, settleAmount, depositAmount, occurredAt,
+                settleStoreIds(settleRecordId));
+    }
+
+    /**
+     * 解析结算单涉及门店id列表
+     *
+     * <p>结算行为供应商维度一单跨门店, 按结算行关联交易单取归属门店去重;
+     * 解析失败降级为空列表, 不阻断结算入账事件投递</p>
+     *
+     * @param settleRecordId 结算单主键
+     * @return 涉及门店id列表(去重, 可为空列表)
+     */
+    private List<Long> settleStoreIds(Long settleRecordId) {
+        try {
+            SettleOrderQuery query = new SettleOrderQuery();
+            query.setSettleRecordId(settleRecordId);
+            List<String> orderNoList = settleRepository.settleOrderList(query).stream()
+                    .map(SettleOrder::getOrderNo)
+                    .filter(StrUtil::isNotBlank)
+                    .distinct()
+                    .toList();
+            if (CollUtil.isEmpty(orderNoList)) {
+                return List.of();
+            }
+            OrderQuery orderQuery = new OrderQuery();
+            orderQuery.setOrderNoList(orderNoList);
+            orderQuery.setNonPaged(true);
+            return orderRepository.orderList(orderQuery).getRecords().stream()
+                    .map(OrderDTO::getStoreId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+        } catch (Exception e) {
+            log.warn("结算事件门店维度解析失败, 降级空列表, settleRecordId={}", settleRecordId, e);
+            return List.of();
+        }
     }
 
     @Override

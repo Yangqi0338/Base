@@ -5,6 +5,7 @@ import java.util.List;
 import com.newzkl.platform.base.biz.store.application.service.StoreGoodsService;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.CciAwardApi;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
+import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.CciAwardVO;
 import lombok.extern.slf4j.Slf4j;
@@ -60,5 +61,10 @@ public class StoreGoodsServiceImpl implements StoreGoodsService {
         } catch (Exception e) {
             log.warn("[store] 铺货详情活动奖励取数失败, CCI/佣金留空: goodsId={}, activityId={}", goodsId, activityId, e);
         }
+    }
+
+    @Override
+    public StoreGoodsDTO storeGoodsById(Long id) {
+        return storeGoodsDomain.findById(id);
     }
 }

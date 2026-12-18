@@ -47,6 +47,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -188,6 +189,7 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public AccountRpcVO register(List<IdentityRegisterRpcReq> registerRpcReq) {
         AccountRpcVO mainAccount = null;
         for (int i = 0; i < registerRpcReq.size(); i++) {
@@ -208,7 +210,7 @@ public class AccountFacadeProvider implements AccountFacade {
             saveReq.setInviteAccountId(req.getInviteAccountId());
             saveReq.setMarketSupplierId(req.getMarketSupplierId());
             AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(req.getIdentity());
-            policy.customRegister(saveReq);
+            policy.register(saveReq);
             // 端默认身份(自助注册主账号)自动授本端超管; 非默认身份(如员工)由管理员分配, 不触发
             policy.autoBindDefaultSuperAdmin(account.getId());
 
@@ -390,5 +392,10 @@ public class AccountFacadeProvider implements AccountFacade {
         int maxDepth = Objects.isNull(query.getMaxDepth()) || query.getMaxDepth() < 1
                 ? Integer.MAX_VALUE : query.getMaxDepth();
         return inviteTreeDomain.countDescendants(query.getAncestorAccountId(), minDepth, maxDepth);
+    }
+
+    @Override
+    public String ensureMemberNo(AccountIdRpcQuery query) {
+        return memberRepository.ensureMemberNo(query.getAccountId());
     }
 }

@@ -12,7 +12,6 @@ import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
 import com.newzkl.platform.base.biz.account.model.req.MemberReq;
-import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +46,7 @@ public class MemberIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public IdentityRegisterRes customRegister(IdentityCustomSaveReq customSaveReq) {
+    public IdentityRegisterRes register(IdentityCustomSaveReq customSaveReq) {
         Long accountId = customSaveReq.getId();
         //注册角色
         MemberReq memberCommand = new MemberReq();
@@ -72,10 +71,9 @@ public class MemberIdentityPolicy extends AbsIdentityPolicy {
     }
 
     @Override
-    public boolean destroy(AccountVO accountVO, String destroyReason) {
+    public void delete(Long id) {
         // 移除会员身份: 删 member 行
-        memberRepository.memberDelete(Collections.singletonList(accountVO.getId()));
-        return true;
+        memberRepository.memberDelete(Collections.singletonList(id));
     }
 
     @Override

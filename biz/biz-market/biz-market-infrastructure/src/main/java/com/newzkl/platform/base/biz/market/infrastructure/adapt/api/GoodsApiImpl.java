@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.order.facade.FreightTemplateFacade;
 import com.newzkl.platform.base.biz.order.facade.model.freight.FreightTemplateRpcQuery;
 import com.newzkl.platform.base.biz.order.facade.model.freight.FreightTemplateRpcVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -99,9 +100,24 @@ public class GoodsApiImpl implements GoodsApi {
         spuRpcQuery.setSalePriceStart(marketGoodsQuery.getSalePriceL());
         spuRpcQuery.setSalePriceEnd(marketGoodsQuery.getSalePriceR());
         spuRpcQuery.setCategoryId(marketGoodsQuery.getCategoryId());
+        spuRpcQuery.setPlatformAuditFlag(marketGoodsQuery.getPlatformAuditFlag());
         // 未显式指定排序时按采购价倒序, 显式排序以请求为准
         spuRpcQuery.initSortField(SpuRpcQuery.SpuSortType.SALE_PRICE.getField(), true);
         return spuFacade.spuPage(spuRpcQuery);
+    }
+
+    @Override
+    public java.util.Set<Long> platformAuditedSpuIds(List<Long> spuIds) {
+        if (spuIds == null || spuIds.isEmpty()) {
+            return java.util.Set.of();
+        }
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setIdList(spuIds);
+        query.setPlatformAuditFlag(CommonEnum.YesOrNo.YES);
+        query.resetQueryList();
+        return spuFacade.spuPage(query).getRecords().stream()
+                .map(ApiSpuVO::getId)
+                .collect(Collectors.toSet());
     }
     /**
      * 批量查询商品运费模板

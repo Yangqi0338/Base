@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.goods.action.cmd.SpuCmd;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuService;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
+import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
@@ -18,6 +19,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockAddCommand
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuStateCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.MarketSimpleSpuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.PalletSelectCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -36,6 +38,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.auth.TenantChannelPolicy;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.List;
 
 /**
@@ -51,9 +57,19 @@ import java.util.List;
 public class SpuController {
 
     private final SpuDomain spuDomain;
+    private final SpuAssembler spuAssembler;
     private final SpuService spuService;
     private final GoodsQueryService goodsQueryService;
     private final SpuTagQueryService tagQueryService;
+
+    @Autowired(required = false)
+    private TenantChannelPolicy tenantChannelPolicy;
+
+    /** 市场候选条件由部署侧决定，A 侧没有平台复审列。 */
+    private void prepareMarketQuery(SpuQuery query) {
+        query.setState(SpuEnum.State.SALE);
+        query.setPlatformAuditFlag(tenantChannelPolicy == null ? null : CommonEnum.YesOrNo.YES);
+    }
 
     /**
      * 平台修改采购价
@@ -109,7 +125,7 @@ public class SpuController {
      * @param req 商品请求
      * @return 空结果
      */
-    @RoleLimit({AccountEnum.Identity.SUPPLIER})
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("spuUpdate")
     @FuncPermission("修改商品")
     public PlatformResult<Void> spuUpdate(@Validated @RequestBody SpuReq req) {
@@ -138,14 +154,15 @@ public class SpuController {
     /**
      * 货盘商品审核
      *
-     * @param spuDTO 商品请求
+     * @param spuVO 商品详情及调整后的 SKU 价格
      * @return 空结果
      */
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("palletSpuAudit")
     @FuncPermission("修改商品")
-    public PlatformResult<Void> palletSpuEdit(@RequestBody SpuDTO spuDTO) {
-        ThrowsException.isTrue(spuDTO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
+    public PlatformResult<Void> palletSpuEdit(@RequestBody SpuVO spuVO) {
+        ThrowsException.isTrue(spuVO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
+        SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
         spuDTO.setState(SpuEnum.State.PLATFORM_DOWN);
         // 编码由后端持有, 不接受入参覆盖
         spuDTO.setCode(null);
@@ -226,15 +243,14 @@ public class SpuController {
      *
      * <p>仅平台角色可用, 落库为外部供应链商品草稿。</p>
      *
-     * @param spuVO 商品视图对象
+     * @param command 货盘选品请求
      * @return 商品主键
      */
     @PostMapping("/palletSelectGoods")
     @FuncPermission("货盘选品")
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
-    public PlatformResult<Long> palletSelectGoods(@RequestBody SpuVO spuVO) {
-        spuVO.setChannelType(SpuEnum.ChannelType.OUT);
-        return PlatformResult.success(spuService.palletSelectGoods(spuVO));
+    public PlatformResult<Long> palletSelectGoods(@RequestBody PalletSelectCommand command) {
+        return PlatformResult.success(spuService.palletSelectGoods(command));
     }
 
     /**
@@ -247,7 +263,7 @@ public class SpuController {
      */
     @PostMapping("marketQueryAllSpu")
     public PlatformResult<Page<SpuVO>> marketQueryAllSpu(@RequestBody SpuQuery spuQuery) {
-        spuQuery.setState(SpuEnum.State.SALE);
+        prepareMarketQuery(spuQuery);
         return PlatformResult.success(tagQueryService.fill(spuDomain.querySpuPage(spuQuery)));
     }
 
@@ -261,7 +277,7 @@ public class SpuController {
      */
     @PostMapping("marketSearchAllSpu")
     public PlatformResult<Page<MarketSimpleSpuVO>> marketSearchAllSpu(@RequestBody SpuQuery spuQuery) {
-        spuQuery.setState(SpuEnum.State.SALE);
+        prepareMarketQuery(spuQuery);
         return PlatformResult.success(TransferUtils.transferPage(
                 tagQueryService.fill(spuDomain.querySpuPage(spuQuery)), MarketSimpleSpuVO.class));
     }

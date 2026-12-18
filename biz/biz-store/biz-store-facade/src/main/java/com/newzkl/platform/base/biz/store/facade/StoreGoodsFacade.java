@@ -81,6 +81,23 @@ public interface StoreGoodsFacade {
     Page<StoreGoodsDetailRpcVO> pageChannelSelectedSpu(ChannelSelectedSpuRpcQuery query);
 
     /**
+     * 为渠道商加入平台选品
+     *
+     * @param req 渠道商账号 ID 与 SPU ID 集合
+     */
+    void selectGoods(StoreGoodsSelectionRpcReq req);
+
+    /**
+     * 创建或刷新渠道待上架的零利润采购凭证
+     *
+     * @param req 渠道商账号、SPU 与授权商品的平台采购价，自有商品不传价格
+     */
+    void createZeroProfitStoreGoods(StoreGoodsZeroProfitRpcReq req);
+
+    /** 按渠道和原始商品 ID 查询已有零利润采购凭证的 SPU 子集。 */
+    List<Long> purchaseVoucherSpuIds(ChannelGoodsRpcQuery query);
+
+    /**
      * 批量查询渠道商选品 SPU 下的 SKU 行。
      *
      * @param query 渠道商账号 ID 和选品 SPU 行 ID 列表
@@ -142,4 +159,7 @@ public interface StoreGoodsFacade {
      */
     void cancelSelected(CancelSelectedRpcReq req);
 
+
+    /** 反查渠道自己的铺货凭证，包含未上架记录。 */
+    List<Long> selectedChannelIds(SpuIdRpcReq req);
 }

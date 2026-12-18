@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.user.application.relation.service.impl;
 
+import com.newzkl.platform.base.biz.user.domain.adapt.api.CollectEventApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserCollectionRepository;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -54,11 +55,14 @@ class UserCollectionServiceImplTest {
     @Mock
     private StoreGoodsApi storeGoodsApi;
 
+    @Mock
+    private CollectEventApi collectEventApi;
+
     private UserCollectionServiceImpl userCollectionService;
 
     @BeforeEach
     void setUp() {
-        userCollectionService = new UserCollectionServiceImpl(userCollectionRepository, storeGoodsApi);
+        userCollectionService = new UserCollectionServiceImpl(userCollectionRepository, storeGoodsApi, collectEventApi);
     }
 
     @Test

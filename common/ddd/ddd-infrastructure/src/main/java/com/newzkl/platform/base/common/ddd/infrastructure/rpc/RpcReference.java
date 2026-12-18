@@ -27,12 +27,9 @@ public @interface RpcReference {
     /**
      * 是否必须存在可注入的 provider
      *
-     * <p>默认 false: 单体阶段部分域 facade 未迁全(如 biz-goods SPU 级), 缺 provider 时留空引用不阻塞启动;
-     * 置 true 则缺 provider 直接抛异常</p>
-     *
      * @return 是否强制要求 provider 存在
      */
-    boolean required() default false;
+    boolean required() default true;
 
     /**
      * 注入模式

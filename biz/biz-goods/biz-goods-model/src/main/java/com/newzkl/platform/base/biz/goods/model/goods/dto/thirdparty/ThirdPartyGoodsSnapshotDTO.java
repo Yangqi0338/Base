@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import lombok.Data;
@@ -21,6 +22,9 @@ public class ThirdPartyGoodsSnapshotDTO implements Serializable {
      * 外部商品ID
      */
     private String outSpuId;
+
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    private PlatformTypeEnum platformType;
 
     /**
      * 外部商品上下架状态 0 已上架 1 已下架

@@ -17,6 +17,9 @@ import java.time.LocalDateTime;
  */
 @Data
 public class MemberVO extends BaseRes {
+    /** 会员编号，注销后永久保留。 */
+    private String memberNo;
+
 
     /**
      * 用户名称

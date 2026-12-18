@@ -92,6 +92,23 @@ public interface MarketRepository {
     void createMarketSupplier(MarketChannelRelationDTO relation);
 
     /**
+     * 判断市场商品关系是否存在
+     *
+     * @param marketId 市场 ID
+     * @param spuId    SPU ID
+     * @return true=存在
+     */
+    boolean existsMarketGoods(Long marketId, Long spuId);
+
+    /**
+     * 创建市场商品关系
+     *
+     * @param marketId 市场 ID
+     * @param spuId    SPU ID
+     */
+    void createMarketGoods(Long marketId, Long spuId);
+
+    /**
      * 解除指定供应商与市场的绑定
      *
      * @param marketId 市场 ID

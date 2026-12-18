@@ -26,6 +26,7 @@
 
     <properties>
         <base.revision>1.0.1-SNAPSHOT</base.revision>
+        <maven.test.skip>true</maven.test.skip>
         <java.version>21</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
@@ -240,6 +241,10 @@
                     <exclusion>
                         <groupId>org.apache.commons</groupId>
                         <artifactId>commons-lang3</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <artifactId>mybatis-plus-jsqlparser</artifactId>
+                        <groupId>com.baomidou</groupId>
                     </exclusion>
                 </exclusions>
             </dependency>

@@ -1,12 +1,13 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
-import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
+import com.newzkl.platform.base.biz.goods.domain.spi.ThirdPartyGoodsRecordProcessor;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
@@ -18,6 +19,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuExpandVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuSaleAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +28,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 
@@ -63,21 +64,20 @@ class SpuDomainImplThirdPartySyncTest {
     @Mock
     private DictApi dictApi;
     @Mock
-    private ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
+    private ThirdPartyGoodsRecordProcessor goodsProcessor;
 
     private SpuDomainImpl spuDomain;
 
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsPalletApiProvider,
-                SpuDomainImplTestSupport.spuAssembler());
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsProcessor);
     }
 
     @Test
     @DisplayName("覆盖会订货字段并保留平台字段")
     void syncsThirdPartyFieldsAndKeepsPlatformFields() {
-        when(spuRepository.spuId(SpuEnum.ChannelType.OUT, "hdh-1")).thenReturn(10L);
+        when(spuRepository.spuId(SpuEnum.ChannelType.OUT, "hdh-1", PlatformTypeEnum.HUI_DING_HUO)).thenReturn(10L);
         when(spuRepository.detail(10L)).thenReturn(currentSpu());
         when(spuRepository.skuVOList(any())).thenReturn(List.of(currentSku()));
 
@@ -89,6 +89,8 @@ class SpuDomainImplThirdPartySyncTest {
                 .filter(it -> it.getSkuList() != null)
                 .reduce((left, right) -> right)
                 .orElseThrow();
+        assertEquals(SpuEnum.State.PLATFORM_DOWN, saved.getState());
+        assertEquals(PalletGoodsEnum.OutState.ON_SHELF, saved.getOutState());
         assertEquals("新名称", saved.getName());
         assertEquals("新标题", saved.getTitle());
         assertEquals(1L, saved.getCategoryId());
@@ -103,14 +105,14 @@ class SpuDomainImplThirdPartySyncTest {
         assertEquals(3300, sku.getSupplyPrice().getCent());
         assertEquals(109900, sku.getMarketPrice().getCent());
         assertEquals("CODE-1", sku.getItemCode());
-        assertEquals(1, sku.getExpand().getSalesStatus());
+        assertEquals(PalletGoodsEnum.OutState.ON_SHELF, sku.getExpand().getSalesStatus());
         verify(distributionApi).refreshSnapshot(10L);
     }
 
     @Test
     @DisplayName("快照缺失的本地 SKU 置不可售且不删除")
     void marksMissingSkuUnavailable() {
-        when(spuRepository.spuId(SpuEnum.ChannelType.OUT, "hdh-1")).thenReturn(10L);
+        when(spuRepository.spuId(SpuEnum.ChannelType.OUT, "hdh-1", PlatformTypeEnum.HUI_DING_HUO)).thenReturn(10L);
         when(spuRepository.detail(10L)).thenReturn(currentSpu());
         when(spuRepository.skuVOList(any())).thenReturn(List.of(currentSku()));
 
@@ -129,7 +131,7 @@ class SpuDomainImplThirdPartySyncTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(100L, retained.getId());
-        assertEquals(0, retained.getExpand().getSalesStatus());
+        assertEquals(PalletGoodsEnum.OutState.OFF_SHELF, retained.getExpand().getSalesStatus());
         assertEquals(5000, retained.getSalePrice().getCent());
     }
 
@@ -140,7 +142,7 @@ class SpuDomainImplThirdPartySyncTest {
         snapshot.setSkuList(null);
         spuDomain.syncThirdPartyGoods(snapshot);
 
-        verify(spuRepository, never()).spuId(any(), any());
+        verify(spuRepository, never()).spuId(any(), any(), any());
         verify(spuRepository, never()).spuUpdate(any());
     }
 
@@ -149,6 +151,7 @@ class SpuDomainImplThirdPartySyncTest {
         spu.setId(10L);
         spu.setChannelType(SpuEnum.ChannelType.OUT);
         spu.setOutSpuId("hdh-1");
+        spu.setPlatformType(PlatformTypeEnum.HUI_DING_HUO);
         spu.setState(SpuEnum.State.PLATFORM_DOWN);
         spu.setName("旧名称");
         spu.setCategoryId(1L);
@@ -183,7 +186,8 @@ class SpuDomainImplThirdPartySyncTest {
     private ThirdPartyGoodsSnapshotDTO snapshot() {
         ThirdPartyGoodsSnapshotDTO snapshot = new ThirdPartyGoodsSnapshotDTO();
         snapshot.setOutSpuId("hdh-1");
-//        snapshot.setOutState(1);
+        snapshot.setPlatformType(PlatformTypeEnum.HUI_DING_HUO);
+        snapshot.setOutState(PalletGoodsEnum.OutState.ON_SHELF);
         snapshot.setName("新名称");
         snapshot.setOriginalName("新标题");
         snapshot.setImageList(List.of("https://img.example.com/1.jpg"));
@@ -201,7 +205,7 @@ class SpuDomainImplThirdPartySyncTest {
         channel.setChannelType("1101");
         channel.setSupplyPrice(Money.of(3300));
         channel.setMarketPrice(Money.of(109900));
-//        channel.setSalesStatus(1);
+        channel.setSalesStatus(PalletGoodsEnum.OutState.ON_SHELF);
         channel.setItemCode("CODE-1");
         channel.setMinBuyNum(2);
         sku.setChannels(List.of(channel));

@@ -8,16 +8,21 @@ import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.BlockAttackInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.DynamicTableNameInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
 import com.newzkl.platform.base.common.core.mybatis.handler.JsonColumnObjectMapper;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * MyBatis-Plus 全局配置，注册分页插件、SQL打印拦截器及动态表名处理器
  */
+@Slf4j
 @Configuration
 public class MybatisPlusConfig implements InitializingBean {
 
@@ -51,12 +56,22 @@ public class MybatisPlusConfig implements InitializingBean {
      * @return MybatisPlusInterceptor 实例
      */
     @Bean
-    public MybatisPlusInterceptor mybatisPlusInterceptor() {
+    public MybatisPlusInterceptor mybatisPlusInterceptor(
+            ObjectProvider<TenantLineHandler> tenantLineHandlerProvider) {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
 
         // 动态表名
         DynamicTableNameInnerInterceptor tableNameInterceptor = new DynamicTableNameInnerInterceptor(MybatisPlusConfig::buildTableName);
         interceptor.addInnerInterceptor(tableNameInterceptor);
+
+        // 租户隔离: 只有显式提供 TenantLineHandler 的入口才启用
+        TenantLineHandler tenantLineHandler = tenantLineHandlerProvider.getIfAvailable();
+        if (tenantLineHandler != null) {
+            interceptor.addInnerInterceptor(new TenantLineInnerInterceptor(tenantLineHandler));
+            log.info("[MybatisPlusConfig] tenant line interceptor enabled: {}", tenantLineHandler.getClass().getName());
+        } else {
+            log.warn("[MybatisPlusConfig] tenant line handler missing, tenant interceptor disabled");
+        }
 
         // 添加分页插件
         PaginationInnerInterceptor paginationInterceptor = new PaginationInnerInterceptor();

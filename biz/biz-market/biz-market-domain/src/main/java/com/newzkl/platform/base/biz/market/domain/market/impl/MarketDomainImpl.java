@@ -25,14 +25,17 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.GoodsSalesSummary;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
+import com.newzkl.platform.base.common.ddd.model.auth.TenantChannelPolicy;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum.MarketTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +49,10 @@ public class MarketDomainImpl implements MarketDomain {
 
     private final MarketRepository marketRepository;
 
+    /** 仅 P 侧装配，A 侧的渠道均为内部渠道。 */
+    @Autowired(required = false)
+    private TenantChannelPolicy tenantChannelPolicy;
+
     /** 市场 DTO → 对外视图装配器 */
     private final MarketAssembler marketAssembler;
 
@@ -54,13 +61,14 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsQuery query) {
+        query.setRequirePlatformAudit(tenantChannelPolicy != null);
         return marketRepository.queryMarketGoods(query);
     }
 
     @Override
     public Page<MarketRes> queryMarketList(MarketQuery query) {
         Page<MarketRes> page = TransferUtils.transferPage(marketRepository.queryMarketList(query), marketAssembler::req2VO);
-        fillSellAmount(page.getRecords());
+        this.fillSellAmount(page.getRecords());
         return page;
     }
 
@@ -118,12 +126,63 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public void saveMarket(MarketDTO marketDTO) {
+        ThrowsException.isNull(marketDTO, BaseErrorCode.PARAM, "市场数据不能为空");
+        if (marketDTO.getId() != null) {
+            this.updateMarket(marketDTO);
+            return;
+        }
+        MarketTypeEnum type = this.manualMarketType(marketDTO.getMarketType());
+        ThrowsException.isTrue(tenantChannelPolicy == null && type != MarketTypeEnum.GENERAL,
+                BaseErrorCode.PARAM, "当前平台仅可新建普通市场");
+        marketDTO.setMarketType(type);
         marketRepository.saveMarket(marketDTO);
     }
 
     @Override
     public void updateMarket(MarketDTO marketDTO) {
+        ThrowsException.isNull(marketDTO, BaseErrorCode.PARAM, "市场数据不能为空");
+        MarketTypeEnum type = this.loadManualMarketType(marketDTO.getId());
+        ThrowsException.isTrue(marketDTO.getMarketType() != null && marketDTO.getMarketType() != type,
+                BaseErrorCode.PARAM, "不允许修改市场类型");
+        marketDTO.setMarketType(type);
         marketRepository.updateMarket(marketDTO);
+    }
+
+    private MarketTypeEnum loadManualMarketType(Long marketId) {
+        ThrowsException.isNull(marketId, BaseErrorCode.PARAM, "市场ID不能为空");
+        MarketDTO market = marketRepository.queryMarket(marketId);
+        ThrowsException.isNull(market, BaseErrorCode.NODATA, "市场不存在");
+        return this.manualMarketType(market.getMarketType());
+    }
+
+    private MarketTypeEnum manualMarketType(MarketTypeEnum type) {
+        ThrowsException.isTrue(type == MarketTypeEnum.EXCLUSIVE, BaseErrorCode.PARAM, "专属市场由系统维护");
+        ThrowsException.isTrue(type == MarketTypeEnum.AUTHORIZED && tenantChannelPolicy == null,
+                BaseErrorCode.PARAM, "仅总平台可管理授权市场");
+        return type == null ? MarketTypeEnum.GENERAL : type;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createExclusiveMarket(MarketDTO market, Long channelId) {
+        ThrowsException.isNull(market, BaseErrorCode.PARAM, "市场数据不能为空");
+        ThrowsException.isTrue(market.getId() != null, BaseErrorCode.PARAM, "专属市场不允许指定ID");
+        ThrowsException.isNull(channelId, BaseErrorCode.PARAM, "渠道账号不能为空");
+        ThrowsException.isFalse(this.isTenantChannel(channelId), BaseErrorCode.PARAM, "专属市场仅限租户渠道");
+        market.setMarketType(MarketTypeEnum.EXCLUSIVE);
+        // 通用计数更新会过滤专属市场，首条绑定随市场一起初始化。
+        market.setSubBindNum(1);
+        marketRepository.saveMarket(market);
+        MarketChannelRelationDTO relation = new MarketChannelRelationDTO();
+        relation.setMarketId(market.getId());
+        relation.setUserId(channelId);
+        relation.setState(CommonEnum.YesOrNo.YES);
+        marketRepository.createMarketBind(relation);
+        return market.getId();
+    }
+
+    private boolean isTenantChannel(Long channelId) {
+        return tenantChannelPolicy != null && tenantChannelPolicy.isTenantChannel(channelId);
     }
 
     /**
@@ -147,6 +206,13 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long appChannelBindMarket(ClientBindMarketReq req) {
+        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "渠道账号不能为空");
+        MarketTypeEnum type = this.loadManualMarketType(req.getMarketId());
+        if (type == MarketTypeEnum.GENERAL) {
+            ThrowsException.isTrue(this.isTenantChannel(req.getUserId()), BaseErrorCode.PARAM, "普通市场仅限内部渠道");
+        } else if (type == MarketTypeEnum.AUTHORIZED) {
+            ThrowsException.isFalse(this.isTenantChannel(req.getUserId()), BaseErrorCode.PARAM, "授权市场仅限租户渠道");
+        }
         req.setBindType(AccountEnum.Identity.CHANNEL);
         return this.bindMarket(req);
     }
@@ -162,6 +228,16 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     public void createMarketSupplier(MarketChannelRelationDTO relation) {
         marketRepository.createMarketSupplier(relation);
+    }
+
+    @Override
+    public boolean existsMarketGoods(Long marketId, Long spuId) {
+        return marketRepository.existsMarketGoods(marketId, spuId);
+    }
+
+    @Override
+    public void createMarketGoods(Long marketId, Long spuId) {
+        marketRepository.createMarketGoods(marketId, spuId);
     }
 
     @Override
@@ -203,8 +279,8 @@ public class MarketDomainImpl implements MarketDomain {
         marketQuery.setMarketName(req.getMarketName());
         marketQuery.setCategoryId(req.getCategoryId());
         return marketRepository.queryMarketList(marketQuery).getRecords().stream()
-                .sorted(bindMarketComparator(req))
-                .map(market -> toBindMarketVO(marketIdToBindId.get(market.getId()), market))
+                .sorted(this.bindMarketComparator(req))
+                .map(market -> this.toBindMarketVO(marketIdToBindId.get(market.getId()), market))
                 .collect(Collectors.toList());
     }
 
@@ -244,7 +320,7 @@ public class MarketDomainImpl implements MarketDomain {
         vo.setMarketDesc(market.getMarketDesc());
         vo.setGoodsNum(market.getGoodsNum());
         vo.setSubBindNum(market.getSubBindNum());
-        vo.setMarketType(market.getMarketType() == null ? null : market.getMarketType().getCode());
+        vo.setMarketType(market.getMarketType());
         return vo;
     }
 
@@ -318,8 +394,33 @@ public class MarketDomainImpl implements MarketDomain {
     public List<MarketRpcVO> queryAccountBindMarket(Long accountId) {
         BindMarketListReq req = new BindMarketListReq();
         req.setBindAccountId(accountId);
-        List<BindMarketVO> list = queryBindMarket(req);
+        List<BindMarketVO> list = this.queryBindMarket(req);
         return TransferUtils.transfers(list, MarketRpcVO.class);
     }
 
+    @Override
+    public Long queryExclusiveMarketId(Long channelId) {
+        if (channelId == null) {
+            return null;
+        }
+        MarketRelationQuery bindQuery = new MarketRelationQuery();
+        bindQuery.setTargetId(channelId);
+        bindQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        List<Long> marketIds = marketRepository.bindList(bindQuery).stream()
+                .map(MarketChannelRelationDTO::getMarketId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollUtil.isEmpty(marketIds)) {
+            return null;
+        }
+        MarketQuery query = new MarketQuery();
+        query.resetQueryList();
+        query.setIdList(marketIds);
+        query.setMarketType(MarketEnum.MarketTypeEnum.EXCLUSIVE);
+        return marketRepository.queryMarketList(query).getRecords().stream()
+                .map(MarketDTO::getId)
+                .findFirst()
+                .orElse(null);
+    }
 }

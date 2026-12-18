@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.repository;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
@@ -11,6 +12,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
 * spu
@@ -166,7 +168,7 @@ public interface SpuRepository {
 
     <T> List<T> spuList(SpuQuery spuQuery, Class<T> clazz);
 
-    Long spuId(SpuEnum.ChannelType channelType, String outSpuId);
+    Long spuId(SpuEnum.ChannelType channelType, String outSpuId, PlatformTypeEnum platformType);
 
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
 
@@ -207,4 +209,6 @@ public interface SpuRepository {
      */
     SkuDTO findSkuById(Long skuId);
 
+    /** 查询指定平台的外部商品引用，仅返回本地运费模板 ID 和上游商品 ID。 */
+    List<SpuDTO> listByFreightTemplateIds(Set<Long> templateIds, PlatformTypeEnum platformType);
 }

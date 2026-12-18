@@ -92,6 +92,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
     private final PurseApi purseApi;
+    private final AccountApi accountApi;
     /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
     @Autowired(required = false)
     private List<OrderBizExt> orderBizExtList = List.of();
@@ -274,7 +275,7 @@ public class OrderDomainImpl implements OrderDomain {
             return;
         }
         localMessageApi.publishOrderDelivered(order.getId(), order.getOrderNo(), order.getSupplierId(),
-                LocalDateTime.now());
+                order.getStoreId(), LocalDateTime.now(), order.getChannelId());
     }
 
     /**
@@ -1095,6 +1096,7 @@ public class OrderDomainImpl implements OrderDomain {
         event.setChannelId(order.getChannelId());
         event.setOrderType(order.getOrderType());
         event.setSignedAt(signedAtOf(track));
+        event.setStoreId(order.getStoreId());
         localMessageApi.publishOrderSigned(event);
         return true;
     }
@@ -1443,6 +1445,7 @@ public class OrderDomainImpl implements OrderDomain {
         orderExt.setLocalGoods(data.getLocalGoods());
         orderExt.setOutGoods(data.getOutGoods());
         AccountInfo member = SecurityUtils.getInfo();
+        orderExt.setMemberNo(accountApi.ensureMemberNo(order.getMemberId()));
         orderExt.setMemberName(member.getNickname());
         orderExt.setMemberPhone(member.getPhone());
         orderExt.setMemberHead(member.getHead());

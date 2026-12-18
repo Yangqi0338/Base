@@ -1,44 +1,33 @@
 package com.newzkl.platform.base.common.ddd.model.enums.order;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.stream.Stream;
 
 /**
- * @Description: 订单相关枚举
- * @Author: niu
- * @Date: 2023/4/27 17:01
+ * 三方订单相关枚举
  */
 public class ThirdPartyOrderEnum {
 
-
     /**
-     * 平台类型枚举(三方平台)
+     * 直接供货平台
      */
     @Getter
     @AllArgsConstructor
-    public enum PlatformTypeEnum {
-        /**
-         * 会订货
-         */
+    public enum PlatformTypeEnum implements IEnum<String> {
+        /** 会订货 */
         HUI_DING_HUO("HUI_DING_HUO", "会订货"),
         /** 乐态 */
-        LE_TAI("LE_TAI", "乐态"),
-        ;
+        LE_TAI("LE_TAI", "乐态");
 
+        @EnumValue
+        @JsonValue
         private final String code;
-
-        private final String description;
-
-        public static PlatformTypeEnum getByCode(String code) {
-            for (PlatformTypeEnum type : PlatformTypeEnum.values()) {
-                if (type.getCode().equals(code)) {
-                    return type;
-                }
-            }
-            throw new IllegalArgumentException("未知的平台类型: " + code);
-        }
+        private final String value;
     }
 
     /**
@@ -91,6 +80,9 @@ public class ThirdPartyOrderEnum {
 
         /** 补偿重推 */
         String COMPENSATION = "compensation";
+
+        /** 售后申请 */
+        String AFTER_SALE = "afterSale";
 
         /** 开发者回调通知 */
         String NOTIFY = "notify";

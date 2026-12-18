@@ -24,6 +24,25 @@ public interface StoreDomain {
 
     StoreDTO getStoreByChannelId(Long channelId);
 
+    /**
+     * 查询渠道商名下门店列表
+     *
+     * <p>按归属渠道商过滤, 供跨域解析门店上下文(门店级统计的单店默认/多店必传校验)</p>
+     *
+     * @param channelId 渠道商账号ID
+     * @return 门店列表, 无门店返回空列表
+     */
+    List<StoreDTO> storeListByChannel(Long channelId);
+
+    /**
+     * 查询平台门店总数
+     *
+     * <p>当前值直查, 供数字门店开通数展示</p>
+     *
+     * @return 门店总数
+     */
+    long storeCount();
+
     Page<StoreSearchRes> storeSearchPage(StoreQuery query);
 
 

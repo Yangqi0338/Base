@@ -4,11 +4,11 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketRelationService;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
-import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.ChannelDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
+import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketRelationVO;
@@ -17,9 +17,9 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
-import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,13 +32,13 @@ import java.util.Map;
  * @author KC
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class MarketRelationServiceImpl implements MarketRelationService {
 
     private final ChannelApi channelApi;
     private final SupplierApi supplierApi;
     private final MarketDomain marketDomain;
-    private final FinanceApi financeApi;
 
     /**
      * {@inheritDoc}
@@ -72,7 +72,7 @@ public class MarketRelationServiceImpl implements MarketRelationService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void bindSupplierMarkets(Long channelId, Long supplierId) {
+    public void bindChannelToSupplierMarkets(Long channelId, Long supplierId) {
         List<MarketChannelRelationDTO> supplierMarkets = marketDomain.querySupplierMarkets(supplierId);
         if (CollUtil.isNotEmpty(supplierMarkets)) {
             for (MarketChannelRelationDTO supplierMarket : supplierMarkets) {
@@ -82,7 +82,28 @@ public class MarketRelationServiceImpl implements MarketRelationService {
                 marketDomain.appChannelBindMarket(req);
             }
         }
-        financeApi.savePalletScope(channelId, ChannelEnum.PalletScope.BIND_MARKET);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createExclusiveMarket(MarketDTO market, Long channelId) {
+        return marketDomain.createExclusiveMarket(market, channelId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void publishSpuToExclusiveMarket(Long channelId, Long spuId) {
+        ThrowsException.isNull(channelId, BaseErrorCode.PARAM, "渠道账号ID不能为空");
+        ThrowsException.isNull(spuId, BaseErrorCode.PARAM, "SPU ID不能为空");
+        Long marketId = marketDomain.queryExclusiveMarketId(channelId);
+        if (marketId == null) {
+            log.warn("[MarketRelation] 渠道 {} 未找到专属市场, SPU {}", channelId, spuId);
+            return;
+        }
+        if (marketDomain.existsMarketGoods(marketId, spuId)) {
+            return;
+        }
+        marketDomain.createMarketGoods(marketId, spuId);
     }
 
     /**

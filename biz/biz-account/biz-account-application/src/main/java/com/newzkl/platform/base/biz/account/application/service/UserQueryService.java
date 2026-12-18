@@ -1,26 +1,12 @@
 package com.newzkl.platform.base.biz.account.application.service;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.account.model.req.*;
-import com.newzkl.platform.base.biz.account.model.res.*;
-import com.newzkl.platform.base.biz.account.model.vo.*;
-
-import java.util.List;
+import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
 
 /**
  * @author muc_fang
- * @Description:
- 
+ * @Description: 会员查询服务(saas/1.0 移植版, 仅保留数字底座存证所需 memberVO; 1.0 全量版的 supplier 系方法依赖的 SupplierClientDomain saas 已移除)
  */
 public interface UserQueryService {
-
-    /**
-     * 账号视图 by 邀请码
-     *
-     * @param yqm
-     * @return
-     */
-    AccountVO accountByYqm(String yqm);
 
     /**
      * member详情
@@ -29,13 +15,4 @@ public interface UserQueryService {
      * @return
      */
     MemberVO memberVO(Long memberId);
-
-
-    SupplierVO supplierVO(Long supplierId);
-
-    /**
-     * 运营商供应商分页
-     */
-
-    Page<SupplierRes> supplierPage(SupplierQuery query);
 }

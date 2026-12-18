@@ -12,15 +12,6 @@ import java.util.List;
 public interface SpuCategoryService {
 
     /**
-     * 分类绑定行业
-     *
-     * @param industryId
-     * @param categoryId
-     * @param bind
-     */
-    void bindIndustry(Long industryId, Long categoryId, boolean bind);
-
-    /**
      * 绑定品牌
      *
      * @param categoryId

@@ -7,7 +7,7 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 /**
- * 市场关系出站端口实现
+ * 渠道商市场关系适配器
  */
 @Component("accountMarketApi")
 public class MarketApiImpl implements MarketApi {
@@ -16,10 +16,10 @@ public class MarketApiImpl implements MarketApi {
     private MarketRelationFacade marketRelationFacade;
 
     @Override
-    public void bindSupplierMarkets(Long channelId, Long supplierId) {
+    public void bindChannelToSupplierMarkets(Long channelId, Long supplierId) {
         MarketChannelBindRpcReq req = new MarketChannelBindRpcReq();
         req.setChannelId(channelId);
         req.setSupplierId(supplierId);
-        marketRelationFacade.bindSupplierMarkets(req);
+        marketRelationFacade.bindChannelToSupplierMarkets(req);
     }
 }

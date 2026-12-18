@@ -1,9 +1,8 @@
 package com.newzkl.platform.base.biz.account.facade.model;
 
 
-
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.facade.FacadePageQuery;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -15,7 +14,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class SupplierRpcQuery extends BizPageQuery {
+public class SupplierRpcQuery extends FacadePageQuery {
 
     /**
      * 状态 (查询)
@@ -71,6 +70,4 @@ public class SupplierRpcQuery extends BizPageQuery {
      * 企业区域
      */
     private Long companyAreaCode;
-
-
 }

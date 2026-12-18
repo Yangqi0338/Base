@@ -9,9 +9,10 @@ import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * 商品出站端口（market 域调用 goods 域）
+ * 商品出站端口（market 调用 goods）
  *
  * @author KC
  */
@@ -28,7 +29,7 @@ public interface GoodsApi {
     List<ApiSkuVO> skuList(Long goodsId);
 
     /**
-     * 按主键批量查询SPU, 不附加当前登录身份范围
+     * 按主键批量查询 SPU, 返回当前登录数据范围
      */
     List<ApiSpuVO> spuListByIds(List<Long> goodsIdList);
 
@@ -43,10 +44,19 @@ public interface GoodsApi {
     /**
      * 按条件查询 SPU 列表（分页）
      *
-     * @param spuQuery 查询条件（含分页、名称过滤等）
+     * @param spuQuery 查询条件（分页、名称过滤等）
      * @return SPU 列表
      */
     Page<ApiSpuVO> spuSalePage(MarketGoodsQuery spuQuery);
+
+    /**
+     * 查询已通过平台审核的 SPU ID 子集
+     *
+     * @param spuIds SPU ID 列表
+     * @return 已平台审核的 SPU ID
+     */
+    Set<Long> platformAuditedSpuIds(List<Long> spuIds);
+
     /**
      * 批量查询商品运费模板
      *

@@ -16,6 +16,11 @@ public interface MQ {
         String STORE_GOODS_MARKET_ACTIVITY = "store:goods:market-activity";
         String STORE_GOODS_MARKET_ACTIVITY_BI_MESSAGE = "store-goods-market-activity-bi-message";
 
+        /**
+         * 门店创建成功(数字底座门店主体统计, 事件负载: storeId + occurredAt)
+         */
+        String STORE_ENTER = "store:enter";
+        String STORE_ENTER_BI_MESSAGE = "store-enter-bi-message";
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
         /** 市场域: 支付成功累计市场总销量 */
         String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
@@ -148,6 +153,12 @@ public interface MQ {
         String BLOCKCHAIN_VERIFY = "blockchain:verify";
         String BLOCKCHAIN_VERIFY_BI_MESSAGE = "blockchain-verify-bi-message";
         /**
+         * 数据集存证(会员/行为免费存证, 会员注册与档案更新、C 端行为上报同事务投递, 与 BizType.event 同源)
+         */
+        String MEMBER_DATASET_REGISTER = "member:dataset:register";
+        String MEMBER_DATASET_UPDATE = "member:dataset:update";
+        String BEHAVIOR_DATASET = "user:behavior:dataset";
+        /**
          * 库存变更
          */
         String STOCK_CHANGE = "stock:change";
@@ -234,6 +245,11 @@ public interface MQ {
         String GOODS_SKU_DELETE_EVENT = "goods:sku:delete";
         String GOODS_SKU_DELETE_EVENT_BI_MESSAGE = "goods-sku-delete-bi-message";
         /**
+         * 商品:门店商品收藏成功(收藏动作成功后投递, 事件负载: 收藏记录 + 归属门店/渠道商 + 收藏时间, 取消收藏不投递)
+         */
+        String GOODS_COLLECT = "goods:collect";
+        String GOODS_COLLECT_BI_MESSAGE = "goods-collect-bi-message";
+        /**
          * 商品:SKU 价格变更
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
@@ -262,6 +278,10 @@ public interface MQ {
          */
         String ORDER_LOGISTICS_SIGNED = "order:logistics:signed";
         /**
+         * 订单:物流签收 BI 消费组(同 tag 唯一 BI 消费组, 门店履约节点统计)
+         */
+        String ORDER_LOGISTICS_SIGNED_BI_MESSAGE = "order-logistics-signed-bi-message";
+        /**
          * AI 生成任务:生图/生视频任务创建成功后投递(一次任务一条, 供 BI 统计调用次数)
          */
         String AI_GENERATE_EVENT = "ai:generate";
@@ -272,11 +292,20 @@ public interface MQ {
         String AI_TASK_FINISH_EVENT = "ai:task:finish";
         String AI_TASK_FINISH_BI_MESSAGE = "ai-task-finish-bi-message";
         /**
-         * 证书中心:证书签发(六类证书模板统一投递, 负载含证书编号 certNo)
+         * 证书中心:证书签发(审核通过投递, 负载含申请单 id)
          *
-         * <p>预留 tag: 证书业务落地后由签发动作投递, 上链存证节点已按此 tag 预埋</p>
+         * <p>负载 CertificateIssuedEvent: 申请单 id + 证书类型; 上链存证节点 CERTIFICATE_ISSUE
+         * 按此 tag 路由, 证书编号由发送侧钩子按存证摘要哈希落 cert_no</p>
          */
         String CERTIFICATE_ISSUED = "certificate:issued";
+        /**
+         * 商品:渠道商选品(铺货落快照后投递, 负载含铺货行 id + 渠道商账号, 重复铺货不投递)
+         */
+        String GOODS_DISTRIBUTION_EVENT = "goods:distribution";
+        /**
+         * 商品:信息修改审核通过(仅 spuUpdate 工单审批通过投递, 负载含工单 id)
+         */
+        String GOODS_SPU_MODIFY_AUDIT_PASS = "goods:spu:modify:audit:pass";
         String STORE_STYLE_TEMPLATE_CREATE = "store-style-template:create";
         String STORE_STYLE_TEMPLATE_USE = "store-style-template:use";
         String STORE_STYLE_TEMPLATE_CREATE_MESSAGE = "store-style-template-create-message";

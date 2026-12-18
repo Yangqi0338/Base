@@ -30,6 +30,14 @@ public interface AccountApi {
     List<Long> queryMember(String nickname);
 
     /**
+     * 获取会员编号，尚未分配时由账户域生成。
+     *
+     * @param accountId 会员账户 ID
+     * @return 会员编号
+     */
+    String ensureMemberNo(Long accountId);
+
+    /**
      * 获取账号信息
      *
      * @param id

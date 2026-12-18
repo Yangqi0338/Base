@@ -19,6 +19,10 @@ public class AppBindMarketGoodsQuery extends PageQuery {
      */
     private Long goodsId;
 
+    /** 由市场域按部署侧设置，客户端不可指定。 */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean requirePlatformAudit;
+
     /**
      * 商品名称
      */

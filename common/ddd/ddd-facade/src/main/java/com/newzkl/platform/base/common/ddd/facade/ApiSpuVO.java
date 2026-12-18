@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum.PlatformTypeEnum;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -21,6 +22,13 @@ import java.util.List;
  */
 @Data
 public class ApiSpuVO implements Serializable {
+    /**
+     * 是否授权商品：false=普通/自有商品，true=授权市场分发的其他渠道商品
+     *
+     * <p>同一商品同时属于自有和授权时按普通商品处理。</p>
+     */
+    private Boolean authorized = Boolean.FALSE;
+
     /**
      * 当前访问者有权查看的商品标签
      */
@@ -124,6 +132,9 @@ public class ApiSpuVO implements Serializable {
      */
     private String outSpuId;
 
+    /** 直接供货平台，区别于 SKU 的价格渠道。 */
+    private PlatformTypeEnum platformType;
+
     /**
      * 销售属性: 如: 颜色,尺码
      */
@@ -196,6 +207,8 @@ public class ApiSpuVO implements Serializable {
      * 归属人
      */
     private Long accountId;
+    /** 自有供应商经营行业名称。 */
+    private String industryName;
     private Money salePrice;
 
     /**

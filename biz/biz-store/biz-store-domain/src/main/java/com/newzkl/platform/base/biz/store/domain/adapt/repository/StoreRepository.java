@@ -19,6 +19,15 @@ public interface StoreRepository {
     Page<StoreDTO> storePage(StoreQuery storeQueryReq);
 
     /**
+     * 查询平台门店总数
+     *
+     * <p>当前值直查, 供数字门店开通数展示</p>
+     *
+     * @return 门店总数
+     */
+    long storeCount();
+
+    /**
      * 原子累加门店累计总销量
      *
      * <p>只增不减, 退款不处理; {@code delta <= 0} 不执行</p>

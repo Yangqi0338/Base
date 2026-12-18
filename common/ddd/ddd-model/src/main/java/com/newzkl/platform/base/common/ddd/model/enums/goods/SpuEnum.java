@@ -40,10 +40,6 @@ public class SpuEnum {
         @JsonValue
         private final Integer code;
         private final String value;
-
-        public static SpuChannelSource findByCode(Integer code) {
-            return Arrays.stream(SpuChannelSource.values()).filter(it -> it.getCode().equals(code)).findFirst().orElse(null);
-        }
     }
 
     @Getter
