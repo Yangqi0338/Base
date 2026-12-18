@@ -43,6 +43,8 @@ public class DictEnum {
         CCI_INCOME_CONFIG(1017L, "CCI入账逻辑配置"),
         /** 会员靓号配置 */
         MEMBER_NO_CONFIG(1018L, "会员靓号配置"),
+        /** 供应商登录页信息配置 */
+        SUPPLIER_LOGIN_INFO(1019L, "供应商登录页信息"),
         ;
         private final Long code;
         private final String value;
