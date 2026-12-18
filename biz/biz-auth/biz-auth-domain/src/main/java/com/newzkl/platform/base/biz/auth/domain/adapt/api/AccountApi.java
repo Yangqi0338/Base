@@ -26,6 +26,18 @@ public interface AccountApi {
 
     AccountRpcVO register(List<IdentityRegisterRpcReq> registerRpcReq);
 
+    /**
+     * 绑定邀请关系
+     *
+     * <p>把被邀请账号挂到邀请账号名下, 落邀请树闭包表; 与注册同事务织入,
+     * 自邀/成环/重复绑定抛业务异常并随注册一并回滚</p>
+     *
+     * @param descendantAccountId 被邀请账号ID
+     * @param ancestorAccountId   邀请账号ID
+     * @return 是否绑定成功
+     */
+    boolean bindInvite(Long descendantAccountId, Long ancestorAccountId);
+
     boolean updateLoginTime(AccountEnum.Client client, Long id);
 
     boolean exists(String newUsername, AccountEnum.Client client);

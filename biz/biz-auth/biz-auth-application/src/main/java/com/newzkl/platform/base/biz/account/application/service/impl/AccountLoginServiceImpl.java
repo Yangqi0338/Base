@@ -561,14 +561,16 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         }
 
         // 有邀请码但是没有邀请id，去数据库查
+        // 邀请人id: 注册成功后织入邀请树挂链
+        Long inviteAccountId = null;
         String yqm = req.getYqm();
         if (StrUtil.isNotBlank(yqm) && req.getInviteId() == null) {
             AccountRpcVO inviteAccount = accountApi.account(yqm);
             // 邀请人为空或为自己
             ThrowsException.isTrue(inviteAccount == null || inviteAccount.getId().equals(registerRpcReq.getId()), AccountErrorCode.PARAM_YQM);
-            // 若已经注册且有邀请人，不能再被邀请
-            ThrowsException.isTrue(existAccount != null && existAccount.getInviteAccountId() != null, AccountErrorCode.PARAM_YQM);
-            Long inviteAccountId = inviteAccount.getId();
+            // 若已经注册且有邀请人，不能再被邀请 (BUG-1 修复: 还原 8979326f6 机械转换时丢失的 !isRegisterOnce 与 isTrue 语义)
+            ThrowsException.isTrue(!isRegisterOnce && existAccount.getInviteAccountId() != null, AccountErrorCode.PARAM_YQM);
+            inviteAccountId = inviteAccount.getId();
             log.info("邀请人信息：{}", JSONUtil.toJsonStr(inviteAccount));
             registerRpcReq.setInviteAccountId(inviteAccountId);
             registerRpcReq.setInviteIdentityList(inviteAccount.getIdentityList());
@@ -623,7 +625,12 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         }
 
         // 账号注册
-        return accountApi.register(registerRpcReqList);
+        AccountRpcVO registered = accountApi.register(registerRpcReqList);
+        // 邀请树挂链: 邀请码注册成功后与 pid/pid_list 同源织入, 自邀/成环/重复绑定随注册事务一并回滚
+        if (inviteAccountId != null) {
+            accountApi.bindInvite(registered.getId(), inviteAccountId);
+        }
+        return registered;
     }
 
     @Override

@@ -19,4 +19,26 @@
         where id = #{rollOutApplyId}
     </update>
 
+    <!-- 钱包「提现中/已提现金额」口径: 指定审核状态集合的申请金额 (apply_amount) 合计, auditStateList 为 AuditEnum.State 口径 -->
+    <select id="sumApplyAmount" resultType="com.newzkl.platform.base.common.core.model.money.Money">
+        SELECT CAST(COALESCE(SUM(apply_amount), 0) AS SIGNED)
+        FROM account_purse_roll_out
+        WHERE del_flag = 0
+        <if test="accountId != null">
+          AND creator_id = #{accountId}
+        </if>
+        <if test="accountType != null">
+          AND account_type = #{accountType}
+        </if>
+        <if test="purseType != null">
+          AND purse_type = #{purseType}
+        </if>
+        <if test="auditStateList != null and auditStateList.size() > 0">
+          AND audit_state IN
+          <foreach collection="auditStateList" item="auditState" open="(" separator="," close=")">
+              #{auditState}
+          </foreach>
+        </if>
+    </select>
+
 </mapper>

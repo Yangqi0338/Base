@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.WxOpenIdRpcQuery;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
@@ -10,6 +11,8 @@ import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * {@code AccountApi} 默认兜底实现
@@ -25,6 +28,14 @@ public class AccountApiImpl implements AccountApi {
     @Override
     public AccountGroupVO account(AccountEnum.Client client, Long accountId) {
         return accountFacade.accountInfo(AccountIdRpcQuery.of(client, accountId));
+    }
+
+    @Override
+    public List<AccountGroupVO> accounts(AccountEnum.Client client, List<Long> accountIds) {
+        if (accountIds == null || accountIds.isEmpty()) {
+            return List.of();
+        }
+        return accountFacade.listAccountByIds(AccountIdListRpcQuery.of(client, accountIds));
     }
 
     @Override

@@ -15,7 +15,7 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-model</artifactId>
+            <artifactId>ddd-facade</artifactId>
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>

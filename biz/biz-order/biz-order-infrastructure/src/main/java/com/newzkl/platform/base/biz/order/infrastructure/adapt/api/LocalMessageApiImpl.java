@@ -6,6 +6,8 @@ import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.MarketApi;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderAggRpcRes;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
@@ -20,6 +22,8 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -324,6 +328,19 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         MQUtil.send(MQ.Tag.ORDER_LOGISTICS_SIGNED, event);
         log.info("订单物流签收事件已投递 tag={} orderNo={} expressNo={} signedAt={}",
                 MQ.Tag.ORDER_LOGISTICS_SIGNED, event.getOrderNo(), event.getExpressNo(), event.getSignedAt());
+    }
+
+    @Override
+    public void memberDirectPayWithChannel(OrderRes orderRes, Money amount) {
+        Long orderId = orderRes.getId();
+        GoodsPaySuccessEvent event = new GoodsPaySuccessEvent();
+        event.setOrderId(orderId);
+        event.setAmount(amount);
+        event.setChannelId(orderRes.getChannelId());
+        event.setOccurredAt(LocalDateTime.now());
+        event.setStoreId(orderRes.getStoreId());
+        event.setSkuOrderList(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderMessageVO.class));
+        MQUtil.send(MQ.Tag.GOODS_ORDER_PAY_SUCCESS, event);
     }
 
     @Override

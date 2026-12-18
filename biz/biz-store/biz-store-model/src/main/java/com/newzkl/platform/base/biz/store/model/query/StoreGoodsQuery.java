@@ -130,6 +130,18 @@ public class StoreGoodsQuery extends BizPageQuery {
      */
     private Integer sellNum;
 
+    /**
+     * 供应商账号ID集合
+     *
+     * <p>store_goods 不落供应商列, 由 domain 直接经商品域收敛为商品ID集合过滤;
+     * 到达仓储层时该字段已清空, 不参与 SQL 条件</p>
+     */
+    private List<Long> supplierIdList;
+
+    public void setSupplierId(Long supplierId) {
+        this.supplierIdList = doWrapperList(supplierIdList, supplierId);
+    }
+
     @AllArgsConstructor
     @Getter
     public enum StoreGoodsSort implements SortField {

@@ -7,12 +7,12 @@ import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
+import com.newzkl.platform.base.biz.order.model.dto.MemberComboBalanceDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
@@ -31,8 +31,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
@@ -56,12 +55,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CommitOrderImpl implements CommitOrder {
-
-
     private final OrderDomain orderDomain;
     private final OrderService orderService;
     private final GoodsApi goodsApi;
-    private final PayApi orderPayApi;
     private final QueryService queryService;
     private final PurseApi accountPurseApi;
     private final OrderRepository orderRepository;
@@ -85,10 +81,10 @@ public class CommitOrderImpl implements CommitOrder {
         // 4、生成预支付订单
         OrderCreateRes order = orderDomain.createOrder(data, orderCreateCommand);
         // 若是C端用户下单则缓存并返回预支付单订单信息
-        if(OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()){
+        if (OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()) {
             orderRepository.savePrePayOrder(order, memberOrderCreateCommand);
             return order;
-        }else if (OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()){
+        } else if (OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()) {
             orderDomain.orderAggCreate(order.getOrderAgg());
             // 7、后续扣减库存、扣减采购金、外部供应链订单请求创建订单放在支付后的异步处理中
             orderService.orderBalancePay(order.getOrderNo());
@@ -120,6 +116,8 @@ public class CommitOrderImpl implements CommitOrder {
             orderCreateCommand.setOrderType(orderRes.getOrderType());
             orderCreateCommand.setShipVO(orderRes.getShipVO());
             orderCreateCommand.setChannelId(orderRes.getChannelId());
+            // CCI 活动单重新下单沿用原单活动, 否则重建命令丢 activityId, 提交后按普通单落库, 分佣不发放
+            orderCreateCommand.setActivityId(orderRes.getExtColumn2());
             // 业务来源沿用原单
             orderCreateCommand.setBizType(orderRes.getBizType());
             orderCreateCommand.setBizParam(orderRes.getBizParam());
@@ -161,9 +159,9 @@ public class CommitOrderImpl implements CommitOrder {
         orderCreateCommand.setBenefitTripartiteId(huifuId);
         Long shipId = orderCreateCommand.getShipId();
         ShipVO shipVO = new ShipVO();
-        if (shipId != null){
+        if (shipId != null) {
             ShipAddressRes shipAddressRes = shipAddressDomain.detail(shipId);
-            TransferUtils.transfer(shipAddressRes,shipVO);
+            TransferUtils.transfer(shipAddressRes, shipVO);
             ThrowsException.isTrue(Objects.isNull(shipAddressRes), BaseErrorCode.PARAM, "收货地址不存在");
             shipVO.setShipPhone(shipAddressRes.getShipPhone() == null ? StrUtil.EMPTY : shipAddressRes.getShipPhone().toString());
             orderCreateCommand.setShipVO(shipVO);
@@ -174,11 +172,11 @@ public class CommitOrderImpl implements CommitOrder {
         checkReq.setChannelId(orderCreateCommand.getChannelId())
                 .setStoreId(memberOrderCreateCommand.getStoreId())
                 .setShipProvinceCode(shipVO.getShipProvinceCode())
-                .setShipProvince(CollUtil.get(area,0))
+                .setShipProvince(CollUtil.get(area, 0))
                 .setShipCityCode(shipVO.getShipCityCode())
-                .setShipCity(CollUtil.get(area,1))
+                .setShipCity(CollUtil.get(area, 1))
                 .setShipAreaCode(shipVO.getShipAreaCode())
-                .setShipArea(CollUtil.get(area,2))
+                .setShipArea(CollUtil.get(area, 2))
                 .setShipAddress(shipVO.getShipArea())
                 .setShipName(shipVO.getShipName());
 
@@ -197,6 +195,8 @@ public class CommitOrderImpl implements CommitOrder {
         orderCreateCommand.setChannelId(storeGoodsDetailRpcVO.getChannelId());
         //  创建订单 + 保存预支付订单
         OrderCreateRes order = orderDomain.createOrder(checkData, orderCreateCommand);
+        //活动ID原样回显到顶层, 随预下单缓存保存供查询接口返回
+        order.setActivityId(orderCreateCommand.getActivityId());
         //业务来源原样回显, 随预下单缓存保存
         order.setBizType(orderCreateCommand.getBizType());
         order.setBizParam(orderCreateCommand.getBizParam());
@@ -205,18 +205,16 @@ public class CommitOrderImpl implements CommitOrder {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @DistributedLock("'memberRefund:' + #consumerPaymentCommand.accountId + ':' + #consumerPaymentCommand.storeId")
     public OrderRes commitMemberPrePayOrder(CommitMemberOrderCommand consumerPaymentCommand) {
-
         // 查缓存
         OrderCreateRes order = orderDomain.getPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
 
         ThrowsException.isTrue(Objects.isNull(order), OrderErrorCode.NOT_EXISTS);
-
         // 落库
         orderDomain.orderAggCreate(order.getOrderAgg());
-
         // 删除缓存
         orderRepository.delPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
@@ -226,31 +224,129 @@ public class CommitOrderImpl implements CommitOrder {
         return order.getOrderAgg();
     }
 
+    /**
+     * 会员订单组合支付
+     *
+     * @param command 支付命令 (含组合方式勾选)
+     * @return 余额支付结果
+     */
     @Override
     public PayBaseResult memberPayOrder(PayMemberOrderCommand command) {
         OrderRes orderRes = orderDomain.orderAggVO(command.getOrderNo());
         ThrowsException.isTrue(Objects.isNull(orderRes), OrderErrorCode.NOT_EXISTS);
 
-        // 组装支付对象
-        OrderPayReq orderPayReq = buildOrderPayReq(orderRes, command.getPaymentType());
-        // 调用支付API
-        WxMiniPayResult payBaseResult = orderPayApi.orderPay(orderPayReq);
-        orderDomain.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, null);
+        // 服务端按优先级计算抵扣: 余额优先全扣, CCI 补差额; 前端只选组合方式不传金额
+        Money payAmount = orderRes.getAmount().getPayAmount();
+        boolean useBalance = Boolean.TRUE.equals(command.getUseBalance());
+        boolean useCci = Boolean.TRUE.equals(command.getUseCci());
+        ThrowsException.isTrue(!useBalance && !useCci, OrderErrorCode.PAY_WAY_REQUIRED);
+        Money balanceAmount = Money.ZERO;
+        Money cciAmount = Money.ZERO;
+        MemberComboBalanceDTO comboBalance = accountPurseApi.queryComboBalance(SecurityUtils.getAccountId());
+        if (useBalance) {
+            Money balance = Money.isNull(comboBalance.getBalance()) ? Money.ZERO : comboBalance.getBalance();
+            balanceAmount = balance.greaterThan(payAmount) ? payAmount : balance;
+        }
+        if (useCci) {
+            Money cci = Money.isNull(comboBalance.getCci()) ? Money.ZERO : comboBalance.getCci();
+            Money remain = payAmount.subtract(balanceAmount);
+            cciAmount = cci.greaterThan(remain) ? remain : cci;
+        }
+        Money comboAmount = balanceAmount.add(cciAmount);
+        Money insufficientAmount = payAmount.subtract(comboAmount);
+
+        // 余额+CCI 不足以覆盖应付: 整单失败报余额不足, 不扣款不推进支付 (不支持三方补差)
+        ThrowsException.isTrue(insufficientAmount.greaterThan(Money.ZERO), OrderErrorCode.AMOUNT_LESS);
+
+        // 先扣款后推进: 扣款失败(并发等)整单支付失败并当场返还已扣部分
+        if (comboAmount.greaterThan(Money.ZERO)) {
+            accountPurseApi.deductComboPay(orderRes.getOrderNo(), SecurityUtils.getAccountId(), cciAmount, balanceAmount);
+        }
+
+        // 全额抵扣: 余额+CCI 覆盖全部应付, 对齐回调链路直接推进支付成功
+        savePaySnapshotAndNotify(orderRes, command, cciAmount, balanceAmount);
+        advancePaidState(orderRes);
+        // 发送订单支付成功MQ
+        localMessageApi.memberDirectPayWithChannel(orderRes, payAmount);
+        return new BalancePayResult();
+    }
+
+    /**
+     * 落支付发起快照并发起支付事件
+     *
+     * <p>订单推进 NEW→会员待付款, 实扣金额 (CCI/余额) 随支付发起落订单供售后/分佣按实付口径取数,
+     * 发下单记录事件触发下游</p>
+     *
+     * @param orderRes      订单
+     * @param command       支付命令 (取支付类型)
+     * @param cciAmount     CCI 实扣金额 (0 不落)
+     * @param balanceAmount 余额实扣金额 (0 不落)
+     */
+    private void savePaySnapshotAndNotify(OrderRes orderRes, PayMemberOrderCommand command, Money cciAmount, Money balanceAmount) {
+        transferOrderState(orderRes, OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY);
         OrderDTO orderUpdate = new OrderDTO();
         orderUpdate.setId(orderRes.getId());
         orderUpdate.setPayTime(LocalDateTime.now());
         orderUpdate.setPayType(command.getPaymentType());
+        if (balanceAmount.greaterThan(Money.ZERO)) {
+            orderUpdate.setBalancePayAmount(balanceAmount);
+        }
+        if (cciAmount.greaterThan(Money.ZERO)) {
+            orderUpdate.setCciPayAmount(cciAmount);
+        }
         orderDomain.orderEdit(orderUpdate);
-        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY,SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
+        sendOrderRecordEvent(orderRes, OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
+    }
 
-        return payBaseResult;
+    /**
+     * 全额抵扣支付成功推进
+     *
+     * <p>余额+CCI 覆盖全部应付时无三方回调, 扣款成功即支付完成:
+     * 订单推进会员待付款→渠道商待付款并发支付成功事件, 与三方回调 orderMemberPay 等价
+     * (分佣/下游 MQ 由该事件正常触发); 流转命中 0 行 (并发关单等) 打 ERROR 留人工核查返还</p>
+     *
+     * @param orderRes 订单
+     */
+    private void advancePaidState(OrderRes orderRes) {
+        int rows = transferOrderState(orderRes, OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY);
+        if (rows < 1) {
+            log.error("全额抵扣支付成功但订单非会员待付款, 未流转, 需人工核查返还, orderNo={}", orderRes.getOrderNo());
+            return;
+        }
+        sendOrderRecordEvent(orderRes, OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+    }
+
+    /**
+     * 订单状态流转 (单订单)
+     *
+     * @param orderRes 订单
+     * @param from     期望当前态
+     * @param to       目标态
+     * @return 命中行数
+     */
+    private int transferOrderState(OrderRes orderRes, OrderEnum.State from, OrderEnum.State to) {
+        return orderDomain.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), from, to, null);
+    }
+
+    /**
+     * 发订单记录事件 (状态流转流水)
+     *
+     * @param orderRes 订单
+     * @param from     流转前状态
+     * @param to       流转后状态
+     * @param operator 操作人ID
+     * @param identity 操作身份
+     */
+    private void sendOrderRecordEvent(OrderRes orderRes, OrderEnum.State from, OrderEnum.State to,
+                                      Long operator, AccountEnum.Identity identity) {
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), from, to, operator, identity);
     }
 
     @Override
     public Boolean changeOrderShip(OrderShipCommand command) {
         MemberOrderCreateCommand cacheCommand = new MemberOrderCreateCommand(command.getStoreId(), command.getAccountId());
         ShipVO shipVO = command.getShipVO();
-        if (shipVO.getId() != null){
+        if (shipVO.getId() != null) {
             ShipAddressRes shipAddressRes = shipAddressDomain.detail(shipVO.getId());
             ThrowsException.isTrue(Objects.isNull(shipAddressRes), BaseErrorCode.PARAM, "收货地址不存在");
             BeanUtils.copyProperties(shipAddressRes, shipVO);
@@ -267,7 +363,7 @@ public class CommitOrderImpl implements CommitOrder {
                 orderDomain.validateFreightUnchanged(orderRes, goodsFreight);
 
                 // 线程安全更新缓存地址
-                OrderCreateRes newOrder = copyAndUpdateShipInfo(orderCreateRes,shipVO);
+                OrderCreateRes newOrder = copyAndUpdateShipInfo(orderCreateRes, shipVO);
                 orderRepository.savePrePayOrder(newOrder, cacheCommand);
 
                 log.info("修改预支付订单地址成功(缓存), orderId={}", command.getOrderNo());
@@ -286,26 +382,6 @@ public class CommitOrderImpl implements CommitOrder {
         }
     }
 
-    // 订单支付请求构建方法
-    private OrderPayReq buildOrderPayReq(OrderRes order, PaymentEnum.PayType payType) {
-        OrderPayReq orderPayReq = new OrderPayReq();
-        orderPayReq.setOrderNo(order.getOrderNo());
-        orderPayReq.setConsumeType(EarningsEnum.ConsumeType.GOODS);
-        orderPayReq.setOrderAmount(order.getAmount().getStoreAmount());
-        orderPayReq.setPayAmount(order.getAmount().getPayAmount());
-        orderPayReq.setOrderInfo(order.getRemark());
-        orderPayReq.setGoodsInfo("订单号:" + order.getId());
-        orderPayReq.setAccountId(SecurityUtils.getAccountId());
-        orderPayReq.setAccountName(SecurityUtils.getUsername());
-        orderPayReq.setPayType(payType);
-        orderPayReq.setChannelId(order.getChannelId());
-        // 身份落支付单: 回调侧按身份归属订单与支付成功事件
-        orderPayReq.setIdentity(SecurityUtils.getIdentity());
-
-        return orderPayReq;
-    }
-
-
     public OrderGoodsCheckReq buildOrderGoodsCheckReq(OrderCreateCommand orderCreateCommand, MemberOrderCreateCommand memberOrderCreateCommand) {
         OrderGoodsCheckReq req = new OrderGoodsCheckReq();
         req.setChannelId(orderCreateCommand.getChannelId());
@@ -318,9 +394,9 @@ public class CommitOrderImpl implements CommitOrder {
         return req;
     }
 
-    public List<GoodsVO> buildGoodsVO(List<OrderItemCommand> orderGoodsList){
+    public List<GoodsVO> buildGoodsVO(List<OrderItemCommand> orderGoodsList) {
         List<GoodsVO> goodsList = new ArrayList<>();
-        orderGoodsList.forEach(x->{
+        orderGoodsList.forEach(x -> {
             GoodsVO goodsVO = new GoodsVO();
             goodsVO.setStoreGoodsId(x.getStoreGoodsId());
             goodsVO.setSkuId(x.getSkuId());
@@ -329,13 +405,15 @@ public class CommitOrderImpl implements CommitOrder {
         });
         return goodsList;
     }
+
     /**
      * 复制对象并更新收货地址（解决线程安全问题）
      */
     private OrderCreateRes copyAndUpdateShipInfo(OrderCreateRes original, ShipVO shipVO) {
-        OrderCreateRes copy = new OrderCreateRes();
+        //拷贝顶层属性(orderId/orderNo/orderState/remainTime/activityId 等, 只拷 orderAgg 会整块丢失)
+        OrderCreateRes copy = TransferUtils.transfer(original, OrderCreateRes.class);
 
-        // 拷贝原有属性
+        // 拷贝原有属性并更新收货地址
         OrderRes orderRes = TransferUtils.transfer(original.getOrderAgg(), OrderRes.class);
         orderRes.setShipVO(shipVO);
         copy.setOrderAgg(orderRes);

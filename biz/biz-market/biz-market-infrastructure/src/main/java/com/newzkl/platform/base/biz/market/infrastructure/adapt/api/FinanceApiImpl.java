@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * @author KC
  */
 @Slf4j
-@Component
+@Component("marketFinanceApi")
 public class FinanceApiImpl implements FinanceApi {
 
     @RpcReference

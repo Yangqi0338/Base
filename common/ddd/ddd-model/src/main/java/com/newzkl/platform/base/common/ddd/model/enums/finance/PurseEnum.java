@@ -92,11 +92,15 @@ public class PurseEnum implements Serializable {
          */
         COMPUTING(7, false, "算力账户", false, true),
         /**
-         * 余额账户 (C 端现金余额, 与现金 1:1)
+         * CCI 账户 (分销奖励币, 与现金 1:1, 可抵扣商品支付, 不可提现)
+         */
+        CCI(14, false, "CCI账户"),
+        /**
+         * 余额账户 (C 端现金余额, 与现金 1:1, 可抵扣商品支付, 支持提现)
          */
         BALANCE(15, true, "余额账户"),
         /**
-         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化)
+         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化, 与一期 CCI 账户并列无关)
          */
         CCI_COIN(16, false, "CCI币账户"),
         ;
@@ -227,14 +231,28 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
         /** 服务套餐购买 */
         SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
-        /** 保证金充值 */
-        CHANNEL_RECHARGE(36, "渠道采购金充值"),
-        CHANNEL_ORDER_PAY(37, "分发订单派发扣款"),
-        CHANNEL_DEDUCT(38, "渠道采购金扣款"),
+        /** 分佣入账 (CCI分销, 币种由动账科目区分: 余额按佣金比例 / CCI固定个数) */
+        COMMISSION(36, "分佣入账"),
+        /** 组合支付扣款 (拉起支付时直接出账, 币种由动账科目区分) */
+        ORDER_PAY_DEDUCT(37, "组合支付扣款"),
+        /** 组合支付返还 (汇付支付失败: 取消/超时关单返还, 币种由动账科目区分) */
+        ORDER_PAY_REFUND(38, "组合支付返还"),
+        /** 平台充值 (管理端给会员账户直接入账, 币种由动账科目区分) */
+        PLATFORM_RECHARGE(39, "平台充值"),
+        /** 转赠转出 (会员间转赠, 转出方出账, 币种由动账科目区分) */
+        TRANSFER_OUT(40, "转赠转出"),
+        /** 转赠转入 (会员间转赠, 转入方入账, 币种由动账科目区分) */
+        TRANSFER_IN(41, "转赠转入"),
         /** 应用市场奖励 (金豆/CCI币共用, 币种由动账科目区分) */
         APPMARKET_REWARD(42, "应用市场奖励"),
         /** CCI币提现 (CCI币账户出账/金豆入账共用, 币种由动账科目区分) */
         CCI_COIN_WITHDRAW(43, "CCI币提现"),
+        /** 保证金充值 */
+        CHANNEL_RECHARGE(44, "渠道采购金充值"),
+        /** 分发订单派发扣款 */
+        CHANNEL_ORDER_PAY(45, "分发订单派发扣款"),
+        /** 渠道采购金扣款 */
+        CHANNEL_DEDUCT(46, "渠道采购金扣款"),
         ;
 
         @EnumValue
@@ -255,6 +273,20 @@ public class PurseEnum implements Serializable {
             return switch (this) {
                 case BLOCKCHAIN_DEDUCT -> BLOCKCHAIN_DEDUCT_GIFT;
                 case BLOCKCHAIN_REFUND -> BLOCKCHAIN_REFUND_GIFT;
+                default -> null;
+            };
+        }
+
+        /**
+         * 组合支付扣款流水的返还配对类型
+         *
+         * <p>取消/支付超时关单后按扣款流水的配对类型落返还入账流水, 业务单号与扣款流水一致</p>
+         *
+         * @return 返还配对类型, 非组合支付扣款类型返回 null
+         */
+        public AlterType deductRefundPair() {
+            return switch (this) {
+                case ORDER_PAY_DEDUCT -> ORDER_PAY_REFUND;
                 default -> null;
             };
         }
@@ -306,6 +338,27 @@ public class PurseEnum implements Serializable {
         @JsonValue
         private final String value;
         private final String desc;
+    }
+
+    /**
+     * 记录类型
+     *
+     * <p>区分 account_tripartite_purse 表记录来源: 存量数据均为汇付开户, 会员端绑定银行卡为新类型</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum TripartitePurseDataType {
+        /** 汇付开户 */
+        HUI_FU(1, "汇付"),
+        /** 绑定银行卡 */
+        BANK_CARD(2, "绑定银行卡"),
+
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
     }
 
     /**

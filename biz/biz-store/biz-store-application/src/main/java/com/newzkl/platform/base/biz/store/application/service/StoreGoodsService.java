@@ -4,7 +4,7 @@ import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 
 public interface StoreGoodsService {
-    DistributionGoodsDetailRes getDistributionGoodsDetail(Long accountId, Long goodsId);
+    DistributionGoodsDetailRes getDistributionGoodsDetail(Long accountId, Long goodsId, Long activityId);
 
     /**
      * 按主键查铺货行 (不存在返回 null)

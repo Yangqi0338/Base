@@ -43,7 +43,7 @@ class SimpleAccountPageDomainTest {
 
     @BeforeEach
     void setUp() {
-        accountDomain = new AccountDomainImpl(accountRepository, new AccountAssemblerImpl(), null, null,null);
+        accountDomain = new AccountDomainImpl(accountRepository, new AccountAssemblerImpl(), null, null, null);
     }
 
     @ParameterizedTest

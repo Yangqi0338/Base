@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
@@ -11,6 +12,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -18,10 +20,14 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author niu
@@ -29,6 +35,7 @@ import java.util.List;
  * @date 2023/12/23 13:58
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class WithdrawDomainImpl implements WithdrawDomain {
 
@@ -37,6 +44,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     private final AccountPurseDomain accountPurseDomain;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final TripartitePurseDomain tripartitePurseDomain;
+    private final AccountApi accountApi;
 
     @Override
     public void rollOutApply(RollOutApplyReq req) {
@@ -56,6 +64,45 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     @Override
     public Page<RollOutApplyVO> queryRollOutApplyPage(RollOutApplyQuery req) {
         return withdrawRepository.queryRollOutApplyPage(req);
+    }
+
+    @Override
+    public Page<RollOutApplyVO> queryRollOutApplyPageWithApplicant(RollOutApplyQuery req) {
+        Page<RollOutApplyVO> page = withdrawRepository.queryRollOutApplyPage(req);
+        fillApplicant(page.getRecords());
+        return page;
+    }
+
+    /**
+     * 按创建人批量回填申请人昵称/头像
+     *
+     * <p>无申请人跳过; 跨域查询失败降级为不带展示信息, 不阻断列表</p>
+     */
+    private void fillApplicant(List<RollOutApplyVO> records) {
+        List<Long> accountIds = records.stream()
+                .map(RollOutApplyVO::getCreatorId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (accountIds.isEmpty()) {
+            return;
+        }
+        Map<Long, AccountGroupVO> accountMap = new HashMap<>();
+        try {
+            for (AccountGroupVO account : accountApi.accounts(null, accountIds)) {
+                accountMap.put(account.getId(), account);
+            }
+        } catch (Exception e) {
+            log.error("提现列表申请人信息查询失败, 降级为不带昵称, accountIds={}", accountIds, e);
+            return;
+        }
+        for (RollOutApplyVO record : records) {
+            AccountGroupVO account = accountMap.get(record.getCreatorId());
+            if (account != null) {
+                record.setApplicantNickname(account.getNickname());
+                record.setApplicantHead(account.getHead());
+            }
+        }
     }
 
     @Override
@@ -108,7 +155,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
         RollOutApplyQuery rollOutQuery = new RollOutApplyQuery();
         rollOutQuery.setAccountId(accountId);
         rollOutQuery.setAccountType(accountType);
-        rollOutQuery.setAuditStateList(List.of(AuditEnum.WithdrawSate.AUDITING));
+        rollOutQuery.setAuditStateList(List.of(AuditEnum.State.AUDITING));
         List<RollOutApplyVO> rollOutApplyList = withdrawRepository.queryRollOutApplyPage(rollOutQuery).getRecords();
         Money frozenAmount = Money.sumBy(rollOutApplyList, RollOutApplyVO::getApplyAmount);
         vo.setBlockAmount(frozenAmount);
@@ -126,7 +173,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
 
     /**
      * 按客户类型解析可提现钱包范围: 渠道商取商品分润账户, 供应商取商品货款结余账户,
-     * 其余 (含未映射角色) 取全部计入总账户的钱包
+     * 会员取余额账户, 其余 (含未映射角色) 取全部计入总账户的钱包
      */
     private List<PurseEnum.Type> resolveWithdrawPurseTypes(PurseEnum.User accountType) {
         if (accountType == PurseEnum.User.CHANNEL) {
@@ -135,17 +182,20 @@ public class WithdrawDomainImpl implements WithdrawDomain {
         if (accountType == PurseEnum.User.SUPPLIER) {
             return List.of(PurseEnum.Type.SUPPLIER_INCOME);
         }
+        if (accountType == PurseEnum.User.MEMBER) {
+            return List.of(PurseEnum.Type.BALANCE);
+        }
         return Arrays.stream(PurseEnum.Type.values())
                 .filter(PurseEnum.Type::isTotalRelation)
                 .toList();
     }
 
     /**
-     * 提现配置: 渠道商映射渠道提现配置, 其余返回零值兜底
+     * 提现配置: 渠道商与会员共用渠道提现配置 (CHANNEL_CONFIG), 其余返回零值兜底
      */
     private WithdrawConfigVO buildWithdrawConfig(PurseEnum.User accountType) {
         WithdrawConfigVO config = new WithdrawConfigVO().init();
-        if (accountType == PurseEnum.User.CHANNEL) {
+        if (accountType == PurseEnum.User.CHANNEL || accountType == PurseEnum.User.MEMBER) {
             ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
             if (channelConfig != null) {
                 config.setMinAmount(channelConfig.getMinimumWithdrawalAmount());

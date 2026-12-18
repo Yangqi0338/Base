@@ -1,24 +1,18 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
-import com.newzkl.platform.base.common.core.model.money.Money;
-
-
-import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
-import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
-import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
-import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -150,6 +144,18 @@ public class OrderDTO extends BaseDTO {
     private List<OrderSpuInfo> spuInfoList;
 
     /**
+     * 扩展列1 订单类型
+     * @ext 1=普通订单, 2=CCI活动订单; 由 activityId 推导落库 (泛化扩展列, 与 orderCategory 并存)
+     */
+    private Integer extColumn1;
+
+    /**
+     * 扩展列2 活动ID
+     * @ext 普通单不存值, 活动单存活动ID (泛化扩展列, 订单表活动标记唯一真源)
+     */
+    private Long extColumn2;
+
+    /**
      * 订单业务区分类型
      * @ext 可空; 来源含义由消费方解释, 命名约定 域:场景
      */
@@ -160,6 +166,18 @@ public class OrderDTO extends BaseDTO {
      * @ext 可空; 约定 JSON 文本, Base 不解析
      */
     private String bizParam;
+
+    /**
+     * 余额支付金额
+     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表不随活动数据迁移)
+     */
+    private Money balancePayAmount;
+
+    /**
+     * CCI 支付金额
+     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表; 活动关联表另存追溯快照)
+     */
+    private Money cciPayAmount;
 
 	/**
 	 * 初始化

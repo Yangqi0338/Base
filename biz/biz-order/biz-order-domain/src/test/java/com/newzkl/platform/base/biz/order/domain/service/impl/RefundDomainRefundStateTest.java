@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
 import com.newzkl.platform.base.biz.order.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -53,13 +55,17 @@ class RefundDomainRefundStateTest {
     @Mock
     private LocalMessageApi localMessageApi;
     @Mock
+    private OrderBizExt orderBizExt;
+    @Mock
     private DictApi dictApi;
     @Mock
     private RefundOperationRecordRepository refundOperationRecordRepository;
 
     private RefundDomainImpl domain() {
-        return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, dictApi, refundOperationRecordRepository);
+        RefundDomainImpl domain = new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi,
+                supplierApi, localMessageApi, dictApi, refundOperationRecordRepository);
+        ReflectionTestUtils.setField(domain, "orderBizExtList", List.of(orderBizExt));
+        return domain;
     }
 
     @Test

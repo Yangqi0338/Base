@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcRe
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseBizNoRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseRechargeWithTermRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
@@ -132,5 +133,47 @@ public interface PurseFacade {
      * @param req 充值入参(账户/身份/科目/金额/类型/业务单号/过期时间)
      */
     void purseRechargeWithTerm(PurseRechargeWithTermRpcReq req);
+
+    /**
+     * 钱包金额冻结
+     *
+     * <p>组合支付拉起支付时把 CCI/余额部分从可用余额划入冻结列, 总额不变, 落一条冻结变动记录。
+     * 支付成功走 {@link #purseDeductFrozen} 扣减冻结真实出账, 取消/支付超时走 {@link #purseUnfreeze} 解冻返还。
+     * 幂等: 同业务单号同类型重复冻结抛重复请求异常</p>
+     *
+     * @param req 冻结入参(账户/身份/科目/冻结额/冻结语义类型/业务单号)
+     */
+    void purseFreeze(PurseAlterRpcReq req);
+
+    /**
+     * 钱包扣减冻结
+     *
+     * <p>支付回调成功后把先前冻结的金额真实出账 (frozenAmount 直接扣减, 计入总账户科目连带扣 TOTAL 行),
+     * 落一条出账变动记录。幂等: 同业务单号同类型重复扣减抛重复请求异常</p>
+     *
+     * @param req 扣冻结入参(账户/身份/科目/扣减额/出账语义类型/业务单号)
+     */
+    void purseDeductFrozen(PurseAlterRpcReq req);
+
+    /**
+     * 钱包解冻返还
+     *
+     * <p>订单取消/支付超时关单后把冻结金额划回可用余额, 总额不变, 落一条解冻变动记录。
+     * 幂等: 同业务单号同类型重复解冻跳过并记日志</p>
+     *
+     * @param req 解冻入参(账户/身份/科目/解冻额/解冻语义类型/业务单号)
+     */
+    void purseUnfreeze(PurseAlterRpcReq req);
+
+    /**
+     * 钱包按业务单号返还组合支付扣款
+     *
+     * <p>汇付支付失败 (订单取消/支付超时关单) 后按业务单号反查组合支付扣款流水并逐笔返还入账,
+     * 无扣款流水时静默返回 (普通支付单无扣款, 天然兼容)。
+     * 幂等: 已返还的科目重复触发跳过并记日志</p>
+     *
+     * @param req 返还查询入参(业务单号)
+     */
+    void purseRefundByBizNo(PurseBizNoRpcQuery req);
 
 }

@@ -47,10 +47,11 @@ public class RollOutApplyQuery extends BizPageQuery {
 
     /**
      * 审核状态集合
+     * @ext 落库 audit_state 为 AuditEnum.State 口径 (AUDITING=1/SUCCESS=2), 集合必须用同口径枚举
      */
-    private List<AuditEnum.WithdrawSate> auditStateList;
+    private List<AuditEnum.State> auditStateList;
 
-    public void setAuditState(AuditEnum.WithdrawSate auditState) {
+    public void setAuditState(AuditEnum.State auditState) {
         this.auditStateList = BizPageQuery.doWrapperList(auditStateList, auditState);
     }
 

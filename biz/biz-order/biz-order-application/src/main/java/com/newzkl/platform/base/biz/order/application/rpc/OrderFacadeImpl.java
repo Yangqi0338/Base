@@ -1,21 +1,21 @@
 package com.newzkl.platform.base.biz.order.application.rpc;
 
 import cn.hutool.core.lang.Opt;
-import com.newzkl.platform.base.biz.order.application.service.OrderTagViewService;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
-import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
-import org.springframework.beans.factory.annotation.Autowired;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
+import com.newzkl.platform.base.biz.order.application.service.OrderTagViewService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.OrderFacade;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
@@ -24,9 +24,12 @@ import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
@@ -45,9 +48,11 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
+import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +79,8 @@ public class OrderFacadeImpl implements OrderFacade {
     private final GoodsApi goodsApi;
     private final OrderRepository orderRepository;
     private final RefundRepository refundRepository;
+    private final SettleRepository settleRepository;
+    private final CciActivityApi cciActivityApi;
     @Autowired
     private OrderTagViewService tagViewService;
 
@@ -393,6 +400,54 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
+    public OrderCommissionRpcRes orderCommissionBase(OrderIdRpcQuery rpcQuery) {
+        if (rpcQuery == null || CollUtil.isEmpty(rpcQuery.getOrderIdList())) {
+            return null;
+        }
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setIdList(rpcQuery.getOrderIdList());
+        orderQuery.resetQueryList();
+        OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
+        if (orderRes == null) {
+            return null;
+        }
+        OrderCommissionRpcRes result = new OrderCommissionRpcRes();
+        result.setOrderId(orderRes.getId());
+        result.setOrderNo(orderRes.getOrderNo());
+        // 会员订单报单人 = 购买账号, 分佣追代起点 (generation 0)
+        result.setReporterAccountId(orderRes.getMemberId());
+        result.setPayAmount(orderRes.getAmount() == null ? null : orderRes.getAmount().getPayAmount());
+        // 支付口径金额透传, 支付事件绑定快照落活动关联表
+        result.setBalancePayAmount(orderRes.getBalancePayAmount());
+        result.setCciPayAmount(orderRes.getCciPayAmount());
+        // 订单类别读订单 ext_column1 (泛化扩展列, 分佣侧活动订单判定用)
+        result.setExtColumn1(orderRes.getExtColumn1());
+        // 活动ID读订单 ext_column2 (泛化扩展列, 订单表活动标记唯一真源)
+        result.setActivityId(orderRes.getExtColumn2());
+        // 商品金额与 SPU 编号透传, 月度账单营收/商品数快照口径
+        result.setGoodsAmount(orderRes.getAmount() == null ? null : orderRes.getAmount().getGoodsAmount());
+        result.setSpuId(orderRes.getSpuId());
+        // 结算节点读源活动订单关联表 (原订单快照列迁出); 普通单/插件缺席为 null
+        List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
+        result.setSettleNode(relations.isEmpty() ? null : relations.get(0).getSettleNode());
+        return result;
+    }
+
+    @Override
+    public List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getSettleRecordId() == null) {
+            return List.of();
+        }
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setSettleRecordId(rpcQuery.getSettleRecordId());
+        return settleRepository.settleOrderList(query).stream()
+                .map(SettleOrder::getOrderId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    @Override
     public Map<OrderEnum.State, Long> countOrderByState(OrderStateCountRpcQuery rpcQuery) {
         Long accountId = rpcQuery.getChannelId();
         Collection<OrderEnum.State> orderStates = rpcQuery.getOrderStates();
@@ -425,6 +480,22 @@ public class OrderFacadeImpl implements OrderFacade {
             result.put(state, refundRepository.refundPage(refundQuery).getTotal());
         }
         return result;
+    }
+
+    /**
+     * 按会员账号查已购 (支付过) 的铺货行
+     *
+     * <p>「是否买过」角标用, 支付过即算退款不回退; 参数空短路返回空集</p>
+     *
+     * @param rpcQuery 会员账号ID + 铺货 SPU 行 ID 集
+     * @return 已购铺货行 ID 集 (入参子集, 去重), 无已购返回空集
+     */
+    @Override
+    public Set<Long> purchasedStoreGoodsIds(PurchasedStoreGoodsRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getAccountId() == null || CollUtil.isEmpty(rpcQuery.getStoreGoodsIdList())) {
+            return Set.of();
+        }
+        return orderRepository.purchasedStoreGoodsIds(rpcQuery.getAccountId(), rpcQuery.getStoreGoodsIdList());
     }
 
     /**
@@ -647,17 +718,5 @@ public class OrderFacadeImpl implements OrderFacade {
             return Collections.emptyList();
         }
         return page.getRecords();
-    }
-
-    @Override
-    public List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery) {
-        if (rpcQuery == null || rpcQuery.getSettleRecordId() == null) {
-            return List.of();
-        }
-        return queryService.settleOrderListByRecord(rpcQuery.getSettleRecordId()).stream()
-                .map(settleOrder -> settleOrder.getOrderId())
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
     }
 }

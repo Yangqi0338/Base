@@ -7,6 +7,9 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.TripartiteWithdrawRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawRecordVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 
 import java.util.List;
 
@@ -40,6 +43,19 @@ public interface WithdrawRepository {
      * @return 转出申请分页
      */
     Page<RollOutApplyVO> queryRollOutApplyPage(RollOutApplyQuery req);
+
+    /**
+     * 汇总转出申请金额
+     *
+     * <p>钱包「提现中/已提现金额」口径: 指定审核状态集合的申请金额 (apply_amount) 合计, 不扣手续费</p>
+     *
+     * @param accountId 申请人账号ID
+     * @param accountType 客户类型
+     * @param purseType 账户科目
+     * @param auditStates 审核状态集合 (AuditEnum.State 口径, 与落库类型一致), 不允许为空
+     * @return 申请金额合计, 无行返回 0
+     */
+    Money sumRollOutApplyAmount(Long accountId, PurseEnum.User accountType, PurseEnum.Type purseType, List<AuditEnum.State> auditStates);
 
     /**
      * 查询转出申请根据id

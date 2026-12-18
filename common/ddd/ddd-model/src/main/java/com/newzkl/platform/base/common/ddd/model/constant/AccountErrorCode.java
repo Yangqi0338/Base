@@ -41,6 +41,8 @@ public enum AccountErrorCode implements ErrorCode {
     PASSWORD_NOT_SET(1018, "未设置密码，请验证码登录后手动设置密码"),
     WX_BIND(1019, "微信绑定失败"),
     WARN_ROLE(1020, "错误的角色"),
+    INVITE_TREE_BOUND(1021, "该账号已在邀请树中,不可重复绑定"),
+    INVITE_TREE_CYCLE(1022, "邀请关系成环,不可绑定"),
     ;
 
     /**

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.dao;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
@@ -29,6 +30,16 @@ public interface AccountPurseRollOutDAO extends BaseMapper<AccountPurseRollOutDO
         queryWrapper.orderBy(query);
         return queryWrapper;
     }
+
+    /**
+     * 汇总转出申请金额
+     *
+     * <p>钱包「提现中/已提现金额」口径: 指定审核状态集合的申请金额 (apply_amount) 合计</p>
+     *
+     * @param query 转出申请查询 (accountId/accountType/purseType/auditStateList, auditStateList 必带)
+     * @return 申请金额合计, 无行返回 0
+     */
+    Money sumApplyAmount(RollOutApplyQuery query);
 
     /**
      * 更新转出申请三方到账结果

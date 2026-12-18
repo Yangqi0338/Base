@@ -174,6 +174,18 @@ public class ApiSpuVO implements Serializable {
      * @ext 由审核通过时的 SKU 销售价聚合得出
      */
     private Money salePriceEnd;
+
+    /**
+     * 市场价 (市场参考价) 区间下限
+     * @ext 由 SKU 市场价聚合得出, 与商品中心 SpuExpandVO 口径一致
+     */
+    private Money marketPriceBegan;
+
+    /**
+     * 市场价 (市场参考价) 区间上限
+     * @ext 由 SKU 市场价聚合得出, 与商品中心 SpuExpandVO 口径一致
+     */
+    private Money marketPriceEnd;
     /**
      * 运费模板id (查询)
      */

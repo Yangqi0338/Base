@@ -78,9 +78,11 @@ public class TenantController {
     @GetMapping("/user/invite/qrcode1")
     @ApiPending
     @FuncPermission("生成邀请小程序码")
-    public PlatformResult<InviteQrcodeRes> qrcode(@RequestParam String yqm) {
+    public PlatformResult<InviteQrcodeRes> qrcode1(@RequestParam String yqm,
+                                                   @RequestParam(required = false) Long goodsId,
+                                                   @RequestParam(required = false) Long storeId) {
         log.info("生成邀请小程序码, inviteCode={}", yqm);
-        return PlatformResult.success(tenantUserInviteDomain.inviteQrcode(yqm));
+        return PlatformResult.success(tenantUserInviteDomain.inviteQrcode(yqm, goodsId, storeId));
     }
 
     /**

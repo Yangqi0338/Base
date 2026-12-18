@@ -21,6 +21,7 @@ import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
 * 订单
@@ -243,4 +244,15 @@ public interface OrderRepository {
     List<OrderStateRecordEntity> recordListByOrderNo(String orderNo);
 
     List<String> orderNoList(OrderQuery orderQuery);
+
+    /**
+     * 按会员与铺货行集查已购 (支付过) 的铺货行
+     *
+     * <p>「是否买过」角标用; 支付过即算, 退款不回退标识; 待付款与已关闭 (未支付) 不算</p>
+     *
+     * @param memberId 会员账号ID
+     * @param storeGoodsIdList 铺货 SPU 行 ID 集 (store_goods 主键)
+     * @return 已购铺货行 ID 集 (入参子集, 去重), 无已购返回空集
+     */
+    Set<Long> purchasedStoreGoodsIds(Long memberId, List<Long> storeGoodsIdList);
 }

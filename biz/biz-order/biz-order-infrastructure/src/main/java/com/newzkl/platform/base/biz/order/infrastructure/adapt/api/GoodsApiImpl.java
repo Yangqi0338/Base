@@ -85,6 +85,17 @@ public class GoodsApiImpl implements GoodsApi {
         return storeGoodsFacade.selectBySkuId(StoreGoodsSkuRpcQuery.of(channelId, storeId, skuId));
     }
 
+    /**
+     * 按铺货行主键批量查询铺货明细
+     */
+    @Override
+    public List<StoreGoodsDetailRpcVO> storeGoodsByIds(List<Long> storeGoodsIdList) {
+        if (storeGoodsIdList == null || storeGoodsIdList.isEmpty()) {
+            return List.of();
+        }
+        return storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(storeGoodsIdList));
+    }
+
     @Override
     public PlatformResult<OrderGoodsCheckV2Res> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
         log.info("订单商品校验开始orderCheck,请求参数:{}", checkReq);

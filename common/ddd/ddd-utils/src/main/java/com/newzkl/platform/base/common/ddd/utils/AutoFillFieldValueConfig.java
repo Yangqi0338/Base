@@ -105,7 +105,7 @@ public class AutoFillFieldValueConfig implements MetaObjectHandler {
             String code = anno.value() == BusinessType.MEMBER_NO
                     ? BusinessCodeUtil.generate(anno.value())
                     : BusinessCodeUtil.generateArgs(anno.value(), anno.length(), entity,
-                            MapUtil.ofEntries(MapUtil.entry("client", SecurityUtils.getClient())));
+                            MapUtil.ofEntries(MapUtil.entry("client", SecurityUtils.getClientOrNull())));
             this.setFieldValByName(field.getName(), code, metaObject);
         }
     }

@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
@@ -122,9 +123,40 @@ public class DictApiImpl implements DictApi {
     }
 
     /**
+     * 查询一期 CCI 分销活动配置
+     *
+     * <p>字典值缺失 / JSON 非法时返回空配置对象, 不抛异常 —— 提现/转赠开关按未开放处理,
+     * 不能让字典损坏把钱包动账入口打挂</p>
+     *
+     * @return 活动配置, 恒非 null
+     */
+    private CciActivityConfigVO queryCciActivityConfig() {
+        try {
+            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode()));
+            if (StrUtil.isNotBlank(value)) {
+                return JSONUtil.toBean(value, CciActivityConfigVO.class);
+            }
+        } catch (Exception e) {
+            log.error("[finance][dict] CCI分销活动配置解析失败, 按未配置处理", e);
+        }
+        return new CciActivityConfigVO();
+    }
+
+    @Override
+    public CciActivityConfigVO.WithdrawSettings currentWithdrawSettings() {
+        return toWithdrawSettings(queryFissionConfig().getWithdrawSettings());
+    }
+
+    @Override
+    public CciActivityConfigVO.TransferSettings currentTransferSettings() {
+        return toTransferSettings(queryFissionConfig().getTransferSettings());
+    }
+
+    /**
      * 查询 CCI 币提现到金豆入口开关
      *
-     * <p>读取裂变配置 1016 的 {@code cciCoinWithdraw}, 配置缺失或损坏按未开放处理</p>
+     * <p>读取裂变配置 1016 的 {@code cciCoinWithdraw}; 不回退一期 CCI 提现开关,
+     * 配置缺失或损坏按未开放处理</p>
      *
      * @return true 表示入口开放
      */
@@ -199,6 +231,36 @@ public class DictApiImpl implements DictApi {
         // 字典口径存分; HuTool 对 Money 会序列化为元字符串, 必须覆盖为分值
         raw.set("initialUnitPrice", config.getInitialUnitPrice().getCent());
         dictFacade.set(DictRpcReq.of(DictEnum.Key.CCI_INCOME_CONFIG.getCode(), JSONUtil.toJsonStr(raw)));
+    }
+
+    /**
+     * 裂变提现开关转生效开关结构
+     *
+     * @param source 裂变配置提现开关, 可空
+     * @return 生效提现开关, 恒非 null
+     */
+    private CciActivityConfigVO.WithdrawSettings toWithdrawSettings(FissionConfigVO.WithdrawSettings source) {
+        CciActivityConfigVO.WithdrawSettings settings = new CciActivityConfigVO.WithdrawSettings();
+        if (source != null) {
+            settings.setBalanceWithdraw(source.getBalanceWithdraw());
+            settings.setCciWithdraw(source.getCciWithdraw());
+        }
+        return settings;
+    }
+
+    /**
+     * 裂变转赠开关转生效开关结构
+     *
+     * @param source 裂变配置转赠开关, 可空
+     * @return 生效转赠开关, 恒非 null
+     */
+    private CciActivityConfigVO.TransferSettings toTransferSettings(FissionConfigVO.TransferSettings source) {
+        CciActivityConfigVO.TransferSettings settings = new CciActivityConfigVO.TransferSettings();
+        if (source != null) {
+            settings.setBalanceTransfer(source.getBalanceTransfer());
+            settings.setCciTransfer(source.getCciTransfer());
+        }
+        return settings;
     }
 
 }

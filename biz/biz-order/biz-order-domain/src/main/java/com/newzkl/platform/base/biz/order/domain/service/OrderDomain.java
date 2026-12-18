@@ -220,6 +220,7 @@ public interface OrderDomain {
     List<OrderDTO> listDOByOrderStateAndUpdateTimeLessThan(OrderEnum.State orderState, LocalDateTime updateTime);
 
     void orderEdit(OrderDTO orderEdit);
+
     /**
      * 交易单发货信息
      * @param orderNo 交易单ID

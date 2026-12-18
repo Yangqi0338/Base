@@ -42,7 +42,7 @@ class AccountPurseDomainImplComputingNumTest {
     void queryShouldExposeComputingNumAndClearAmount() {
         List<AccountPurseVO> rows = List.of(purse(PurseEnum.Type.COMPUTING, 1000L));
         when(accountPurseRepository.queryAccountPurse(any(AccountPurseQuery.class))).thenReturn(rows);
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         AccountPurseQuery query = new AccountPurseQuery();
         query.setAccountType(PurseEnum.User.SUPPLIER);
@@ -60,7 +60,7 @@ class AccountPurseDomainImplComputingNumTest {
                 purse(PurseEnum.Type.MARKETING, 500L),
                 purse(PurseEnum.Type.GOODS_SEAT, 5L));
         when(accountPurseRepository.queryAccountPurse(any(AccountPurseQuery.class))).thenReturn(rows);
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
         AccountPurseQuery query = new AccountPurseQuery();
         query.setAccountType(PurseEnum.User.SUPPLIER);

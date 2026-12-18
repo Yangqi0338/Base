@@ -14,7 +14,7 @@ import java.util.List;
  *
  * @author KC
  */
-@Component
+@Component("marketPackagePurchaseRecordApi")
 public class PackagePurchaseRecordApiImpl implements PackagePurchaseRecordApi {
 
     @RpcReference

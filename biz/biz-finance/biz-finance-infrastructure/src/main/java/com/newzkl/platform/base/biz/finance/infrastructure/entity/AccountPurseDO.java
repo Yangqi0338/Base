@@ -54,6 +54,18 @@ public class AccountPurseDO extends BaseDO {
     private Money termAmount;
 
     /**
+     * 冻结金额
+     *
+     * <p>组合支付冻结科目: 拉起支付时从 {@code amount} 划入 (总额不变), 回调成功扣减冻结真实出账,
+     * 取消/支付超时解冻划回 {@code amount}; 恒有 {@code 0 <= frozenAmount <= amount}</p>
+     *
+     * <p>列默认值必须为 0: 建户 insert 不初始化本字段, 默认 NULL 时自增 SQL
+     * {@code frozen_amount = frozen_amount + N} 对 NULL 列结果仍为 NULL, 冻结增量静默丢失</p>
+     */
+    @ColumnDefault("0")
+    private Money frozenAmount;
+
+    /**
      * 累计入账总额
      */
     private Money totalAmount;

@@ -1,19 +1,28 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.DesensitizedUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
+import com.newzkl.platform.base.biz.account.domain.service.InviteTreeDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
+import com.newzkl.platform.base.biz.account.model.invitetree.dto.InviteTreeDTO;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcItem;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcVO;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTeamCountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTreeBindRpcReq;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -27,6 +36,7 @@ import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
@@ -39,15 +49,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AccountFacadeProvider implements AccountFacade {
 
-    /** 邀请链默认追溯深度 */
+    /**
+     * 邀请链默认追溯深度, 对齐分佣首版 1~4 代口径
+     */
     private static final int DEFAULT_CHAIN_DEPTH = 4;
 
     private final AccountRepository accountRepository;
@@ -55,6 +69,7 @@ public class AccountFacadeProvider implements AccountFacade {
     private final AccountDomain accountDomain;
     private final ChannelClientDomain channelDomain;
     private final UserClientDomain userDomain;
+    private final InviteTreeDomain inviteTreeDomain;
 
     @Override
     public List<AccountGroupVO> listAccountByIds(AccountIdListRpcQuery rpcQuery) {
@@ -108,6 +123,7 @@ public class AccountFacadeProvider implements AccountFacade {
         accountGroupVO.setNickname(account.getNickname());
         accountGroupVO.setPhone(account.getPhone());
         accountGroupVO.setHead(account.getHead());
+        accountGroupVO.setPidList(account.getPidList());
         return accountGroupVO;
 
     }
@@ -284,28 +300,100 @@ public class AccountFacadeProvider implements AccountFacade {
         return rpcVO;
     }
 
+    /**
+     * 分页查被邀账号
+     *
+     * <p>数据来源 = invite_tree 实时树: secondLevel 为 true 间推口径 (depth=2), 否则直推口径 (depth=1),
+     * 分页与 total 同树查询口径, 按绑定时间倒序; 每行回填 inviteeCount (该账号的直推人数, depth=1 批量分组统计);
+     * 账号展示信息 USER 端行优先 (树节点端无关), 已注销账号不剔除, 邀请为既成事实;
+     * 无树账号 (存量) total 为 0 列表为空</p>
+     */
+    @Override
+    public InviteePageRpcVO inviteePage(InviteePageRpcQuery query) {
+        int depth = Boolean.TRUE.equals(query.getSecondLevel()) ? 2 : 1;
+        Long inviterAccountId = query.getInviterAccountId();
+        long total = inviteTreeDomain.countDescendants(inviterAccountId, depth, depth);
+        List<InviteTreeDTO> edges = inviteTreeDomain.pageDescendants(inviterAccountId, depth, depth,
+                query.getPageNo(), query.getPageSize());
+        if (edges.isEmpty()) {
+            InviteePageRpcVO vo = new InviteePageRpcVO();
+            vo.setTotal(total);
+            vo.setList(List.of());
+            return vo;
+        }
+        List<Long> inviteeIds = edges.stream().map(InviteTreeDTO::getDescendantId).toList();
+        Map<Long, AccountVO> accountMap = new HashMap<>();
+        for (AccountVO account : accountRepository.accountList(accountQueryByIdList(inviteeIds))) {
+            // 同一账号全端共享树节点, 展示信息取 USER 端行, 无 USER 行取任一端
+            accountMap.merge(account.getId(), account, (existing, candidate) ->
+                    AccountEnum.Client.USER == candidate.getClient() ? candidate : existing);
+        }
+        Map<Long, Long> inviteeCountMap = inviteTreeDomain.directInviteeCounts(inviteeIds, 1);
+        List<InviteePageRpcItem> items = edges.stream().map(edge -> {
+            InviteePageRpcItem item = new InviteePageRpcItem();
+            item.setAccountId(edge.getDescendantId());
+            AccountVO account = accountMap.get(edge.getDescendantId());
+            item.setNickname(Objects.isNull(account) ? null : account.getNickname());
+            item.setHead(Objects.isNull(account) ? null : account.getHead());
+            item.setMaskedPhone(Objects.isNull(account) || StrUtil.isBlank(account.getPhone())
+                    ? "" : DesensitizedUtil.mobilePhone(account.getPhone()));
+            item.setInviteTime(edge.getCreateTime());
+            item.setInviteeCount(inviteeCountMap.getOrDefault(edge.getDescendantId(), 0L));
+            return item;
+        }).toList();
+        InviteePageRpcVO vo = new InviteePageRpcVO();
+        vo.setTotal(total);
+        vo.setList(items);
+        return vo;
+    }
+
+    /**
+     * 按账号id集合构造账号查询条件 (不限端)
+     *
+     * @param accountIdList 账号id集合
+     * @return 查询条件
+     */
+    private AccountQuery accountQueryByIdList(List<Long> accountIdList) {
+        AccountQuery accountQuery = new AccountQuery();
+        accountQuery.setAccountIdList(accountIdList);
+        return accountQuery;
+    }
+
+    /**
+     * 绑定邀请关系: 被邀请账号挂到邀请账号下
+     *
+     * <p>透传 {@link InviteTreeDomain#bind}, 防环校验与锁在 domain; 校验不通过直接抛业务异常</p>
+     */
+    @Override
+    @DistributedLock(key = "'invite-tree:bind:' + #req.descendantAccountId", waitTime = 10, leaseTime = 30)
+    public boolean bindInvite(InviteTreeBindRpcReq req) {
+        inviteTreeDomain.bind(req.getDescendantAccountId(), req.getAncestorAccountId());
+        return true;
+    }
+
+    /**
+     * 查邀请祖先链
+     *
+     * <p>透传 {@link InviteTreeDomain#ancestors}, 最大追溯深度空/小于 1 取 {@link #DEFAULT_CHAIN_DEPTH}</p>
+     */
     @Override
     public List<Long> inviteChain(InviteChainRpcQuery query) {
-        if (query == null || query.getDescendantAccountId() == null) {
-            return List.of();
-        }
-        int maxDepth = query.getMaxDepth() == null || query.getMaxDepth() < 1
+        int maxDepth = Objects.isNull(query.getMaxDepth()) || query.getMaxDepth() < 1
                 ? DEFAULT_CHAIN_DEPTH : query.getMaxDepth();
-        List<Long> chain = new ArrayList<>();
-        Long current = query.getDescendantAccountId();
-        for (int depth = 0; depth < maxDepth; depth++) {
-            AccountVO account = accountRepository.account(AccountEnum.Client.USER, current);
-            if (account == null || account.getInviteAccountId() == null || account.getInviteAccountId() <= 0) {
-                break;
-            }
-            Long inviterAccountId = account.getInviteAccountId();
-            if (chain.contains(inviterAccountId) || inviterAccountId.equals(current)) {
-                break;
-            }
-            chain.add(inviterAccountId);
-            current = inviterAccountId;
-        }
-        return chain;
+        return inviteTreeDomain.ancestors(query.getDescendantAccountId(), maxDepth);
+    }
+
+    /**
+     * 查团队人数
+     *
+     * <p>透传 {@link InviteTreeDomain#countDescendants}, 深度下限空/小于 1 取 1, 上限空/小于 1 取不限</p>
+     */
+    @Override
+    public Long inviteTeamCount(InviteTeamCountRpcQuery query) {
+        int minDepth = Objects.isNull(query.getMinDepth()) || query.getMinDepth() < 1 ? 1 : query.getMinDepth();
+        int maxDepth = Objects.isNull(query.getMaxDepth()) || query.getMaxDepth() < 1
+                ? Integer.MAX_VALUE : query.getMaxDepth();
+        return inviteTreeDomain.countDescendants(query.getAncestorAccountId(), minDepth, maxDepth);
     }
 
     @Override

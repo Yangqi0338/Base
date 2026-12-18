@@ -1,38 +1,44 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.CciCoinWithdrawReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.MemberPurseRechargeReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PlatformPurseUserQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PurseSummaryQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PurseTransferReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.CciCoinWithdrawReq;
-import com.newzkl.platform.base.biz.finance.model.purse.res.CciCoinWithdrawRes;
-import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
+import com.newzkl.platform.base.biz.finance.model.purse.res.CciCoinWithdrawRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.PackagePurchaseRecordVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseUserVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
+import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -68,11 +74,35 @@ public class PurseController {
      */
     @PostMapping("/queryAccountPurse")
     public PlatformResult<List<AccountPurseVO>> queryAccountPurse(@RequestBody @Valid AccountPurseQuery req) {
-        AccountEnum.Client client = SecurityUtils.getClient();
-        if (client != AccountEnum.Client.ADMIN) {
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         return PlatformResult.success(accountPurseDomain.queryAccountPurse(req));
+    }
+
+    /**
+     * 平台钱包账户汇总
+     *
+     */
+    @PostMapping("/queryPlatformPurseSummary")
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    public PlatformResult<PlatformPurseSummaryVO> queryPlatformPurseSummary(@RequestBody @Valid PurseSummaryQuery req) {
+        return PlatformResult.success(accountPurseDomain.queryPlatformPurseSummary(req.getPurseType()));
+    }
+
+    /**
+     * 平台钱包用户列表
+     *
+     * <p>平台端余额账户/CCI 账户 tab 的用户明细 (分页): 累计结算金额=该用户已入账分佣合计,
+     * 可提现金额=该科目账户余额</p>
+     *
+     * @param req 用户列表查询 (钱包科目 + 分页)
+     * @return 平台钱包用户分页
+     */
+    @PostMapping("/queryPlatformPurseUserPage")
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    public PlatformResult<Page<PlatformPurseUserVO>> queryPlatformPurseUserPage(@RequestBody @Valid PlatformPurseUserQuery req) {
+        return PlatformResult.success(accountPurseDomain.queryPlatformPurseUserPage(req));
     }
 
     /**
@@ -107,15 +137,15 @@ public class PurseController {
     /**
      * 查询客户账户变动记录
      *
-     * <p>数据隔离: 非平台端 (ADMIN 之外) 强制只查当前登录账户的记录, 入参 accountId 不生效</p>
+     * <p>数据隔离: 平台端与脉脉通渠道商端可跨账号查询, 其余端强制只查当前登录账户的记录, 入参 accountId 不生效</p>
      *
      * @param req 变动记录查询
      * @return 变动记录分页
      */
     @PostMapping("/queryAccountPurseAlterRecords")
     public PlatformResult<Page<AccountPurseAlterRecordVO>> queryAccountPurseAlterRecords(@RequestBody @Valid AccountPurseAlterRecordQuery req) {
-        // 数据隔离: 非平台端强制只查当前登录账户, 入参 accountId 不生效 (对齐 queryAccountPurse 口径)
-        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        // 数据隔离: 平台端/脉脉通渠道商端可跨账号, 其余端强制只查当前登录账户, 入参 accountId 不生效
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         if (req.getAccountType() == null) {
@@ -127,8 +157,8 @@ public class PurseController {
     /**
      * 查询套餐购买记录
      *
-     * <p>数据隔离: 非平台端强制只查当前登录账号, 入参 accountId 不生效;
-     * 平台端可按条件跨账号查询; 购买记录属于账号自身财务数据, 不受供应商权益门禁拦截</p>
+     * <p>数据隔离: 平台端与脉脉通渠道商端可按条件跨账号查询, 其余端强制只查当前登录账号,
+     * 入参 accountId 不生效; 购买记录属于账号自身财务数据, 不受供应商权益门禁拦截</p>
      *
      * @param req 购买记录查询
      * @return 购买记录分页
@@ -136,7 +166,7 @@ public class PurseController {
     @PostMapping("/queryPackagePurchaseRecords")
     public PlatformResult<Page<PackagePurchaseRecordVO>> queryPackagePurchaseRecords(
             @RequestBody @Valid PackagePurchaseRecordQuery req) {
-        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         if (req.getAccountType() == null) {
@@ -168,15 +198,27 @@ public class PurseController {
     }
 
     /**
+     * 是否可跨账号查询他人数据
+     *
+     * <p>平台端与脉脉通渠道商端放开跨账号查询, 其余端一律收敛到当前登录账号</p>
+     *
+     * @return true 表示放行入参 accountId
+     */
+    private static boolean canQueryOtherAccount() {
+        AccountEnum.Client client = SecurityUtils.getClient();
+        return client == AccountEnum.Client.ADMIN || client == AccountEnum.Client.MMT_CHANNEL;
+    }
+
+    /**
      * 动账查询的数据隔离与缺省客户类型
      *
-     * <p>非平台端一律只查当前登录账号: 入参 accountId 不生效。客户类型未传时
+     * <p>平台端与脉脉通渠道商端之外一律只查当前登录账号: 入参 accountId 不生效。客户类型未传时
      * 按登录角色兜底(平台身份在财务枚举里无对应值, 得到 null, 此时不拼 account_type 条件)</p>
      *
      * @param req 变动记录查询
      */
     private void fillAccountScope(AccountPurseAlterRecordQuery req) {
-        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         if (req.getAccountType() == null) {
@@ -188,7 +230,7 @@ public class PurseController {
      * 查询动账明细
      *
      * <p>与 {@code /queryAccountPurseAlterRecords} 同源同实现, 差异仅在应用层数据隔离统一走
-     * {@link #fillAccountScope}(非平台端强制当前账号, 平台端可查指定账号)</p>
+     * {@link #fillAccountScope}(平台端/脉脉通渠道商端可查指定账号, 其余端强制当前账号)</p>
      *
      * @param req 变动记录查询
      * @return 变动记录分页
@@ -334,6 +376,36 @@ public class PurseController {
             @RequestBody @Valid ServicePackagePurchaseReq req) {
         req.setSupplierId(SecurityUtils.getAccountId());
         return PlatformResult.success(cashPayService.supplierPurchaseServicePackage(req));
+    }
+
+    /**
+     * 会员钱包平台充值
+     *
+     * @param req 会员钱包充值请求
+     * @return 成功结果
+     */
+    @FuncPermission("会员钱包充值")
+    @PostMapping("/platformRecharge")
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    public PlatformResult<Boolean> platformRecharge(@RequestBody @Valid MemberPurseRechargeReq req) {
+        purseService.platformRecharge(req);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 会员钱包转赠给指定会员 (余额/CCI)
+     *
+     * <p>转出方取当前登录会员; 校验对应科目转赠开关开启、对方为 C 端会员账户且转出方余额充足后,
+     * 同事务完成转出方出账与对方入账; 同幂等键重复提交跳过。金额单位为分</p>
+     *
+     * @param req 转赠入参 (转赠科目 + 对方会员账号ID + 转赠金额 + 幂等键)
+     * @return 空结果
+     */
+    @PostMapping("/transfer")
+    @RoleLimit(client = AccountEnum.Client.USER)
+    public PlatformResult<Void> transfer(@RequestBody @Valid PurseTransferReq req) {
+        purseService.transfer(req);
+        return PlatformResult.success();
     }
 
     /**

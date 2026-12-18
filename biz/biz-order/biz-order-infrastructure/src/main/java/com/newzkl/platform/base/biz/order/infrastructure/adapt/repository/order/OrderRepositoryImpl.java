@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.order
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
@@ -62,6 +63,15 @@ import java.util.stream.Collectors;
 public class OrderRepositoryImpl extends RepositorySupport implements OrderRepository {
 
     private static final Long TIME_OUT = 60L * 60;
+
+    /**
+     * 已支付未关闭订单状态集 (「是否买过」判定用)
+     *
+     * <p>支付过即算, 退款不回退标识; 待付款与已关闭 (未支付) 不算</p>
+     */
+    private static final Set<OrderEnum.State> VALID_PAID_STATES = Set.of(
+            OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVER, OrderEnum.State.WAIT_RECEIVE,
+            OrderEnum.State.DOWN_RECEIVE, OrderEnum.State.SUCCESS);
 
     private final OrderDAO orderDAO;
     private final SkuOrderDAO skuOrderDAO;
@@ -529,5 +539,33 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     @Override
     public List<String> orderNoList(OrderQuery orderQuery) {
         return listOneField(orderDAO, orderDAO.getLw(orderQuery), OrderDO::getOrderNo);
+    }
+
+    @Override
+    public Set<Long> purchasedStoreGoodsIds(Long memberId, List<Long> storeGoodsIdList) {
+        if (memberId == null || CollUtil.isEmpty(storeGoodsIdList)) {
+            return Set.of();
+        }
+        List<Long> goodsIds = storeGoodsIdList.stream().filter(Objects::nonNull).distinct().toList();
+        if (goodsIds.isEmpty()) {
+            return Set.of();
+        }
+        // 支付过即算买过 (退款不回退); 铺货行按 store_spu_id 逗号集合 find_in_set 匹配, 禁 like
+        List<OrderDO> orders = orderDAO.selectList(new BaseLambdaQueryWrapper<OrderDO>()
+                .eq(OrderDO::getMemberId, memberId)
+                .in(OrderDO::getOrderState, VALID_PAID_STATES)
+                .and(wrapper -> goodsIds.forEach(goodsId -> wrapper.or()
+                        .apply("find_in_set({0}, store_spu_id)", goodsId))));
+        Set<Long> purchased = new HashSet<>();
+        for (OrderDO order : orders) {
+            for (String id : StrUtil.nullToEmpty(order.getStoreSpuId()).split(",")) {
+                Long goodsId = StrUtil.isBlank(id) ? null : NumberUtil.parseLong(id.trim(), null);
+                if (goodsId != null) {
+                    purchased.add(goodsId);
+                }
+            }
+        }
+        purchased.retainAll(goodsIds);
+        return purchased;
     }
 }

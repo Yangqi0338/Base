@@ -379,6 +379,20 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
         return this;
     }
 
+    @SafeVarargs
+    public final <R> BaseLambdaQueryWrapper<T> eqList(String val, SFunction<T, R>... columns) {
+        if (columns.length <= 0 || StrUtil.isEmpty(val)) {
+            return this;
+        }
+        this.and(wrapper -> {
+            for (int i = 0; i < columns.length; i++) {
+                SFunction<T, R> column = columns[i];
+                wrapper.eq(column, val).or(i < columns.length - 1);
+            }
+        });
+        return this;
+    }
+
     public BaseQueryWrapper<T> unwrap() {
         return new BaseQueryWrapper<>(null, getEntityClass(), null, paramNameSeq, paramNameValuePairs,
                 expression, lastSql, sqlComment, sqlFirst);
