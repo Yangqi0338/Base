@@ -14,6 +14,18 @@ import lombok.Getter;
 public final class AuthEnum {
 
 
+    /** 注册渠道来源 */
+    @Getter
+    @AllArgsConstructor
+    public enum ChannelSource implements IEnum<Integer> {
+        STORE(1, "门店");
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+    }
+
     /**
      * 认证类型
      */

@@ -18,6 +18,8 @@ import com.newzkl.platform.base.biz.store.model.req.StoreAccountPayMsg;
 import com.newzkl.platform.base.biz.store.model.req.StoreAccountUpdateReq;
 import com.newzkl.platform.base.biz.store.model.res.StoreAccountRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +48,11 @@ public class StoreAccountDomainImpl implements StoreAccountDomain {
     @Override
     public void createStoreAccount(StoreAccountCreateReq req) {
         createStoreAccount(TransferUtils.transfer(req, StoreAccount::new));
+    }
+
+    @Override
+    public void bindOnRegistration(StoreAccountCreateReq req) {
+        bindStoreAccount(TransferUtils.transfer(req, StoreAccount::new));
     }
 
     @Override
@@ -118,47 +125,47 @@ public class StoreAccountDomainImpl implements StoreAccountDomain {
     }
 
     /**
-     * 插入门店客户关系: 账号与门店均存在才落库, 同一门店与账号不重复
+     * 旧创建入口和支付补绑允许失败，注册绑定直接调用严格逻辑。
      *
      * @param storeAccount 门店客户关系
      */
     private void createStoreAccount(StoreAccount storeAccount) {
         try {
-            if (storeAccount.getStoreId() == null || storeAccount.getAccountId() == null) {
-                log.warn("门店客户关系跳过: 门店或账号为空, storeId: {}, accountId: {}",
-                        storeAccount.getStoreId(), storeAccount.getAccountId());
-                return;
-            }
-            StoreDTO store = store(storeAccount.getStoreId());
-            if (store == null) {
-                log.warn("门店客户关系跳过: 账号或门店不存在, accountId: {}, storeId: {}",
-                        storeAccount.getAccountId(), storeAccount.getStoreId());
-                return;
-            }
-
-            // 查询是否已经有关系
-            StoreAccountQuery existsQuery = new StoreAccountQuery();
-            existsQuery.setStoreId(storeAccount.getStoreId());
-            existsQuery.setAccountId(storeAccount.getAccountId());
-            if (storeAccountRepository.exists(existsQuery)) {
-                return;
-            }
-
-            storeAccount.setChannelId(store.getChannelId());
-            if (storeAccount.getIsDefault() == null) {
-                // 首次绑定(该账号尚无任何门店)落默认, 之后新增的门店关系均为非默认
-                StoreAccountQuery boundQuery = new StoreAccountQuery();
-                boundQuery.setAccountId(storeAccount.getAccountId());
-                storeAccount.setIsDefault(storeAccountRepository.exists(boundQuery)
-                        ? CommonEnum.YesOrNo.NO : CommonEnum.YesOrNo.YES);
-            }
-            storeAccountRepository.createStoreAccount(storeAccount);
-
-            // 更新用户关联门店缓存，默认类型放第一个
-            storeAccountRepository.refreshStoreAccountCache(storeAccount.getAccountId());
+            bindStoreAccount(storeAccount);
         } catch (Exception e) {
             log.error("用户关联门店失败", e);
         }
+    }
+
+    private void bindStoreAccount(StoreAccount storeAccount) {
+        if (storeAccount.getStoreId() == null || storeAccount.getAccountId() == null) {
+            throw new BusinessException(BaseErrorCode.PARAM, "门店或账号不能为空");
+        }
+        StoreDTO store = store(storeAccount.getStoreId());
+        if (store == null) {
+            throw new BusinessException(BaseErrorCode.NODATA, "门店");
+        }
+
+        // 查询是否已经有关系
+        StoreAccountQuery existsQuery = new StoreAccountQuery();
+        existsQuery.setStoreId(storeAccount.getStoreId());
+        existsQuery.setAccountId(storeAccount.getAccountId());
+        if (storeAccountRepository.exists(existsQuery)) {
+            return;
+        }
+
+        storeAccount.setChannelId(store.getChannelId());
+        if (storeAccount.getIsDefault() == null) {
+            // 首次绑定(该账号尚无任何门店)落默认, 之后新增的门店关系均为非默认
+            StoreAccountQuery boundQuery = new StoreAccountQuery();
+            boundQuery.setAccountId(storeAccount.getAccountId());
+            storeAccount.setIsDefault(storeAccountRepository.exists(boundQuery)
+                    ? CommonEnum.YesOrNo.NO : CommonEnum.YesOrNo.YES);
+        }
+        storeAccountRepository.createStoreAccount(storeAccount);
+
+        // 更新用户关联门店缓存，默认类型放第一个
+        storeAccountRepository.refreshStoreAccountCache(storeAccount.getAccountId());
     }
 
     /**

@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.account.model.req.AccountReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
 import com.newzkl.platform.base.biz.account.model.req.MemberReq;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
+import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,8 +57,12 @@ public class MemberIdentityPolicy extends AbsIdentityPolicy {
         memberCommand.setUnionId(customSaveReq.getUnionId());
         userDomain.memberSave(memberCommand);
 
-        // 邀请人是渠道商身份并且有数字门店权限，创建门店用户关系
-        if (AccountEnum.Identity.contains(AccountEnum.Identity.CHANNEL, customSaveReq.getInviteIdentityList())) {
+        if (customSaveReq.getChannelSource() == AuthEnum.ChannelSource.STORE) {
+            StoreAccountCreateReq binding = new StoreAccountCreateReq();
+            binding.setStoreId(customSaveReq.getChannelSourceId());
+            binding.setAccountId(accountId);
+            storeAccountApi.bindOnRegistration(binding);
+        } else if (AccountEnum.Identity.contains(AccountEnum.Identity.CHANNEL, customSaveReq.getInviteIdentityList())) {
             ChannelBaseVO channelBaseVO = channelApi.channelBase(customSaveReq.getInviteAccountId());
             if (Objects.nonNull(channelBaseVO) && CommonEnum.YesOrNo.YES.equals(channelBaseVO.getStorePermission())) {
                 StoreAccountCreateReq storeAccountCreateReq = new StoreAccountCreateReq();

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.auth.model.oauth.req;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -79,6 +80,13 @@ public class RegisterReq {
      * 市场供应商账号ID，仅用于注册时初始化市场关系，不参与邀请关系
      */
     private Long marketSupplierId;
+
+    /** 注册渠道来源，1 为门店 */
+    @JsonDeserialize(converter = ChannelSourceConverter.class)
+    private AuthEnum.ChannelSource channelSource;
+
+    /** 注册来源 ID，门店来源时为门店 ID */
+    private Long channelSourceId;
 
     /**
      * 是否同步注册 member 账号 (仅渠道商注册时生效)

@@ -4,7 +4,6 @@ import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
-import com.newzkl.platform.base.biz.account.domain.service.InviteTreeDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -72,6 +71,6 @@ class AccountFacadeProviderRegisterChannelTest {
 
     private AccountFacadeProvider provider(ChannelClientDomain channelDomain) {
         return new AccountFacadeProvider(mock(AccountRepository.class), mock(MemberRepository.class),
-                mock(AccountDomain.class), channelDomain, mock(UserClientDomain.class), mock(InviteTreeDomain.class));
+                mock(AccountDomain.class), channelDomain, mock(UserClientDomain.class));
     }
 }

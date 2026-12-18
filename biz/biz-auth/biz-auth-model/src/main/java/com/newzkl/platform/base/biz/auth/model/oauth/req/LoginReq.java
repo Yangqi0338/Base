@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.auth.model.oauth.req;
 
 import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
@@ -76,6 +77,13 @@ public class LoginReq {
      * 市场供应商账号ID，仅自动注册回退时使用，不参与邀请关系
      */
     private Long marketSupplierId;
+
+    /** 注册渠道来源，1 为门店 */
+    @JsonDeserialize(converter = ChannelSourceConverter.class)
+    private AuthEnum.ChannelSource channelSource;
+
+    /** 注册来源 ID，门店来源时为门店 ID */
+    private Long channelSourceId;
 
     /**
      * 账号信息

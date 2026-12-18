@@ -199,6 +199,8 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         req.setIdentity(loginReq.getIdentity());
         req.setYqm(loginReq.getYqm());
         req.setMarketSupplierId(loginReq.getMarketSupplierId());
+        req.setChannelSource(loginReq.getChannelSource());
+        req.setChannelSourceId(loginReq.getChannelSourceId());
         // 注册后自动登录由后端写死 TRUE, 不由前端传入
         req.setLogin(Boolean.TRUE);
         req.setWxCode(loginReq.getWxCode());
@@ -491,6 +493,9 @@ public class AccountLoginServiceImpl implements AccountLoginService {
      */
     private AccountRpcVO doRegister(AccountEnum.Client client, RegisterReq req) {
         ThrowsException.isTrue(StrUtil.isBlank(req.getUsername()) && StrUtil.isBlank(req.getPhone()), AccountErrorCode.REGISTER_CERTIFICATE_ERROR, "注册");
+        Long sourceId = req.getChannelSourceId();
+        ThrowsException.isTrue(req.getChannelSource() == null ? sourceId != null : sourceId == null || sourceId <= 0,
+                AccountErrorCode.PARAM_ERROR, "渠道来源和有效的来源 ID 需同时提供");
         AccountEnum.Identity identity = req.getIdentity();
         if (identity == null) {
             identity = AccountEnum.Identity.getByCode(client.getDefaultIdentityCode());

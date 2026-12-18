@@ -13,6 +13,11 @@ public class StoreAccountApiImpl implements StoreAccountApi {
     @RpcReference
     private StoreAccountFacade storeAccountFacade;
 
+    @Override
+    public void bindOnRegistration(StoreAccountCreateReq req) {
+        storeAccountFacade.bindOnRegistration(TransferUtils.transfer(req, StoreAccountSaveReq.class));
+    }
+
     /**
      * 创建门店用户关系
      *

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.model.auth.req;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
+import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -103,4 +104,10 @@ public class IdentityCustomSaveReq extends BaseReq {
      * 市场供应商账号ID，仅用于渠道商初始化市场关系，不持久化到账号或渠道商表
      */
     private Long marketSupplierId;
+
+    /** 注册渠道来源，1 为门店 */
+    private AuthEnum.ChannelSource channelSource;
+
+    /** 注册来源 ID，门店来源时为门店 ID */
+    private Long channelSourceId;
 }

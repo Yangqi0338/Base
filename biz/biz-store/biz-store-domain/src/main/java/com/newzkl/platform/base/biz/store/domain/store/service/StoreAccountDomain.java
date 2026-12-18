@@ -17,6 +17,13 @@ public interface StoreAccountDomain {
 
     void createStoreAccount(StoreAccountCreateReq req);
 
+    /**
+     * 注册时绑定来源门店，门店不存在或写入失败时抛出异常，供注册事务回滚。
+     *
+     * @param req 会员账号与来源门店
+     */
+    void bindOnRegistration(StoreAccountCreateReq req);
+
     void updateStoreAccount(StoreAccountUpdateReq req);
 
     Page<StoreAccountRes> queryStoreAccountPage(StoreAccountQuery req);

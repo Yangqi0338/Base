@@ -3,6 +3,7 @@ package com.newzkl.platform.base.common.ddd.facade;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
+import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -41,6 +42,12 @@ public class IdentityRegisterRpcReq extends BaseReq {
      * 市场供应商账号ID，仅用于渠道商注册初始化，不持久化到账号表
      */
     private Long marketSupplierId;
+
+    /** 注册渠道来源，1 为门店 */
+    private AuthEnum.ChannelSource channelSource;
+
+    /** 注册来源 ID，门店来源时为门店 ID */
+    private Long channelSourceId;
     /**
      * 角色ID集合
      */

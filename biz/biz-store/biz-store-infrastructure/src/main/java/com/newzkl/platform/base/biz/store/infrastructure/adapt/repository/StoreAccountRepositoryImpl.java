@@ -9,6 +9,8 @@ import com.newzkl.platform.base.biz.store.model.dto.StoreAccount;
 import com.newzkl.platform.base.biz.store.model.query.StoreAccountQuery;
 import com.newzkl.platform.base.biz.store.model.res.StoreAccountRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
@@ -47,7 +49,10 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
 
     @Override
     public void createStoreAccount(StoreAccount storeAccount) {
-        storeAccountDAO.insert(TransferUtils.transfer(storeAccount, StoreAccountDO::new));
+        int inserted = storeAccountDAO.insert(TransferUtils.transfer(storeAccount, StoreAccountDO::new));
+        if (inserted != 1) {
+            throw new BusinessException(BaseErrorCode.OPERATE_FAIL, "创建门店客户关系");
+        }
     }
 
     @Override

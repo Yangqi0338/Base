@@ -32,6 +32,11 @@ public class StoreAccountFacadeImpl implements StoreAccountFacade {
         storeAccountDomain.createStoreAccount(TransferUtils.transfer(req, StoreAccountCreateReq::new));
     }
 
+    @Override
+    public void bindOnRegistration(StoreAccountSaveReq req) {
+        storeAccountDomain.bindOnRegistration(TransferUtils.transfer(req, StoreAccountCreateReq::new));
+    }
+
     /**
      * 门店客户支付事件
      *
