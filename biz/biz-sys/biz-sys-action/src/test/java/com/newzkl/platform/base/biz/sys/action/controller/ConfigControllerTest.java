@@ -12,6 +12,7 @@ import com.newzkl.platform.base.common.core.model.money.MoneyJsonDeserializer;
 import com.newzkl.platform.base.common.core.model.money.MoneyJsonSerializer;
 import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.SupplierLoginInfoVO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,8 @@ class ConfigControllerTest {
     private static final long ORDER_CONFIG_CODE = DictEnum.Key.ORDER_CONFIG.getCode();
 
     private static final long CUSTOMER_SERVICE_CONFIG_CODE = DictEnum.Key.CUSTOMER_SERVICE_CONFIG.getCode();
+
+    private static final long SUPPLIER_LOGIN_INFO_CODE = DictEnum.Key.SUPPLIER_LOGIN_INFO.getCode();
 
     @Mock
     private DictDomain dictDomain;
@@ -192,6 +195,81 @@ class ConfigControllerTest {
         ArgumentCaptor<DictReq> captor = ArgumentCaptor.forClass(DictReq.class);
         verify(dictDomain).dictSave(captor.capture());
         assertEquals(CUSTOMER_SERVICE_CONFIG_CODE, captor.getValue().getCode());
+        assertTrue(JSONUtil.parseObj(captor.getValue().getValue()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("supplierLoginInfoGet: 字典未配置返回全空对象")
+    void supplierLoginInfoGetWithoutDictShouldReturnEmptyConfig() {
+        when(dictDomain.dictVOByCode(SUPPLIER_LOGIN_INFO_CODE)).thenReturn(null);
+
+        SupplierLoginInfoVO config = configController.supplierLoginInfoGet().getData();
+
+        assertNotNull(config);
+        assertNull(config.getSystemTitle());
+        assertNull(config.getWorkspaceName());
+        assertNull(config.getWorkspaceSubName());
+        assertNull(config.getLogo());
+    }
+
+    @Test
+    @DisplayName("supplierLoginInfoGet: 字典 JSON 还原各字段")
+    void supplierLoginInfoGetShouldParseFields() {
+        DictRes dictRes = new DictRes();
+        dictRes.setValue("{\"systemTitle\":\"欢迎使用数字中台系统\",\"workspaceName\":\"数字中台AI工作台\","
+                + "\"workspaceSubName\":\"长策综合监理·校验全控\",\"logo\":\"https://x/logo.png\"}");
+        when(dictDomain.dictVOByCode(SUPPLIER_LOGIN_INFO_CODE)).thenReturn(dictRes);
+
+        SupplierLoginInfoVO config = configController.supplierLoginInfoGet().getData();
+
+        assertEquals("欢迎使用数字中台系统", config.getSystemTitle());
+        assertEquals("数字中台AI工作台", config.getWorkspaceName());
+        assertEquals("长策综合监理·校验全控", config.getWorkspaceSubName());
+        assertEquals("https://x/logo.png", config.getLogo());
+    }
+
+    @Test
+    @DisplayName("supplierLoginInfoGet: 字典值非法 JSON 兜底空对象, 不抛异常")
+    void supplierLoginInfoGetWithBrokenJsonShouldReturnEmptyConfig() {
+        DictRes dictRes = new DictRes();
+        dictRes.setValue("not-a-json");
+        when(dictDomain.dictVOByCode(SUPPLIER_LOGIN_INFO_CODE)).thenReturn(dictRes);
+
+        SupplierLoginInfoVO config = configController.supplierLoginInfoGet().getData();
+
+        assertNotNull(config);
+        assertNull(config.getSystemTitle());
+    }
+
+    @Test
+    @DisplayName("supplierLoginInfoSet: 各字段写入字典 1019")
+    void supplierLoginInfoSetShouldSaveFields() {
+        SupplierLoginInfoVO config = new SupplierLoginInfoVO();
+        config.setSystemTitle("欢迎使用数字中台系统");
+        config.setWorkspaceName("数字中台AI工作台");
+        config.setWorkspaceSubName("长策综合监理·校验全控");
+        config.setLogo("https://x/logo.png");
+
+        configController.supplierLoginInfoSet(config);
+
+        ArgumentCaptor<DictReq> captor = ArgumentCaptor.forClass(DictReq.class);
+        verify(dictDomain).dictSave(captor.capture());
+        assertEquals(SUPPLIER_LOGIN_INFO_CODE, captor.getValue().getCode());
+        JSONObject savedJson = JSONUtil.parseObj(captor.getValue().getValue());
+        assertEquals("欢迎使用数字中台系统", savedJson.getStr("systemTitle"));
+        assertEquals("数字中台AI工作台", savedJson.getStr("workspaceName"));
+        assertEquals("长策综合监理·校验全控", savedJson.getStr("workspaceSubName"));
+        assertEquals("https://x/logo.png", savedJson.getStr("logo"));
+    }
+
+    @Test
+    @DisplayName("supplierLoginInfoSet: 全空也可保存, 空字段不产生 JSON 键")
+    void supplierLoginInfoSetEmptyConfigShouldSaveEmptyJson() {
+        configController.supplierLoginInfoSet(new SupplierLoginInfoVO());
+
+        ArgumentCaptor<DictReq> captor = ArgumentCaptor.forClass(DictReq.class);
+        verify(dictDomain).dictSave(captor.capture());
+        assertEquals(SUPPLIER_LOGIN_INFO_CODE, captor.getValue().getCode());
         assertTrue(JSONUtil.parseObj(captor.getValue().getValue()).isEmpty());
     }
 }

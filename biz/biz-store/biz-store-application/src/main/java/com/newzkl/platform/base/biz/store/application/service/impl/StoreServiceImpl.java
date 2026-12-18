@@ -68,6 +68,10 @@ public class StoreServiceImpl implements StoreService {
     @Override
     public StoreRes storeByChannel(Long channelId) {
         StoreDTO storeDTO = storeDomain.getStoreByChannelId(channelId);
+        // 查无门店返回 null, 保证调用方未开通判定 (Supplier 版 transfer 对 null 源会 new 空对象)
+        if (storeDTO == null) {
+            return null;
+        }
         return TransferUtils.transfer(storeDTO, StoreRes::new);
     }
 

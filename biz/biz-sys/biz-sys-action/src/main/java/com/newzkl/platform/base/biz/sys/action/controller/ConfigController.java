@@ -17,6 +17,7 @@ import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.PurseConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.SupplierLoginInfoVO;
 import com.newzkl.platform.base.biz.sys.model.dict.req.DictReq;
 import com.newzkl.platform.base.biz.sys.model.dict.res.DictRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -307,6 +308,53 @@ public class ConfigController {
                     BaseErrorCode.PARAM, "未知裂变角色编码:" + role.getRole());
             ThrowsException.isTrue(!roleCodes.add(role.getRole()), BaseErrorCode.PARAM,
                     "裂变角色编码重复:" + role.getRole());
+        }
+    }
+
+    /**
+     * 供应商登录页信息查询
+     *
+     * @return 供应商登录页信息, 字典未配置或解析失败时返回全空对象
+     */
+    @PostMapping("/supplierLoginInfoGet")
+    public PlatformResult<SupplierLoginInfoVO> supplierLoginInfoGet() {
+        return PlatformResult.success(supplierLoginInfoVO());
+    }
+
+    /**
+     * 供应商登录页信息修改
+     *
+     * @param supplierLoginInfoVO 供应商登录页信息
+     * @return 空结果
+     */
+    @PostMapping("/supplierLoginInfoSet")
+    @FuncPermission("供应商登录页信息修改")
+    public PlatformResult<Void> supplierLoginInfoSet(@RequestBody SupplierLoginInfoVO supplierLoginInfoVO) {
+        DictReq dictReq = new DictReq();
+        dictReq.setCode(DictEnum.Key.SUPPLIER_LOGIN_INFO.getCode());
+        dictReq.setValue(JSONUtil.toJsonStr(supplierLoginInfoVO));
+        dictDomain.dictSave(dictReq);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 读取供应商登录页信息
+     *
+     * <p>字典 {@code SUPPLIER_LOGIN_INFO(1019)} 存 {@link SupplierLoginInfoVO} JSON, 未配置或值解析
+     * 失败时返回全空对象, 不抛异常</p>
+     *
+     * @return 供应商登录页信息
+     */
+    private SupplierLoginInfoVO supplierLoginInfoVO() {
+        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.SUPPLIER_LOGIN_INFO.getCode());
+        if (dictRes == null || StrUtil.isEmpty(dictRes.getValue())) {
+            return new SupplierLoginInfoVO();
+        }
+        try {
+            return JSONUtil.toBean(dictRes.getValue(), SupplierLoginInfoVO.class);
+        } catch (Exception e) {
+            log.warn("[sys][config] 供应商登录页信息字典值解析失败, 返回空配置", e);
+            return new SupplierLoginInfoVO();
         }
     }
 
