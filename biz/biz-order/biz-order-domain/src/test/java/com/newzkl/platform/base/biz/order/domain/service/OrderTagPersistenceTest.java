@@ -26,7 +26,7 @@ class OrderTagPersistenceTest {
         OrderRepository repository = mock(OrderRepository.class);
         GoodsTagApi api = mock(GoodsTagApi.class);
         when(api.capture(List.of(8L))).thenReturn(List.of(new SpuTagsVO(8L, List.of())));
-        OrderDomainImpl target = new OrderDomainImpl(repository, null, null, null, null, null, null, null, null, null);
+        OrderDomainImpl target = new OrderDomainImpl(repository, null, null, null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(target, "orderTagDomain", new OrderTagDomain(api));
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus status = mock(TransactionStatus.class);
@@ -57,7 +57,7 @@ class OrderTagPersistenceTest {
         OrderRepository repository = mock(OrderRepository.class);
         GoodsTagApi api = mock(GoodsTagApi.class);
         when(api.capture(any())).thenThrow(new IllegalStateException("should not be called"));
-        OrderDomainImpl target = new OrderDomainImpl(repository, null, null, null, null, null, null, null, null, null);
+        OrderDomainImpl target = new OrderDomainImpl(repository, null, null, null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(target, "orderTagDomain", new OrderTagDomain(api));
         DisplayTagVO delivery = new DisplayTagVO("DELIVERY_TIME", 2);
         OrderSpuInfo info = new OrderSpuInfo();

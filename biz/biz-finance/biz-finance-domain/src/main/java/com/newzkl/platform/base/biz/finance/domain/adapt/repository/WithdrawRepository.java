@@ -76,6 +76,15 @@ public interface WithdrawRepository {
     boolean alterRollOutTripartiteState(Long applyId, Integer tripartiteState, String tripartiteTradeNo);
 
     /**
+     * 回写转出申请手续费
+     *
+     * @param applyId     转出申请ID
+     * @param handlingFee 手续费
+     * @return 影响行数为 1 返回 true
+     */
+    boolean alterRollOutHandlingFee(Long applyId, Money handlingFee);
+
+    /**
      * 查询已审核通过但三方未到账的转出申请
      *
      * @param limit 单批上限

@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.finance.facade;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.facade.model.PaymentRecordRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.PaymentRecordRpcVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.*;
 
@@ -45,4 +48,16 @@ public interface PayFacade {
      * @return 本次划入保证金(PROMISE)的金额, 无抽成或反向结算为 {@code Money.ZERO}
      */
     Money supplierSettle(SupplierSettleReq req);
+
+    /**
+     * 全量支付记录分页
+     *
+     * <p>支持按消费类型 (采购金充值/商品席位购买)、订单号、支付状态与支付时间区间筛选,
+     * 不限定账号范围</p>
+     *
+     * @param query 支付记录查询
+     * @return 支付记录分页
+     */
+    Page<PaymentRecordRpcVO> queryPaymentRecordPage(PaymentRecordRpcQuery query);
+
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -95,6 +96,14 @@ public class TripartitePurseDomainImpl implements TripartitePurseDomain {
         // 命中 0 行 = 卡不存在或已解绑, 抛错回滚清除动作, 防止旧默认被清而新卡未标上的中间态落库
         ThrowsException.isTrue(marked < 1, BaseErrorCode.CUSTOM, StrUtil.format(
                 "银行卡不存在或已解绑, accountId={}, cardNo={}", accountId, cardNo));
+    }
+
+    @Override
+    public AccountTripartitePurseVO queryOpenAccount(Long accountId) {
+        AccountTripartitePurseQuery query = new AccountTripartitePurseQuery();
+        query.setAccountId(accountId);
+        query.setDataType(PurseEnum.TripartitePurseDataType.HUI_FU);
+        return CollUtil.getFirst(accountPurseRepository.queryAccountTripartitePurseList(query));
     }
 
     @Override

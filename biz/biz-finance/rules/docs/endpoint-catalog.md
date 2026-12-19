@@ -10,6 +10,7 @@
 | HTTP | BankController | POST /bank/setDefaultBankCard | BankCardDefaultReq | AccountEnum.Identity.MEMBER (@RoleLimit) | TripartitePurseDomain.setDefaultBankCard (事务) → AccountPurseRepository.clearBankCardDefault + markBankCardDefault | 2026-11-26 |
 | HTTP | BankController | GET /bank/{id} | PathVariable id | 无 | BankService.detail | 2026-11-26 (@ApiPending 死接口待删) |
 | HTTP | BankController | POST /bank/queryPageList · /bank/queryBranchPageList · /bank/queryList · /bank/queryBranchList | BankQuery | 无 | BankService | 2026-11-26 |
-| HTTP | PurseController | POST /purse/cciCoinWithdraw | CciCoinWithdrawReq (quantity/bizNo) | AccountEnum.Client.USER (@RoleLimit) | PurseService.cciCoinWithdraw (分布式锁 + READ_COMMITTED 事务) → DictApi.cciCoinWithdrawEnabled (1016 开关) + CciIncomeDomain.withdraw (锁池/换算/全额回写) + AccountPurseDomain.subAmount(CCI_COIN)/addAmount(BALANCE), bizNo 五元组查重 | 2026-12-07 |
+| HTTP | WithdrawController | POST /withdraw/rollOutApply | RollOutApplyReq | 登录身份映射客户类型 | WithdrawServiceImpl.rollOutApply → 会员余额/CCI/CCI币开关校验 → CCI币校验余额并扣减 CCI_COIN 落审核申请（申请不换算） | 2026-12-18 |
+| HTTP | WithdrawController | POST /withdraw/rollOutApplyAudit | RollOutApplyAuditReq | 登录身份 | WithdrawServiceImpl.rollOutApplyAudit → 审核拒绝退回；CCI_COIN 通过时 CciIncomeDomain.withdraw 按审核时资金池换算并入 BALANCE，不走汇付 | 2026-12-18 |
 
 禁止使用猜测路径；新增入口后同步 SKILL.md 的端点表。

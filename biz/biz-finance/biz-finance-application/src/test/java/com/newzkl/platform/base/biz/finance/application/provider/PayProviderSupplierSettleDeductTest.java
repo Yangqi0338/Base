@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.provider;
 
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -43,6 +44,8 @@ class PayProviderSupplierSettleDeductTest {
     private CashPayService cashPayService;
     @Mock
     private MessageApi messageApi;
+    @Mock
+    private AccountApi accountApi;
 
     @Test
     @DisplayName("负结算额: 从收益账户扣回, 记反向结算扣款流水")
@@ -112,7 +115,7 @@ class PayProviderSupplierSettleDeductTest {
     }
 
     private PayProvider provider() {
-        return new PayProvider(paymentDomain, purseDomain, purseConfigDomain, cashPayService, messageApi);
+        return new PayProvider(paymentDomain, purseDomain, purseConfigDomain, cashPayService, messageApi, accountApi);
     }
 
     private AccountPurseAlterRecordReq captureSub() {

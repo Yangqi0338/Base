@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.store.model.dto.StoreExtInfo;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
@@ -55,6 +56,24 @@ public class StoreDO extends BaseDO {
      */
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private Long totalSellNum;
+
+    /**
+     * 累计支付订单数, 仅会员订单支付成功后单调累加
+     *
+     * <p>只允许 {@code StoreRepositoryImpl#increasePayStats} 的单调更新写入,
+     * 禁止 {@code storeSave}/{@code storeEdit} 等通用更新用旧 DTO 覆盖该列。</p>
+     */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private Long totalPayOrderCount;
+
+    /**
+     * 累计营业额(支付单实付), 仅会员订单支付成功后单调累加
+     *
+     * <p>只允许 {@code StoreRepositoryImpl#increasePayStats} 的单调更新写入,
+     * 禁止 {@code storeSave}/{@code storeEdit} 等通用更新用旧 DTO 覆盖该列。</p>
+     */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private Money totalPayAmount;
 
     /**
      * 额外信息

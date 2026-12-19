@@ -6,9 +6,10 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
- * 账号摘要出参
+ * 账号分组基础信息
  *
  * @author sijiwang
  */
@@ -27,6 +28,10 @@ public class AccountGroupVO extends BaseRes {
      * 手机号
      */
     private String phone;
+    /**
+     * 最近登录时间
+     */
+    private LocalDateTime lastLoginTime;
     /**
      * 帐号状态
      */

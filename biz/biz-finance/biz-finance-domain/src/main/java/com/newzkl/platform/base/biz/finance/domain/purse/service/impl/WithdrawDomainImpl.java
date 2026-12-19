@@ -111,8 +111,22 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     }
 
     @Override
+    public RollOutApplyVO queryRollOutApplyDetailWithApplicant(Long id) {
+        RollOutApplyVO detail = withdrawRepository.rollOutApplyDetail(id);
+        if (detail != null) {
+            fillApplicant(List.of(detail));
+        }
+        return detail;
+    }
+
+    @Override
     public boolean alterRollOutTripartiteState(Long applyId, Integer tripartiteState, String tripartiteTradeNo) {
         return withdrawRepository.alterRollOutTripartiteState(applyId, tripartiteState, tripartiteTradeNo);
+    }
+
+    @Override
+    public boolean alterRollOutHandlingFee(Long applyId, Money handlingFee) {
+        return withdrawRepository.alterRollOutHandlingFee(applyId, handlingFee);
     }
 
     @Override
@@ -132,7 +146,36 @@ public class WithdrawDomainImpl implements WithdrawDomain {
 
     @Override
     public Page<WithdrawRecordVO> queryTripartiteWithdrawRecordList(TripartiteWithdrawRecordQuery req) {
-        return withdrawRepository.queryTripartiteWithdrawRecordList(req);
+        Page<WithdrawRecordVO> page = withdrawRepository.queryTripartiteWithdrawRecordList(req);
+        fillWithdrawRecordAccountInfo(page.getRecords());
+        return page;
+    }
+
+    private void fillWithdrawRecordAccountInfo(List<WithdrawRecordVO> records) {
+        List<Long> accountIds = records.stream()
+                .map(WithdrawRecordVO::getAccountId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (accountIds.isEmpty()) {
+            return;
+        }
+        Map<Long, AccountGroupVO> accountMap = new HashMap<>();
+        try {
+            for (AccountGroupVO account : accountApi.accounts(null, accountIds)) {
+                accountMap.put(account.getId(), account);
+            }
+        } catch (Exception e) {
+            log.error("提现记录账户信息查询失败, 降级为不带账户名称与头像, accountIds={}", accountIds, e);
+            return;
+        }
+        for (WithdrawRecordVO record : records) {
+            AccountGroupVO account = accountMap.get(record.getAccountId());
+            if (account != null) {
+                record.setAccountName(account.getNickname());
+                record.setAccountHead(account.getHead());
+            }
+        }
     }
 
     @Override

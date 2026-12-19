@@ -26,7 +26,7 @@ public interface AccountService {
      * <p>
      * 按 query.identityList 跨端分页查 account (不按 client 过滤), 再按本页 ID 批量回填对应身份表。
      * 传了哪些身份就回填哪些槽; 身份行缺失时槽为 null, 该行仍保留, 以保证 records.size() 与 total 一致。
-     * 角色按账号各自 client 分组查编码列表。
+     * 角色按账号各自 client 分组查编码列表; 会员身份槽按账号批量回填默认门店 storeId/storeName。
      *
      * @param query 聚合分页入参, identityList 必填 (controller 端非 admin 经 setIdentity 注入单值)
      * @return 聚合分页结果, 空结果返回空 Page 而非 null
@@ -37,7 +37,8 @@ public interface AccountService {
      * 账号 + 身份聚合详情
      * <p>
      * 与 aggPage 同一套契约: 账号主体 (不含密码) + 角色编码列表 + 身份槽。传了哪些身份就回填哪些槽,
-     * 支持一个账号多身份。account 按 id 查, 不按 client 过滤。
+     * 支持一个账号多身份。account 按 id 查, 不按 client 过滤。会员回填默认关联门店 storeId/storeName
+     * 及累计成交统计 countDealNumber/countDealAmount。
      *
      * @param identityList 身份列表, 决定回填哪些身份槽
      * @param accountId    账号 ID, 必填

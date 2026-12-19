@@ -52,6 +52,10 @@ public class RefundRes extends BaseRes {
       */
      private Long channelId;
      /**
+      * 渠道商名称
+      */
+     private String channelName;
+     /**
       * 供应商ID
       */
      private Long supplierId;

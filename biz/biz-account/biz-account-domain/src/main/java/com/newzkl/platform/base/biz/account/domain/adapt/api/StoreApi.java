@@ -2,6 +2,9 @@ package com.newzkl.platform.base.biz.account.domain.adapt.api;
 
 import jakarta.validation.constraints.NotNull;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * 门店
  */
@@ -25,6 +28,14 @@ public interface StoreApi {
      * @return 门店名称 + LOGO, 未开店返回 null
      */
     StoreBriefVO storeBriefByChannelId(Long channelId);
+
+    /**
+     * 按会员账号批量查询默认关联门店
+     *
+     * @param accountIdList 会员账号ID列表
+     * @return 会员账号ID -> 默认门店基础信息, 无关联不落键
+     */
+    Map<Long, StoreBriefVO> storeBriefByAccountIds(List<Long> accountIdList);
 
     boolean edit(Long id, Long storeType, String storeName, String storeAddress);
 }

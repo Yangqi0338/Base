@@ -3,9 +3,12 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
+import com.newzkl.platform.base.biz.finance.model.purse.dto.PurseAggregateDTO;
+
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PurseUserPageQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -194,24 +197,20 @@ public interface AccountPurseRepository {
     Money querySupplierSellAfter();
 
     /**
-     * 汇总钱包科目全部用户余额
+     * 分页查询余额/CCI币账户用户列表
      *
-     * <p>平台端账户总额口径: account_purse 该科目所有行 amount 合计</p>
-     *
-     * @param purseType 钱包科目
-     * @return 余额合计, 无行返回 0
+     * @param query 用户列表查询 (科目 + 可选账号过滤 + 分页)
+     * @return 账户分页 (开户时间倒序、ID倒序)
      */
-    Money sumPurseAmount(PurseEnum.Type purseType);
+    Page<AccountPurseVO> queryPurseUserPage(PurseUserPageQuery query);
 
     /**
-     * 分页查询平台钱包科目用户账户
+     * 汇总钱包科目全部账户的当前余额与累计入账
      *
-     * <p>平台钱包用户列表主查询: account_purse 按科目分页, 开户时间倒序</p>
-     *
-     * @param query 用户列表查询 (钱包科目 + 分页)
-     * @return 客户账户分页
+     * @param purseType 钱包科目
+     * @return 聚合结果, 无数据时为 0
      */
-    Page<AccountPurseVO> queryPlatformPurseUserPage(PlatformPurseUserQuery query);
+    PurseAggregateDTO sumPurseAggregate(PurseEnum.Type purseType);
 
     /**
      * 清理所有钱包账户中已过期的限时余额

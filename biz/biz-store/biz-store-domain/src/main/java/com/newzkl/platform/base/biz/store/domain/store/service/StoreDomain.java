@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.req.StoreReq;
 import com.newzkl.platform.base.biz.store.model.res.StoreSearchRes;
 import com.newzkl.platform.base.biz.store.model.res.StoreRes;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 
 import java.util.List;
@@ -55,4 +56,12 @@ public interface StoreDomain {
      * @param skuOrderList 订单商品行
      */
     void increaseTotalSellNum(List<SkuOrderMessageVO> skuOrderList);
+
+    /**
+     * 累加门店累计支付订单数与营业额
+     *
+     * @param storeId   门店ID
+     * @param payAmount 本次支付单实付金额
+     */
+    void increasePayStats(Long storeId, Money payAmount);
 }

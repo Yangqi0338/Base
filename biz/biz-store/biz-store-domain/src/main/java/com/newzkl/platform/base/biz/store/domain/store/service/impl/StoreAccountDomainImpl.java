@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -122,6 +123,23 @@ public class StoreAccountDomainImpl implements StoreAccountDomain {
     @Override
     public Map<Long, Integer> storeAccountCount(List<Long> storeIdList) {
         return storeAccountRepository.storeAccountCount(storeIdList);
+    }
+
+    @Override
+    public Map<Long, StoreAccountRes> batchQueryStoreByAccountIds(List<Long> accountIdList) {
+        if (CollUtil.isEmpty(accountIdList)) {
+            return Map.of();
+        }
+        List<StoreAccount> storeAccountList = storeAccountRepository.listDefaultByAccountIds(accountIdList);
+        if (CollUtil.isEmpty(storeAccountList)) {
+            return Map.of();
+        }
+        List<StoreAccountRes> resList = TransferUtils.transfers(storeAccountList, StoreAccountRes::new);
+        fillStoreName(resList);
+        return resList.stream()
+                .filter(res -> res.getAccountId() != null && res.getStoreId() != null)
+                .collect(Collectors.toMap(StoreAccountRes::getAccountId, Function.identity(),
+                        (first, second) -> first));
     }
 
     /**

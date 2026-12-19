@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
@@ -72,5 +73,17 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
         storeDAO.update(null, new LambdaUpdateWrapper<StoreDO>()
                 .eq(StoreDO::getId, storeId)
                 .setSql("total_sell_num = IFNULL(total_sell_num, 0) + " + delta));
+    }
+
+    @Override
+    public void increasePayStats(Long storeId, Money payAmount) {
+        if (storeId == null) {
+            return;
+        }
+        long amountCent = Money.isNull(payAmount) ? 0L : payAmount.getCent();
+        storeDAO.update(null, new LambdaUpdateWrapper<StoreDO>()
+                .eq(StoreDO::getId, storeId)
+                .setSql("total_pay_order_count = IFNULL(total_pay_order_count, 0) + 1")
+                .setSql("total_pay_amount = IFNULL(total_pay_amount, 0) + " + amountCent));
     }
 }

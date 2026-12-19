@@ -23,6 +23,16 @@ public class AccountPurseAlterRecordVO extends BaseRes {
     private Long accountId;
 
     /**
+     * 客户名称
+     */
+    private String accountName;
+
+    /**
+     * 客户头像
+     */
+    private String accountHead;
+
+    /**
      * 账户类型
      */
     private PurseEnum.Type purseType;

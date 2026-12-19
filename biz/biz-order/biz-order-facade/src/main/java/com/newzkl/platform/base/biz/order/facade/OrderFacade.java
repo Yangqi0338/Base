@@ -163,6 +163,17 @@ public interface OrderFacade {
     Map<RefundEnum.State, Long> countRefundByState(RefundStateCountRpcQuery rpcQuery);
 
     /**
+     * 按会员账号批量统计累计成交
+     *
+     * <p>成交口径: 会员订单且已支付(pay_time 非空), 一单计一笔, 金额取会员实付 pay_amount,
+     * 不扣退款, 不按时间周期拆分</p>
+     *
+     * @param rpcQuery 会员账号ID列表
+     * @return 会员累计成交笔数与金额列表, 无成交会员不返回
+     */
+    List<MemberDealStatRpcVO> memberDealStats(MemberDealStatRpcQuery rpcQuery);
+
+    /**
      * 按会员账号查当前持有的有效订单覆盖的铺货行
      *
      * <p>活动商品卡「是否买过」角标用; 有效订单 = 已支付且未关闭, 待付款与已关闭不算</p>

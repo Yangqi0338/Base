@@ -76,12 +76,10 @@ public interface StoreAccountRepository {
     Map<Long, Integer> storeAccountCount(List<Long> storeIdList);
 
     /**
-     * 批量统计门店有效会员账号去重数
+     * 按会员账号批量查询默认门店客户关系
      *
-     * <p>排除已拉黑关系, 同一会员在同一门店多条关系只计一次</p>
-     *
-     * @param storeIdList 门店ID列表
-     * @return 门店ID -> 有效会员账号数; 无关系门店不落键
+     * @param accountIdList 会员账号ID列表
+     * @return 默认门店客户关系列表, 无关系返回空列表
      */
-    Map<Long, Integer> storeMemberCount(List<Long> storeIdList);
+    List<StoreAccount> listDefaultByAccountIds(List<Long> accountIdList);
 }

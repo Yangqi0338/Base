@@ -13,6 +13,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -70,6 +71,16 @@ public class PaymentQuery extends BizPageQuery {
      */
     @JsonIgnore
     private String exactOrderNo;
+
+    /**
+     * 支付开始时间
+     */
+    private LocalDateTime payTimeStart;
+
+    /**
+     * 支付结束时间
+     */
+    private LocalDateTime payTimeEnd;
 
     /**
      * 排序字段

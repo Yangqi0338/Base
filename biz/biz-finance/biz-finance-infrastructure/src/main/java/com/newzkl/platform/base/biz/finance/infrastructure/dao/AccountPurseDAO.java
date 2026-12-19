@@ -4,9 +4,9 @@ import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapp
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountPurseDO;
+import com.newzkl.platform.base.biz.finance.model.purse.dto.PurseAggregateDTO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -38,13 +38,11 @@ public interface AccountPurseDAO extends BaseMapper<AccountPurseDO> {
     }
 
     /**
-     * 汇总钱包科目全部用户余额
-     *
-     * <p>平台端账户总额口径: account_purse 该科目所有行 amount 合计, 无行返回 0</p>
+     * 汇总钱包科目全部用户当前余额与累计入账
      *
      * @param purseType 钱包科目编码
-     * @return 余额合计 (分为单位的 Money)
+     * @return 聚合结果 (分为单位的 Money), 无行时两项均为 0
      */
-    Money sumAmountByPurseType(@Param("purseType") Integer purseType);
+    PurseAggregateDTO sumPurseAggregate(@Param("purseType") Integer purseType);
 
 }

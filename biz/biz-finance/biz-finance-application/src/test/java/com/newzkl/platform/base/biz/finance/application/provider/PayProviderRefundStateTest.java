@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.provider;
 
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
@@ -53,6 +54,8 @@ class PayProviderRefundStateTest {
     private CashPayService cashPayService;
     @Mock
     private MessageApi messageApi;
+    @Mock
+    private AccountApi accountApi;
 
     @Test
     @DisplayName("resp_code 00000100 交易正在处理中: 返回处理中, 不产生退款警告")
@@ -129,7 +132,7 @@ class PayProviderRefundStateTest {
     }
 
     private PayProvider provider() {
-        return new PayProvider(paymentDomain, purseDomain, purseConfigDomain, cashPayService, messageApi);
+        return new PayProvider(paymentDomain, purseDomain, purseConfigDomain, cashPayService, messageApi, accountApi);
     }
 
     private TradeOrderInfoRes tradeOrder() {

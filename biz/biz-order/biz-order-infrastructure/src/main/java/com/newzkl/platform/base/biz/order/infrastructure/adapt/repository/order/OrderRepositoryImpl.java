@@ -185,6 +185,14 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
+    public List<MemberDealStatDTO> memberDealStats(List<Long> memberIdList) {
+        if (CollUtil.isEmpty(memberIdList)) {
+            return List.of();
+        }
+        return orderDAO.memberDealStats(memberIdList, OrderEnum.OrderType.MEMBER.getCode());
+    }
+
+    @Override
     public Page<SkuOrderDTO> skuOrderList(SkuOrderQuery orderQuery) {
         Page<SkuOrderDO> page = skuOrderDAO.selectPage(RepositorySupport.page(orderQuery), skuOrderDAO.getLw(orderQuery));
         return TransferUtils.transferPage(page, OrderRepositoryImpl::toDTO);

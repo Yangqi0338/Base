@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.OrderDO;
+import com.newzkl.platform.base.biz.order.model.dto.MemberDealStatDTO;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
@@ -40,6 +41,16 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
      * @return 分组统计
      */
     List<GroupCountRes> orderCount(@Param("query") TimeQuery timeQuery);
+
+    /**
+     * 按会员账号批量统计累计成交
+     *
+     * @param memberIdList 会员账号ID列表
+     * @param orderType    订单类型编码
+     * @return 按会员账号聚合的累计成交笔数与金额, 无成交会员不返回
+     */
+    List<MemberDealStatDTO> memberDealStats(@Param("memberIdList") List<Long> memberIdList,
+                                            @Param("orderType") Integer orderType);
 
     /**
      * 构建交易单查询条件

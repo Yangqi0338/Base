@@ -35,4 +35,28 @@ public class PurseBalanceRpcVO implements Serializable {
      * @ext 可用总额取 amount; 本字段是其中带到期时间的部分, 不能重复相加
      */
     private Money termAmount;
+
+    /**
+     * 待入账金额
+     * @ext 余额/CCI币科目取二期奖励计划待发放金额合计, 其余科目为 null
+     */
+    private Money pendingEntryAmount;
+
+    /**
+     * 提现中金额
+     * @ext 仅余额科目返回, CCI币及其余科目为 null
+     */
+    private Money withdrawAuditingAmount;
+
+    /**
+     * 已提现金额
+     * @ext 仅余额科目返回, CCI币及其余科目为 null
+     */
+    private Money withdrawPassedAmount;
+
+    /**
+     * 已使用金额
+     * @ext 仅 CCI币科目返回, 口径为累计入账总额减当前余额
+     */
+    private Money usedAmount;
 }

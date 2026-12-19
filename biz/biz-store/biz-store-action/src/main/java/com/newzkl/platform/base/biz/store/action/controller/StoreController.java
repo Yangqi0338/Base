@@ -78,7 +78,7 @@ public class StoreController {
     @PostMapping("storePage")
     @ApiPending
     public PlatformResult<Page<StoreRes>> storePage(@RequestBody StoreQuery query) {
-        return PlatformResult.success(storeDomain.storePage(query));
+        return PlatformResult.success(storeService.storePage(query));
     }
 
     /**

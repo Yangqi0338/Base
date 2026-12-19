@@ -4,7 +4,11 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.AccountEventApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.MemberDealStatApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.MemberDealStatVO;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.SmsApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreBriefVO;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
@@ -21,6 +25,7 @@ import com.newzkl.platform.base.biz.account.model.req.MemberReq;
 import com.newzkl.platform.base.biz.account.model.res.MemberRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -55,6 +60,8 @@ public class UserClientDomainImpl implements UserClientDomain {
 
     private final AccountDomain accountDomain;
     private final SmsApi smsApi;
+    private final StoreApi storeApi;
+    private final MemberDealStatApi memberDealStatApi;
     private final AccountEventApi accountEventApi;
 
     @Override
@@ -148,6 +155,18 @@ public class UserClientDomainImpl implements UserClientDomain {
         res.setAccountState(account.getState());
         res.setLastLoginTime(account.getLastLoginTime());
         res.setInviteId(account.getInviteAccountId());
+        // 副数据: 默认关联门店(标签取默认门店), 无关联时字段为空
+        StoreBriefVO store = storeApi.storeBriefByAccountIds(List.of(memberId)).get(memberId);
+        if (store != null) {
+            res.setStoreId(store.getId());
+            res.setStoreName(store.getName());
+        }
+        // 副数据: 累计成交统计, 无成交记录时按 0 返回
+        MemberDealStatVO dealStat = memberDealStatApi.memberDealStats(List.of(memberId)).get(memberId);
+        res.setCountDealNumber(dealStat == null || dealStat.getCountDealNumber() == null
+                ? 0 : dealStat.getCountDealNumber());
+        res.setCountDealAmount(dealStat == null || dealStat.getCountDealAmount() == null
+                ? Money.ZERO : dealStat.getCountDealAmount());
         return res;
     }
 

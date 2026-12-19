@@ -87,10 +87,10 @@ public class AccountPurseVO {
     private Money giftAmount;
 
     /**
-     * 待入账金额 (分佣记录中尚未入账的金额)
+     * 待入账金额 (待发放奖励计划金额合计)
      *
-     * <p>口径为分佣记录表 state=WAIT_ENTRY 的金额合计, 余额科目 sum 余额奖励、CCI 科目 sum CCI 奖励,
-     * 按当前账户过滤; 无记录返回 0; 仅余额/CCI 科目返回, 其余科目为 null。</p>
+     * <p>口径为 appmarket_reward_plan status=PENDING_ISSUE 按当前账号汇总, 余额科目取金豆奖励、
+     * CCI币科目取 CCI 奖励; 无记录返回 0; 仅余额/CCI币科目返回, 其余科目为 null</p>
      */
     private Money pendingEntryAmount;
 
@@ -113,9 +113,8 @@ public class AccountPurseVO {
     /**
      * 已使用金额 (累计支出合计)
      *
-     * <p>口径为累计入账总额减当前余额 ({@code totalAmount - amount}), 统计方向为支出:
-     * 转赠转出与组合支付扣款计入, 返还入账自动冲抵; 支付冻结中的金额在冻结期间暂计入, 解冻/扣款后归位;
-     * 仅 CCI 科目返回, 其余科目为 null。</p>
+     * <p>口径为累计入账总额减当前余额 ({@code totalAmount - amount}), 统计方向为支出;
+     * 仅 CCI币科目返回, 其余科目为 null</p>
      */
     private Money usedAmount;
 

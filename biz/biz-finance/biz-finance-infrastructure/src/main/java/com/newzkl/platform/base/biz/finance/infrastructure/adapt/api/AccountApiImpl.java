@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.WxOpenIdRpcQuery;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
@@ -36,6 +37,15 @@ public class AccountApiImpl implements AccountApi {
             return List.of();
         }
         return accountFacade.listAccountByIds(AccountIdListRpcQuery.of(client, accountIds));
+    }
+
+    @Override
+    public List<Long> queryMemberAccountIdsByNickname(String nickname) {
+        if (nickname == null || nickname.isBlank()) {
+            return List.of();
+        }
+        List<Long> ids = accountFacade.queryMember(MemberNicknameRpcQuery.of(nickname));
+        return ids == null ? List.of() : ids;
     }
 
     @Override

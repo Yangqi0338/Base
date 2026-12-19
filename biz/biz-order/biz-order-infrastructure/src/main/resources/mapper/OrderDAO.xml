@@ -30,4 +30,19 @@
         group by transDay
         order by transDay asc;
     </select>
+    <select id="memberDealStats" resultType="com.newzkl.platform.base.biz.order.model.dto.MemberDealStatDTO">
+        select
+            t.member_id as memberId,
+            count(1) as countDealNumber,
+            cast(coalesce(sum(t.pay_amount), 0) as signed) as countDealAmount
+        from `order` t
+        where t.del_flag = 0
+          and t.order_type = #{orderType}
+          and t.pay_time is not null
+          and t.member_id in
+          <foreach collection="memberIdList" item="memberId" open="(" separator="," close=")">
+              #{memberId}
+          </foreach>
+        group by t.member_id
+    </select>
 </mapper>

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
+import com.newzkl.platform.base.biz.finance.domain.cci.service.CciIncomeDomain;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
@@ -63,13 +64,15 @@ class WithdrawServiceImplComputingWithdrawTest {
     private AccountApi accountApi;
     @Mock
     private DictApi dictApi;
+    @Mock
+    private CciIncomeDomain cciIncomeDomain;
 
     private WithdrawServiceImpl withdrawService;
 
     @BeforeEach
     void setUp() {
         withdrawService = new WithdrawServiceImpl(withdrawDomain, accountPurseService,
-                accountPurseConfigRepository, accountApi, dictApi);
+                accountPurseConfigRepository, accountApi, dictApi, cciIncomeDomain);
     }
 
     @Test

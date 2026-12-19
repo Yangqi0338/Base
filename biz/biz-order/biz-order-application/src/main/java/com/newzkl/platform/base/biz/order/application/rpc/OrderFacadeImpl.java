@@ -23,6 +23,7 @@ import com.newzkl.platform.base.biz.order.facade.model.hdh.ItemInfo;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
+import com.newzkl.platform.base.biz.order.model.dto.MemberDealStatDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityDTO;
@@ -463,6 +464,18 @@ public class OrderFacadeImpl implements OrderFacade {
             result.put(state, count == null ? 0L : count.longValue());
         }
         return result;
+    }
+
+    @Override
+    public List<MemberDealStatRpcVO> memberDealStats(MemberDealStatRpcQuery rpcQuery) {
+        if (rpcQuery == null || CollUtil.isEmpty(rpcQuery.getMemberIdList())) {
+            return List.of();
+        }
+        List<MemberDealStatDTO> statList = orderRepository.memberDealStats(rpcQuery.getMemberIdList());
+        if (CollUtil.isEmpty(statList)) {
+            return List.of();
+        }
+        return TransferUtils.transfers(statList, MemberDealStatRpcVO.class);
     }
 
     @Override

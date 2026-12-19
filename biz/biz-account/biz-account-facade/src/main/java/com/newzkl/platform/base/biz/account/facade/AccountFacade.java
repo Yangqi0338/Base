@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.facade;
 
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.AccountPhoneRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
@@ -59,6 +60,16 @@ public interface AccountFacade {
      * @return 会员账号ID列表
      */
     List<Long> queryMember(MemberNicknameRpcQuery query);
+
+    /**
+     * 按手机号精确查询账号ID
+     *
+     * <p>端为空时跨端查询，结果去重；供门店列表按手机号筛选归属门店</p>
+     *
+     * @param query 查询条件 (手机号 + 所属端，端可空)
+     * @return 账号ID列表，无匹配返回空集合
+     */
+    List<Long> queryAccountIdsByPhone(AccountPhoneRpcQuery query);
 
     /**
      * 获取账号信息

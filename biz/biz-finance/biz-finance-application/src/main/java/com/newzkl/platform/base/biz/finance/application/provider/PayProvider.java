@@ -5,11 +5,14 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PayFacade;
+import com.newzkl.platform.base.biz.finance.facade.model.PaymentRecordRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.PaymentRecordRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRefundReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
@@ -17,19 +20,31 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRefundRes;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.biz.finance.model.pay.req.PaymentQuery;
+import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
+import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author niu
@@ -51,6 +66,7 @@ public class PayProvider implements PayFacade {
     private final AccountPurseConfigDomain purseConfigDomain;
     private final CashPayService cashPayService;
     private final MessageApi messageApi;
+    private final AccountApi accountApi;
 
     /**
      * 拉起三方现金支付
@@ -253,6 +269,86 @@ public class PayProvider implements PayFacade {
         recordReq.setAmount(req.getSettleAmount().subtract(supplierDeposit));
         purseDomain.addAmount(recordReq);
         return supplierDeposit;
+    }
+
+
+    @Override
+    public Page<PaymentRecordRpcVO> queryPaymentRecordPage(PaymentRecordRpcQuery query) {
+        ThrowsException.isTrue(query == null || (query.getConsumeType() != EarningsEnum.ConsumeType.RECHARGE
+                        && query.getConsumeType() != EarningsEnum.ConsumeType.GOODS_SEAT),
+                BaseErrorCode.PARAM, "MMT 支付记录仅支持采购金充值与商品席位购买");
+        PaymentQuery paymentQuery = new PaymentQuery();
+        paymentQuery.setConsumeType(query.getConsumeType());
+        if (query.getOrderNo() != null && !query.getOrderNo().isBlank()) {
+            paymentQuery.setOrderNo(query.getOrderNo());
+        }
+        paymentQuery.setPayState(query.getPayState());
+        paymentQuery.setPayTimeStart(query.getPayTimeStart());
+        paymentQuery.setPayTimeEnd(query.getPayTimeEnd());
+        paymentQuery.reset();
+        if (query.getPageNo() != null && query.getPageNo() > 0) {
+            paymentQuery.setPageNo(query.getPageNo());
+        }
+        if (query.getPageSize() != null && query.getPageSize() > 0) {
+            paymentQuery.setPageSize(query.getPageSize());
+        }
+        Page<PaymentVO> page = paymentDomain.tradeOrderQuery(paymentQuery);
+        Map<Long, String> accountHeadMap = queryAccountHeadMap(page.getRecords());
+        Page<PaymentRecordRpcVO> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
+        result.setRecords(page.getRecords().stream()
+                .map(vo -> toPaymentRecordRpcVO(vo, query.getConsumeType(),
+                        accountHeadMap.get(vo.getAccountId())))
+                .toList());
+        return result;
+    }
+
+    private Map<Long, String> queryAccountHeadMap(List<PaymentVO> records) {
+        List<Long> accountIds = records.stream()
+                .map(PaymentVO::getAccountId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (accountIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, String> headMap = new HashMap<>();
+        try {
+            for (AccountGroupVO account : accountApi.accounts(null, accountIds)) {
+                headMap.put(account.getId(), account.getHead());
+            }
+        } catch (Exception e) {
+            log.error("支付记录客户头像查询失败, 降级为不带头像, accountIds={}", accountIds, e);
+        }
+        return headMap;
+    }
+
+    private PaymentRecordRpcVO toPaymentRecordRpcVO(PaymentVO source, EarningsEnum.ConsumeType consumeType,
+                                                    String accountHead) {
+        PaymentRecordRpcVO target = new PaymentRecordRpcVO();
+        target.setAccountId(source.getAccountId());
+        target.setAccountName(source.getAccountName());
+        target.setAccountHead(accountHead);
+        target.setOrderNo(source.getOrderNo());
+        target.setTradeNo(source.getTradeNo());
+        target.setPayAmount(source.getPayAmount());
+        target.setPayState(source.getPayState());
+        target.setPayTime(source.getPayTime());
+        target.setPackageName(resolvePackageName(source.getOrderInfo(), consumeType));
+        return target;
+    }
+
+    private String resolvePackageName(String orderInfo, EarningsEnum.ConsumeType consumeType) {
+        if (consumeType != EarningsEnum.ConsumeType.GOODS_SEAT || orderInfo == null
+                || orderInfo.isBlank() || !JSONUtil.isTypeJSON(orderInfo)) {
+            return null;
+        }
+        try {
+            GoodsSeatOrderInfo info = JSONUtil.toBean(orderInfo, GoodsSeatOrderInfo.class);
+            return info == null ? null : info.getSeatPackageName();
+        } catch (Exception e) {
+            log.warn("商品席位支付单 orderInfo 解析套餐失败: {}", orderInfo, e);
+            return null;
+        }
     }
 
 }

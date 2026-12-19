@@ -68,7 +68,7 @@ class OrderDomainCciCancelGuardTest {
     @BeforeEach
     void setUp() {
         orderDomain = new OrderDomainImpl(orderRepository, null, null, null, localMessageApi, null, null, null, null,
-                purseApi);
+                purseApi, null);
         ReflectionTestUtils.setField(orderDomain, "orderBizExtList", List.of(orderBizExt));
     }
 

@@ -7,6 +7,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.MemberDealStatApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.MemberDealStatVO;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PermissionApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreBriefVO;
@@ -32,6 +34,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.Ident
 import org.springframework.transaction.annotation.Transactional;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
@@ -62,6 +65,7 @@ public class AccountServiceImpl implements AccountService {
     private final EmpRepository empRepository;
     private final ChannelRepository channelRepository;
     private final StoreApi storeApi;
+    private final MemberDealStatApi memberDealStatApi;
 
     @Override
     public Page<AccountAggRes> aggPage(AccountQuery query) {
@@ -79,8 +83,11 @@ public class AccountServiceImpl implements AccountService {
         Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
         Map<Long, List<String>> roleMap = loadRoleCodes(accountPage.getRecords());
 
-        return TransferUtils.transferPage(accountPage, accountVO -> assembleAgg(identityList, accountVO,
-                identityMaps, roleMap.getOrDefault(accountVO.getId(), new ArrayList<>())));
+        Page<AccountAggRes> aggPage = TransferUtils.transferPage(accountPage,
+                accountVO -> assembleAgg(identityList, accountVO, identityMaps,
+                        roleMap.getOrDefault(accountVO.getId(), new ArrayList<>())));
+        fillMemberStore(aggPage.getRecords());
+        return aggPage;
     }
 
     @Override
@@ -93,8 +100,11 @@ public class AccountServiceImpl implements AccountService {
         List<Long> idList = List.of(accountId);
         Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
         Map<Long, List<String>> roleMap = loadRoleCodes(accountVOList);
-        return assembleAgg(identityList, accountVOList.getFirst(), identityMaps,
+        AccountAggRes agg = assembleAgg(identityList, accountVOList.getFirst(), identityMaps,
                 roleMap.getOrDefault(accountId, new ArrayList<>()));
+        fillMemberStore(List.of(agg));
+        fillMemberDealStats(List.of(agg));
+        return agg;
     }
 
     /**
@@ -197,6 +207,69 @@ public class AccountServiceImpl implements AccountService {
             }
         }
         return agg;
+    }
+
+    /**
+     * 按页批量回填会员身份槽关联门店
+     *
+     * @param records 账号聚合分页记录
+     */
+    private void fillMemberStore(List<AccountAggRes> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        List<Long> memberIdList = records.stream()
+                .filter(record -> record.getMember() != null)
+                .map(AccountAggRes::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollUtil.isEmpty(memberIdList)) {
+            return;
+        }
+        Map<Long, StoreBriefVO> storeMap = storeApi.storeBriefByAccountIds(memberIdList);
+        if (CollUtil.isEmpty(storeMap)) {
+            return;
+        }
+        for (AccountAggRes record : records) {
+            StoreBriefVO store = storeMap.get(record.getId());
+            if (record.getMember() == null || store == null) {
+                continue;
+            }
+            record.getMember().setStoreId(store.getId());
+            record.getMember().setStoreName(store.getName());
+        }
+    }
+
+    /**
+     * 回填会员身份槽累计成交统计
+     *
+     * @param records 账号聚合详情记录
+     */
+    private void fillMemberDealStats(List<AccountAggRes> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        List<Long> memberIdList = records.stream()
+                .filter(record -> record.getMember() != null)
+                .map(AccountAggRes::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollUtil.isEmpty(memberIdList)) {
+            return;
+        }
+        Map<Long, MemberDealStatVO> statMap = memberDealStatApi.memberDealStats(memberIdList);
+        for (AccountAggRes record : records) {
+            if (record.getMember() == null) {
+                continue;
+            }
+            MemberDealStatVO stat = statMap == null ? null : statMap.get(record.getId());
+            record.getMember().setCountDealNumber(stat == null || stat.getCountDealNumber() == null
+                    ? 0 : stat.getCountDealNumber());
+            record.getMember().setCountDealAmount(stat == null || stat.getCountDealAmount() == null
+                    ? Money.ZERO : stat.getCountDealAmount());
+        }
     }
 
     @Override

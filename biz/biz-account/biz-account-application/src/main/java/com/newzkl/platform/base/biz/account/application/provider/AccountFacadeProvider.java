@@ -16,6 +16,7 @@ import com.newzkl.platform.base.biz.account.model.invitetree.dto.InviteTreeDTO;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.AccountPhoneRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcItem;
@@ -75,8 +76,11 @@ public class AccountFacadeProvider implements AccountFacade {
     public List<AccountGroupVO> listAccountByIds(AccountIdListRpcQuery rpcQuery) {
         AccountEnum.Client client = rpcQuery.getClient();
         List<Long> accountIdList = rpcQuery.getAccountIdList();
+        if (CollUtil.isEmpty(accountIdList)) {
+            return List.of();
+        }
         AccountQuery query = new AccountQuery();
-        query.setAccountIdList(accountIdList);
+        query.setIdList(accountIdList);
         query.setClient(client);
         List<AccountVO> accountVOList = accountRepository.accountList(query);
         return TransferUtils.transfers(accountVOList, AccountGroupVO::new);
@@ -102,6 +106,21 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
+    public List<Long> queryAccountIdsByPhone(AccountPhoneRpcQuery query) {
+        if (query == null || StrUtil.isBlank(query.getPhone())) {
+            return List.of();
+        }
+        AccountQuery accountQuery = new AccountQuery();
+        accountQuery.setPhone(query.getPhone());
+        accountQuery.setClient(query.getClient());
+        List<Long> idList = accountRepository.findIdList(accountQuery);
+        if (CollUtil.isEmpty(idList)) {
+            return List.of();
+        }
+        return idList.stream().filter(java.util.Objects::nonNull).distinct().toList();
+    }
+
+    @Override
     public List<Long> queryMember(MemberNicknameRpcQuery rpcQuery) {
         String nickname = rpcQuery.getNickname();
         AccountQuery query = new AccountQuery();
@@ -124,6 +143,7 @@ public class AccountFacadeProvider implements AccountFacade {
         accountGroupVO.setPhone(account.getPhone());
         accountGroupVO.setHead(account.getHead());
         accountGroupVO.setPidList(account.getPidList());
+        accountGroupVO.setLastLoginTime(account.getLastLoginTime());
         return accountGroupVO;
 
     }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
 import com.newzkl.platform.base.biz.finance.infrastructure.dao.AccountPurseRollOutDAO;
@@ -83,6 +84,14 @@ public class WithdrawRepositoryImpl extends RepositorySupport implements Withdra
     @Transactional(rollbackFor = Exception.class)
     public boolean alterRollOutTripartiteState(Long applyId, Integer tripartiteState, String tripartiteTradeNo) {
         return rollOutDAO.alterRollOutTripartiteState(applyId, tripartiteState, tripartiteTradeNo) == 1;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean alterRollOutHandlingFee(Long applyId, Money handlingFee) {
+        return rollOutDAO.update(null, new LambdaUpdateWrapper<AccountPurseRollOutDO>()
+                .eq(AccountPurseRollOutDO::getId, applyId)
+                .set(AccountPurseRollOutDO::getHandlingFee, handlingFee)) == 1;
     }
 
     @Override

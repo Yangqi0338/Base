@@ -17,6 +17,7 @@
             audit_remark = #{remark},
             audit_time = now()
         where id = #{rollOutApplyId}
+          and audit_state = 1
     </update>
 
     <!-- 钱包「提现中/已提现金额」口径: 指定审核状态集合的申请金额 (apply_amount) 合计, auditStateList 为 AuditEnum.State 口径 -->
