@@ -5,11 +5,16 @@ import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsSeatApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsSeatBalanceInfo;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.PayApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.res.StoreRes;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +22,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,6 +70,14 @@ class StoreServiceImplStoreSaleNumTest {
 
     @Mock
     private GoodsSeatApi goodsSeatApi;
+    @Mock
+    private AccountApi accountApi;
+    @Mock
+    private PurseApi purseApi;
+    @Mock
+    private StoreGoodsRepository storeGoodsRepository;
+    @Mock
+    private StoreCategoryRepository storeCategoryRepository;
 
     @InjectMocks
     private StoreServiceImpl storeService;
@@ -110,5 +124,8 @@ class StoreServiceImplStoreSaleNumTest {
         seatInfo.setTotal(5);
         seatInfo.setLeft(2);
         when(goodsSeatApi.queryChannelGoodsSeat(any())).thenReturn(seatInfo);
+        when(accountApi.queryAccountsByIds(anyList())).thenReturn(Map.of());
+        when(purseApi.queryChannelPurchaseBalance(any())).thenReturn(Money.ZERO);
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of());
     }
 }

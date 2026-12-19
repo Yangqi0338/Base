@@ -24,7 +24,7 @@ public interface StoreDAO extends BaseMapper<StoreDO> {
     default BaseLambdaQueryWrapper<StoreDO> getLw(StoreQuery query) {
         BaseLambdaQueryWrapper<StoreDO> wrapper = new BaseLambdaQueryWrapper<StoreDO>()
                 .notEmptyIn(StoreDO::getId, query.getIdList())
-                .notNullEq(StoreDO::getChannelId, query.getChannelId())
+                .notEmptyIn(StoreDO::getChannelId, query.getChannelIdList())
                 .notEmptyLike(StoreDO::getName, query.getName())
                 .notNullEq(StoreDO::getCategoryId, query.getCategoryId());
         wrapper.orderBy(query);

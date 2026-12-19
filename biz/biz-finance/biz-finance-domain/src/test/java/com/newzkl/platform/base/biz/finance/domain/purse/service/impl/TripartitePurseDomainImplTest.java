@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
+import com.newzkl.platform.base.biz.finance.model.purse.req.AccountTripartitePurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BankCardBindReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.BankCardVO;
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -110,6 +112,41 @@ class TripartitePurseDomainImplTest {
         assertEquals(2, cards.size());
         assertTrue(cards.get(0).getIsDefault());
         assertFalse(cards.get(1).getIsDefault());
+    }
+
+    @Test
+    @DisplayName("查询汇付开户记录: 仅按汇付开户类型查询并返回首条")
+    void queryOpenAccountShouldFilterHuiFuAndReturnFirst() {
+        AccountTripartitePurseVO openAccount = new AccountTripartitePurseVO();
+        openAccount.setAccountId(ACCOUNT_ID);
+        openAccount.setDataType(PurseEnum.TripartitePurseDataType.HUI_FU);
+        openAccount.setBankNo(CARD_NO);
+        openAccount.setUserStatus(PurseEnum.TripartitePurchaseStatus.NORMAL);
+        openAccount.setAccountName("测试主体");
+        AccountTripartitePurseVO second = new AccountTripartitePurseVO();
+        second.setAccountId(ACCOUNT_ID);
+        second.setBankNo("622200009999");
+        when(accountPurseRepository.queryAccountTripartitePurseList(any()))
+                .thenReturn(List.of(openAccount, second));
+
+        AccountTripartitePurseVO result = domain.queryOpenAccount(ACCOUNT_ID);
+
+        assertEquals(openAccount, result);
+        assertEquals(CARD_NO, result.getBankNo());
+        assertEquals(PurseEnum.TripartitePurchaseStatus.NORMAL, result.getUserStatus());
+        assertEquals("测试主体", result.getAccountName());
+        ArgumentCaptor<AccountTripartitePurseQuery> captor = ArgumentCaptor.forClass(AccountTripartitePurseQuery.class);
+        verify(accountPurseRepository).queryAccountTripartitePurseList(captor.capture());
+        assertEquals(ACCOUNT_ID, captor.getValue().getAccountId());
+        assertEquals(PurseEnum.TripartitePurseDataType.HUI_FU, captor.getValue().getDataType());
+    }
+
+    @Test
+    @DisplayName("查询汇付开户记录: 无记录返回 null")
+    void queryOpenAccountShouldReturnNullWhenAbsent() {
+        when(accountPurseRepository.queryAccountTripartitePurseList(any())).thenReturn(List.of());
+
+        assertNull(domain.queryOpenAccount(ACCOUNT_ID));
     }
 
     private static AccountTripartitePurseVO purseCard(CommonEnum.YesOrNo isDefault) {

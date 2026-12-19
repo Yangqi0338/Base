@@ -20,6 +20,7 @@ import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountPurseAl
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountPurseDO;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountTripartitePurseDO;
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAssembler;
+import com.newzkl.platform.base.biz.finance.model.purse.dto.PurseAggregateDTO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -428,18 +429,26 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     }
 
     @Override
-    public Money sumPurseAmount(PurseEnum.Type purseType) {
-        return accountPurseDAO.sumAmountByPurseType(purseType.getCode());
-    }
-
-    @Override
-    public Page<AccountPurseVO> queryPlatformPurseUserPage(PlatformPurseUserQuery query) {
+    public Page<AccountPurseVO> queryPurseUserPage(PurseUserPageQuery query) {
         LambdaQueryWrapper<AccountPurseDO> wrapper = new LambdaQueryWrapper<AccountPurseDO>()
                 .eq(AccountPurseDO::getPurseType, query.getPurseType())
+                .in(CollUtil.isNotEmpty(query.getAccountIdList()),
+                        AccountPurseDO::getAccountId, query.getAccountIdList())
                 .orderByDesc(AccountPurseDO::getCreateTime)
                 .orderByDesc(AccountPurseDO::getId);
         Page<AccountPurseDO> page = accountPurseDAO.selectPage(RepositorySupport.page(query), wrapper);
         return TransferUtils.transferPage(page, AccountPurseVO.class);
+    }
+
+    @Override
+    public PurseAggregateDTO sumPurseAggregate(PurseEnum.Type purseType) {
+        PurseAggregateDTO result = accountPurseDAO.sumPurseAggregate(purseType.getCode());
+        if (result == null) {
+            result = new PurseAggregateDTO();
+            result.setAmount(Money.ZERO);
+            result.setTotalAmount(Money.ZERO);
+        }
+        return result;
     }
 
     @Transactional(rollbackFor = Exception.class)

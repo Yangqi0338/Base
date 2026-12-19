@@ -44,4 +44,14 @@ public interface StoreAccountDomain {
      * @return
      */
     Map<Long, Integer> storeAccountCount(List<Long> storeIdList);
+
+    /**
+     * 按会员账号批量查询默认关联门店
+     *
+     * <p>一个会员绑定一个门店，仅查询默认门店关系</p>
+     *
+     * @param accountIdList 会员账号ID列表
+     * @return 会员账号ID -> 默认关联门店(含门店名称); 无关联不落键
+     */
+    Map<Long, StoreAccountRes> batchQueryStoreByAccountIds(List<Long> accountIdList);
 }

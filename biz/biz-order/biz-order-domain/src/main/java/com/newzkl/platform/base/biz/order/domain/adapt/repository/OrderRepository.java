@@ -187,6 +187,16 @@ public interface OrderRepository {
     Integer orderCount(OrderQuery orderQuery);
 
     /**
+     * 按会员账号批量统计累计成交
+     *
+     * <p>成交口径: 会员订单且 pay_time 非空, 一单计一笔, 金额取会员实付 pay_amount, 不扣退款</p>
+     *
+     * @param memberIdList 会员账号ID列表
+     * @return 会员累计成交统计列表, 无成交会员不返回
+     */
+    List<MemberDealStatDTO> memberDealStats(List<Long> memberIdList);
+
+    /**
      * 会员删除订单
      *
      * <p>按交易单号 + 会员ID + 要求状态 置 show_del_flag=NO, 只影响会员端查询;

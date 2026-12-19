@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
 import com.newzkl.platform.base.biz.order.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
@@ -62,6 +63,8 @@ class RefundDomainCciAfterSaleGuardTest {
     @Mock
     private SupplierApi supplierApi;
     @Mock
+    private ChannelApi channelApi;
+    @Mock
     private LocalMessageApi localMessageApi;
     @Mock
     private OrderBizExt orderBizExt;
@@ -75,7 +78,7 @@ class RefundDomainCciAfterSaleGuardTest {
      */
     private RefundDomainImpl domain() {
         RefundDomainImpl domain = new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi,
-                supplierApi, localMessageApi, dictApi, refundOperationRecordRepository);
+                supplierApi, channelApi, localMessageApi, dictApi, refundOperationRecordRepository);
         ReflectionTestUtils.setField(domain, "orderBizExtList", List.of(orderBizExt));
         return domain;
     }

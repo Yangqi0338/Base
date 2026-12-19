@@ -47,7 +47,7 @@ class AccountFacadeProviderMarketSupplierTest {
         }
 
         ArgumentCaptor<IdentityCustomSaveReq> captor = ArgumentCaptor.forClass(IdentityCustomSaveReq.class);
-        verify(policy).customRegister(captor.capture());
+        verify(policy).register(captor.capture());
         assertEquals(20L, captor.getValue().getMarketSupplierId());
         assertEquals(30L, captor.getValue().getInviteAccountId());
     }

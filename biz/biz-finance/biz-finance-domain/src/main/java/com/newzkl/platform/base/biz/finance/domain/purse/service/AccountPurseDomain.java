@@ -2,13 +2,13 @@ package com.newzkl.platform.base.biz.finance.domain.purse.service;
 
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.model.purse.dto.PurseAggregateDTO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseUserVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseUserVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -41,28 +41,33 @@ public interface AccountPurseDomain {
     List<AccountPurseVO> queryAccountPurse(AccountPurseQuery req);
 
     /**
-     * 平台钱包账户汇总
+     * 聚合金额与累计入账 (全量账户)
      *
-     * <p>平台端余额账户/CCI 账户 tab 顶部合计: 账户总额 = account_purse 该科目全部用户
-     * amount 合计, 待入账金额 = account_purse_alter_record 该科目全部用户 amount 合计;
-     * 科目仅支持余额(15)/CCI(14), 其余拒绝</p>
+     * <p>按钱包科目汇总全部账户的当前余额 amount 与累计入账 total_amount,
+     * 仅支持采购金/商品席位/结算账户三类科目</p>
      *
      * @param purseType 钱包科目
-     * @return 汇总出参 (科目/账户总额/待入账金额)
+     * @return 聚合结果
      */
-    PlatformPurseSummaryVO queryPlatformPurseSummary(PurseEnum.Type purseType);
+    PurseAggregateDTO queryPurseAggregate(PurseEnum.Type purseType);
 
     /**
-     * 平台钱包用户列表 (分页)
+     * 查询余额/CCI币账户用户列表 (全量账户, 回填账户资料与累计结算金额)
      *
-     * <p>平台端余额账户/CCI 账户 tab 的用户明细: 按科目分页查开户账户 (开户时间倒序), 每行回填
-     * 累计结算金额 (已入账分佣按账号分组合计, 无记录缺省 0) 与昵称/头像 (跨域批量取账号资料,
-     * 资料查询失败降级为不带昵称); 科目仅支持余额(15)/CCI(14), 其余拒绝</p>
-     *
-     * @param req 用户列表查询 (钱包科目 + 分页)
-     * @return 平台钱包用户分页
+     * @param query 用户列表查询
+     * @return 用户列表分页
      */
-    Page<PlatformPurseUserVO> queryPlatformPurseUserPage(PlatformPurseUserQuery req);
+    Page<PurseUserVO> queryPurseUserPage(PurseUserPageQuery query);
+
+    /**
+     * 全量账户动账记录分页 (回填账户名称)
+     *
+     * <p>查询不限定账号与客户类型, 并在当前页按账号批量回填账户名称</p>
+     *
+     * @param req 动账记录查询
+     * @return 动账记录分页
+     */
+    Page<AccountPurseAlterRecordVO> queryAccountPurseAlterRecordsWithAccountName(AccountPurseAlterRecordQuery req);
 
     /**
      * 查询客户采购金账户

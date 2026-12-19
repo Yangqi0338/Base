@@ -6,14 +6,17 @@ import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionRandomInf
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
+import com.newzkl.platform.base.biz.store.model.dto.StoreCategory;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreExtInfo;
 import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.req.StoreReq;
 import com.newzkl.platform.base.biz.store.model.res.StoreRes;
 import com.newzkl.platform.base.biz.store.model.res.StoreSearchRes;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import lombok.RequiredArgsConstructor;
@@ -41,18 +44,19 @@ public class StoreDomainImpl implements StoreDomain {
     private final StoreRepository storeRepository;
     private final UserFollowApi userFollowApi;
     private final StoreMessageApi storeMessageApi;
+    private final StoreCategoryRepository storeCategoryRepository;
     private final StoreEventApi storeEventApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long storeSave(StoreReq storeReq) {
-        boolean creating = isNewStore(storeReq.getId());
+        StoreDTO existing = findExistingStore(storeReq.getId());
+        boolean creating = existing == null;
         StoreDTO item = TransferUtils.transfer(storeReq, StoreDTO::new);
         item.setCategoryId(storeReq.getType());
-        // 仅带负责人信息时写入扩展信息, 避免样式等局部更新覆盖已有负责人
-        if (storeReq.getContactName() != null || storeReq.getContactPhone() != null) {
-            item.setExtInfo(TransferUtils.transfer(storeReq, StoreExtInfo::new));
-        }
+        Long categoryId = storeReq.getType() != null || existing == null
+                ? storeReq.getType() : existing.getCategoryId();
+        item.setExtInfo(mergeExtInfo(storeReq, existing, categoryId));
         Long storeId = storeRepository.storeSave(item);
         if (creating && storeId != null) {
             storeMessageApi.publishStoreOpened(storeId, item.getChannelId());
@@ -62,28 +66,82 @@ public class StoreDomainImpl implements StoreDomain {
         return storeId;
     }
 
-    /**
-     * 判断本次保存是否为新开门店
-     *
-     * @param storeId 门店主键，为空或库中不存在视为新开门店
-     * @return 是否新开门店
-     */
-    private boolean isNewStore(Long storeId) {
-        if (storeId == null) {
-            return true;
-        }
-        StoreQuery query = new StoreQuery();
-        query.setId(storeId);
-        return storeRepository.store(query) == null;
-    }
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int storeEdit(StoreReq storeReq) {
+        StoreDTO existing = findExistingStore(storeReq.getId());
         StoreDTO item = TransferUtils.transfer(storeReq, StoreDTO::new);
         item.setCategoryId(storeReq.getType());
-        item.setExtInfo(TransferUtils.transfer(storeReq, StoreExtInfo::new));
+        Long categoryId = storeReq.getType() != null || existing == null
+                ? storeReq.getType() : existing.getCategoryId();
+        item.setExtInfo(mergeExtInfo(storeReq, existing, categoryId));
         return storeRepository.storeEdit(item);
+    }
+
+    /**
+     * 按主键查询已存在门店
+     *
+     * @param storeId 门店主键
+     * @return 已存在门店, 不存在或主键为空返回 null
+     */
+    private StoreDTO findExistingStore(Long storeId) {
+        if (storeId == null) {
+            return null;
+        }
+        StoreQuery query = new StoreQuery();
+        query.setId(storeId);
+        return storeRepository.store(query);
+    }
+
+    /**
+     * 合并门店扩展信息: 保留已有负责人与分类, 写入本次变更与分类名称
+     *
+     * @param storeReq   门店保存请求
+     * @param existing   原门店, 新建为 null
+     * @param categoryId 本次生效的分类ID
+     * @return 合并后的扩展信息, 无需写入时返回 null
+     */
+    private StoreExtInfo mergeExtInfo(StoreReq storeReq, StoreDTO existing, Long categoryId) {
+        StoreExtInfo extInfo = existing != null && existing.getExtInfo() != null
+                ? TransferUtils.transfer(existing.getExtInfo(), StoreExtInfo::new) : null;
+        boolean hasContact = storeReq.getContactName() != null || storeReq.getContactPhone() != null;
+        if (hasContact && extInfo == null) {
+            extInfo = new StoreExtInfo();
+        }
+        if (extInfo != null) {
+            if (storeReq.getContactName() != null) {
+                extInfo.setContactName(storeReq.getContactName());
+            }
+            if (storeReq.getContactPhone() != null) {
+                extInfo.setContactPhone(storeReq.getContactPhone());
+            }
+        }
+        if (categoryId == null) {
+            return extInfo;
+        }
+        String categoryName = resolveCategoryName(categoryId);
+        if (extInfo == null && categoryName == null) {
+            return null;
+        }
+        if (extInfo == null) {
+            extInfo = new StoreExtInfo();
+        }
+        extInfo.setCategoryName(categoryName);
+        return extInfo;
+    }
+
+    /**
+     * 按分类ID查询门店分类名称
+     *
+     * @param categoryId 门店分类ID
+     * @return 分类名称, 分类不存在返回 null
+     */
+    private String resolveCategoryName(Long categoryId) {
+        if (categoryId == null) {
+            return null;
+        }
+        StoreCategory category = storeCategoryRepository.detail(categoryId);
+        return category == null ? null : category.getName();
     }
 
     @Override
@@ -126,6 +184,8 @@ public class StoreDomainImpl implements StoreDomain {
             target.setFanNumber(userFollowApi.countFollower(source.getChannelId()));
             // 门店销量取 BI 回写的历史累计真实销量, 从未产生已支付售出时返回 0
             target.setStoreSaleNum(source.getTotalSellNum() == null ? 0L : source.getTotalSellNum());
+            target.setPayOrderCount(source.getTotalPayOrderCount() == null ? 0L : source.getTotalPayOrderCount());
+            target.setTotalPayAmount(Money.isNull(source.getTotalPayAmount()) ? Money.ZERO : source.getTotalPayAmount());
         });
     }
 
@@ -144,5 +204,14 @@ public class StoreDomainImpl implements StoreDomain {
             storeDeltaMap.merge(item.getStoreId(), item.getCount().longValue(), Long::sum);
         }
         storeDeltaMap.forEach(storeRepository::increaseTotalSellNum);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void increasePayStats(Long storeId, Money payAmount) {
+        if (storeId == null) {
+            return;
+        }
+        storeRepository.increasePayStats(storeId, payAmount);
     }
 }

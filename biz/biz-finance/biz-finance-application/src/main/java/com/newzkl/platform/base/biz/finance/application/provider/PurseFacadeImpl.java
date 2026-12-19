@@ -9,24 +9,33 @@ import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseC
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountAlterRecordRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountAlterRecordRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAggregateRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAggregateRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseUserRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseUserRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBizNoRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseRechargeWithTermRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
+import com.newzkl.platform.base.biz.finance.model.purse.dto.PurseAggregateDTO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PurseUserPageQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseUserVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -36,15 +45,20 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
+import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.format.DateTimeFormatter;
 import java.util.Objects;
+import java.util.function.Function;
 
 @Slf4j
 @Service
@@ -66,6 +80,9 @@ public class PurseFacadeImpl implements PurseFacade {
 
     @Autowired
     private TripartitePurseDomain tripartitePurseDomain;
+
+    private static final DateTimeFormatter DATE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Override
     public void initFinance(InitFinanceReq req) {
@@ -180,11 +197,11 @@ public class PurseFacadeImpl implements PurseFacade {
     @Override
     public AccountTripartitePurseRpcVO queryAccountTripartitePurse(AccountTripartitePurseRpcQuery query) {
         Long accountId = query.getAccountId();
-        AccountTripartitePurseVO detail = tripartitePurseDomain.detail(accountId);
+        AccountTripartitePurseVO openAccount = tripartitePurseDomain.queryOpenAccount(accountId);
         AccountTripartitePurseRpcVO rpcVO = new AccountTripartitePurseRpcVO();
-        if (detail != null) {
-            TransferUtils.transfer(detail, rpcVO);
-            String commitInfo = detail.getCommitInfo();
+        if (openAccount != null) {
+            TransferUtils.transfer(openAccount, rpcVO);
+            String commitInfo = openAccount.getCommitInfo();
             CommitInfoExt infoExt = JSONUtil.parseObj(commitInfo).get("infoExt", CommitInfoExt.class);
             if (infoExt != null) {
                 rpcVO.setHuifuId(infoExt.getHuifuId());
@@ -217,6 +234,10 @@ public class PurseFacadeImpl implements PurseFacade {
             vo.setComputingNum(purse.getComputingNum());
             // 链账户双槽位: 领域层已拆槽, amount=基础次数, termAmount=赠送次数, 可用 = 两者之和
             vo.setTermAmount(purse.getTermAmount());
+            vo.setPendingEntryAmount(purse.getPendingEntryAmount());
+            vo.setWithdrawAuditingAmount(purse.getWithdrawAuditingAmount());
+            vo.setWithdrawPassedAmount(purse.getWithdrawPassedAmount());
+            vo.setUsedAmount(purse.getUsedAmount());
             result.add(vo);
         }
         return result;
@@ -539,4 +560,112 @@ public class PurseFacadeImpl implements PurseFacade {
         addReq.setInitAmount(Money.ZERO);
         accountPurseDomain.addAccountPurse(List.of(addReq));
     }
+
+    @Override
+    public PurseAggregateRpcVO queryPurseAggregate(PurseAggregateRpcQuery query) {
+        ThrowsException.isTrue(query == null || query.getPurseType() == null,
+                BaseErrorCode.PARAM, "钱包科目不能为空");
+        PurseAggregateDTO aggregate = accountPurseDomain.queryPurseAggregate(query.getPurseType());
+        PurseAggregateRpcVO vo = new PurseAggregateRpcVO();
+        vo.setPurseType(query.getPurseType());
+        vo.setAmount(aggregate == null || aggregate.getAmount() == null ? Money.ZERO : aggregate.getAmount());
+        vo.setTotalAmount(aggregate == null || aggregate.getTotalAmount() == null
+                ? Money.ZERO : aggregate.getTotalAmount());
+        if (aggregate != null) {
+            vo.setPendingEntryAmount(aggregate.getPendingEntryAmount());
+        }
+        if (query.getPurseType() == PurseEnum.Type.GOODS_SEAT) {
+            ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
+            if (channelConfig != null) {
+                vo.setSeatPrice(channelConfig.getSeatOriginalPrice());
+            }
+        }
+        return vo;
+    }
+
+    @Override
+    public Page<AccountAlterRecordRpcVO> queryAccountAlterRecordPage(AccountAlterRecordRpcQuery query) {
+        ThrowsException.isTrue(query == null || (query.getPurseType() != PurseEnum.Type.PURCHASE
+                        && query.getPurseType() != PurseEnum.Type.GOODS_SEAT),
+                BaseErrorCode.PARAM, "MMT 动账记录仅支持采购金与商品席位科目");
+        AccountPurseAlterRecordQuery req = new AccountPurseAlterRecordQuery();
+        req.setPurseType(query.getPurseType());
+        req.setJoinRecordKey(query.getJoinRecordKey());
+        req.setAlterTypeList(query.getAlterTypeList());
+        req.setEarningAlterType(query.getEarningAlterType());
+        if (query.getCreateStartTime() != null || query.getCreateEndTime() != null) {
+            req.setCreateTime(new String[]{
+                    query.getCreateStartTime() == null ? null
+                            : query.getCreateStartTime().format(DATE_TIME_FORMATTER),
+                    query.getCreateEndTime() == null ? null
+                            : query.getCreateEndTime().format(DATE_TIME_FORMATTER)
+            });
+        }
+        applyPage(req, query.getPageNo(), query.getPageSize());
+        Page<AccountPurseAlterRecordVO> page = accountPurseDomain.queryAccountPurseAlterRecordsWithAccountName(req);
+        return mapPage(page, this::toAlterRecordRpcVO);
+    }
+
+    @Override
+    public Page<PurseUserRpcVO> queryPurseUserPage(PurseUserRpcQuery query) {
+        ThrowsException.isTrue(query == null || (query.getPurseType() != PurseEnum.Type.BALANCE
+                        && query.getPurseType() != PurseEnum.Type.CCI_COIN),
+                BaseErrorCode.PARAM, "平台钱包用户列表仅支持余额与CCI币科目");
+        PurseUserPageQuery req = new PurseUserPageQuery();
+        req.setPurseType(query.getPurseType());
+        req.setNickname(query.getNickname());
+        if (query.getAccountId() != null) {
+            req.setAccountId(query.getAccountId());
+        }
+        applyPage(req, query.getPageNo(), query.getPageSize());
+        Page<PurseUserVO> page = accountPurseDomain.queryPurseUserPage(req);
+        return mapPage(page, this::toPurseUserRpcVO);
+    }
+
+    private AccountAlterRecordRpcVO toAlterRecordRpcVO(AccountPurseAlterRecordVO source) {
+        AccountAlterRecordRpcVO target = new AccountAlterRecordRpcVO();
+        target.setAccountId(source.getAccountId());
+        target.setAccountName(source.getAccountName());
+        target.setAccountHead(source.getAccountHead());
+        target.setAccountType(source.getAccountType());
+        target.setPurseType(source.getPurseType());
+        target.setAlterType(source.getAlterType());
+        target.setEarningAlterType(source.getEarningAlterType());
+        target.setAmount(source.getAmount());
+        target.setSeatNum(source.getSeatNum());
+        target.setComputingNum(source.getComputingNum());
+        target.setTimesNum(source.getTimesNum());
+        target.setJoinRecordId(source.getJoinRecordId());
+        target.setJoinRecordKey(source.getJoinRecordKey());
+        target.setRemark(source.getRemark());
+        target.setCreateTime(source.getCreateTime());
+        return target;
+    }
+
+    private PurseUserRpcVO toPurseUserRpcVO(PurseUserVO source) {
+        PurseUserRpcVO target = new PurseUserRpcVO();
+        target.setAccountId(source.getAccountId());
+        target.setNickname(source.getNickname());
+        target.setHead(source.getHead());
+        target.setSettledAmount(source.getSettledAmount());
+        target.setBalanceAmount(source.getBalanceAmount());
+        return target;
+    }
+
+    private void applyPage(BizPageQuery query, Integer pageNo, Integer pageSize) {
+        query.reset();
+        if (pageNo != null && pageNo > 0) {
+            query.setPageNo(pageNo);
+        }
+        if (pageSize != null && pageSize > 0) {
+            query.setPageSize(pageSize);
+        }
+    }
+
+    private <S, T> Page<T> mapPage(Page<S> source, Function<S, T> mapper) {
+        Page<T> target = new Page<>(source.getCurrent(), source.getSize(), source.getTotal());
+        target.setRecords(source.getRecords().stream().map(mapper).toList());
+        return target;
+    }
+
 }

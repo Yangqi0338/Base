@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,13 +38,16 @@ class StoreDomainImplIncreaseTotalSellNumTest {
     @Mock
     private StoreMessageApi storeMessageApi;
     @Mock
+    private StoreCategoryRepository storeCategoryRepository;
+    @Mock
     private StoreEventApi storeEventApi;
 
     private StoreDomainImpl storeDomain;
 
     @BeforeEach
     void setUp() {
-        storeDomain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
+        storeDomain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi,
+                storeCategoryRepository, storeEventApi);
     }
 
     @Test

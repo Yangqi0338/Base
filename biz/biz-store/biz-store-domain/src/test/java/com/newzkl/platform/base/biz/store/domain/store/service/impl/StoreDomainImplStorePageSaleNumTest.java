@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
@@ -49,6 +50,8 @@ class StoreDomainImplStorePageSaleNumTest {
 
     @Mock
     private StoreMessageApi storeMessageApi;
+    @Mock
+    private StoreCategoryRepository storeCategoryRepository;
 
     @InjectMocks
     private StoreDomainImpl storeDomain;

@@ -82,6 +82,7 @@ public class RefundDomainImpl implements RefundDomain {
     private final AccountApi accountApi;
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
+    private final ChannelApi channelApi;
     private final LocalMessageApi localMessageApi;
     /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
     @Autowired(required = false)
@@ -666,6 +667,10 @@ public class RefundDomainImpl implements RefundDomain {
         if (CollUtil.isNotEmpty(memberIds)){
             accounts.addAll(accountApi.listAccountByIds(memberIds));
         }
+        List<Long> channelIds = refundVO.getRecords().stream().map(RefundDTO::getChannelId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        Map<Long, String> channelNameMap = CollUtil.isEmpty(channelIds)
+                ? Collections.emptyMap() : channelApi.channelNameMap(channelIds);
         Page<RefundRes> refundVOPage = TransferUtils.transferPage(refundVO, RefundRes::new);
         if (CollUtil.isNotEmpty(storeRPCVOS)){
             Map<Long, StoreRPCVO> collect = storeRPCVOS.stream().collect(Collectors.toMap(StoreRPCVO::getId, v -> v));
@@ -686,6 +691,13 @@ public class RefundDomainImpl implements RefundDomain {
                     }
                 }
                 v.setRefundExt(refundExt);
+            });
+        }
+        if (CollUtil.isNotEmpty(channelNameMap)) {
+            refundVOPage.getRecords().forEach(v -> {
+                if (v.getChannelId() != null) {
+                    v.setChannelName(channelNameMap.get(v.getChannelId()));
+                }
             });
         }
         return refundVOPage;

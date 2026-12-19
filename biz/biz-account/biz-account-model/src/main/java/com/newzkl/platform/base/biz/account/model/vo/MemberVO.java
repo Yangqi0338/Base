@@ -85,6 +85,20 @@ public class MemberVO extends BaseRes {
      */
     private Long channelId;
 
+    /**
+     * 关联门店ID
+     *
+     * @ext 取默认门店, 无关联为空
+     */
+    private Long storeId;
+
+    /**
+     * 关联门店名称
+     *
+     * @ext 取默认门店, 无关联为空
+     */
+    private String storeName;
+
     public void init() {
         this.countDealAmount = Money.ZERO;
         this.countDealNumber = 0;

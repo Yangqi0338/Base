@@ -33,6 +33,14 @@ public interface AccountApi {
     List<AccountGroupVO> accounts(AccountEnum.Client client, List<Long> accountIds);
 
     /**
+     * 按会员昵称查询账号ID (Client.USER, LIKE匹配)
+     *
+     * @param nickname 会员昵称
+     * @return 匹配的账号ID列表, 无匹配返回空列表
+     */
+    List<Long> queryMemberAccountIdsByNickname(String nickname);
+
+    /**
      * 获取账户多级上级链路
      *
      * @param client    端类型

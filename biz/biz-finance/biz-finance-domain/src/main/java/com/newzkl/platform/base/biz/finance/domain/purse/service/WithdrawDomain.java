@@ -4,6 +4,7 @@ package com.newzkl.platform.base.biz.finance.domain.purse.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.*;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
@@ -59,6 +60,14 @@ public interface WithdrawDomain {
     RollOutApplyVO rollOutApplyDetail(Long id);
 
     /**
+     * 查询转出申请详情 (含申请人昵称/头像)
+     *
+     * @param id 转出申请ID
+     * @return 转出申请详情; 不存在返回 null
+     */
+    RollOutApplyVO queryRollOutApplyDetailWithApplicant(Long id);
+
+    /**
      * 更新转出申请三方到账结果
      *
      * @param applyId
@@ -67,6 +76,15 @@ public interface WithdrawDomain {
      * @return
      */
     boolean alterRollOutTripartiteState(Long applyId, Integer tripartiteState, String tripartiteTradeNo);
+
+    /**
+     * 回写转出申请手续费
+     *
+     * @param applyId     转出申请ID
+     * @param handlingFee 手续费
+     * @return 影响行数为 1 返回 true
+     */
+    boolean alterRollOutHandlingFee(Long applyId, Money handlingFee);
 
     /**
      * 查询已审核通过但三方未到账的转出申请
@@ -93,7 +111,9 @@ public interface WithdrawDomain {
     WithdrawRecordVO queryTripartiteWithdrawRecord(Long id);
 
     /**
-     * 查询提现记录分页
+     * 查询提现记录分页 (回填账户名称与头像)
+     *
+     * <p>不限定账号范围, 并在当前页按账号批量回填账户名称与头像</p>
      *
      * @param req 三方提现记录查询
      * @return 提现记录分页

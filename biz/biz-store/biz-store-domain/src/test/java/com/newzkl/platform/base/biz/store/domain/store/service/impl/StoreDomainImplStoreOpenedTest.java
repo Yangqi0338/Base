@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreEventApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.StoreMessageApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
@@ -33,6 +34,8 @@ class StoreDomainImplStoreOpenedTest {
     @Mock
     private StoreMessageApi storeMessageApi;
     @Mock
+    private StoreCategoryRepository storeCategoryRepository;
+    @Mock
     private StoreEventApi storeEventApi;
 
     @Test
@@ -44,7 +47,8 @@ class StoreDomainImplStoreOpenedTest {
         req.setName("新门店");
         when(storeRepository.store(any(StoreQuery.class))).thenReturn(null);
         when(storeRepository.storeSave(any(StoreDTO.class))).thenReturn(100L);
-        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
+        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi,
+                storeCategoryRepository, storeEventApi);
 
         Long storeId = domain.storeSave(req);
 
@@ -61,7 +65,8 @@ class StoreDomainImplStoreOpenedTest {
         req.setName("已存在门店");
         when(storeRepository.store(any(StoreQuery.class))).thenReturn(new StoreDTO());
         when(storeRepository.storeSave(any(StoreDTO.class))).thenReturn(100L);
-        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
+        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi,
+                storeCategoryRepository, storeEventApi);
 
         domain.storeSave(req);
 
@@ -76,7 +81,8 @@ class StoreDomainImplStoreOpenedTest {
         req.setStyleCode("STYLE-1");
         when(storeRepository.store(any(StoreQuery.class))).thenReturn(new StoreDTO());
         when(storeRepository.storeSave(any(StoreDTO.class))).thenReturn(100L);
-        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi, storeEventApi);
+        StoreDomainImpl domain = new StoreDomainImpl(storeRepository, userFollowApi, storeMessageApi,
+                storeCategoryRepository, storeEventApi);
 
         domain.storeSave(req);
 

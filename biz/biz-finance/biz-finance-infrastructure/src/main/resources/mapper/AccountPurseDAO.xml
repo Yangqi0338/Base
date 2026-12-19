@@ -2,8 +2,10 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.finance.infrastructure.dao.AccountPurseDAO">
 
-    <select id="sumAmountByPurseType" resultType="com.newzkl.platform.base.common.core.model.money.Money">
-        SELECT CAST(COALESCE(SUM(amount), 0) AS SIGNED)
+    <select id="sumPurseAggregate"
+            resultType="com.newzkl.platform.base.biz.finance.model.purse.dto.PurseAggregateDTO">
+        SELECT CAST(COALESCE(SUM(amount), 0) AS SIGNED) AS amount,
+               CAST(COALESCE(SUM(total_amount), 0) AS SIGNED) AS totalAmount
         FROM account_purse
         WHERE purse_type = #{purseType}
           AND del_flag = 0

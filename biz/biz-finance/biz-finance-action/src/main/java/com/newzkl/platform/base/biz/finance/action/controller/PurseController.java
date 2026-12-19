@@ -12,24 +12,18 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRec
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.CciCoinWithdrawReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.MemberPurseRechargeReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.PlatformPurseUserQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.PurseSummaryQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.PurseTransferReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
-import com.newzkl.platform.base.biz.finance.model.purse.res.CciCoinWithdrawRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.PackagePurchaseRecordVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseUserVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
@@ -78,31 +72,6 @@ public class PurseController {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         return PlatformResult.success(accountPurseDomain.queryAccountPurse(req));
-    }
-
-    /**
-     * 平台钱包账户汇总
-     *
-     */
-    @PostMapping("/queryPlatformPurseSummary")
-    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
-    public PlatformResult<PlatformPurseSummaryVO> queryPlatformPurseSummary(@RequestBody @Valid PurseSummaryQuery req) {
-        return PlatformResult.success(accountPurseDomain.queryPlatformPurseSummary(req.getPurseType()));
-    }
-
-    /**
-     * 平台钱包用户列表
-     *
-     * <p>平台端余额账户/CCI 账户 tab 的用户明细 (分页): 累计结算金额=该用户已入账分佣合计,
-     * 可提现金额=该科目账户余额</p>
-     *
-     * @param req 用户列表查询 (钱包科目 + 分页)
-     * @return 平台钱包用户分页
-     */
-    @PostMapping("/queryPlatformPurseUserPage")
-    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
-    public PlatformResult<Page<PlatformPurseUserVO>> queryPlatformPurseUserPage(@RequestBody @Valid PlatformPurseUserQuery req) {
-        return PlatformResult.success(accountPurseDomain.queryPlatformPurseUserPage(req));
     }
 
     /**
@@ -406,20 +375,5 @@ public class PurseController {
     public PlatformResult<Void> transfer(@RequestBody @Valid PurseTransferReq req) {
         purseService.transfer(req);
         return PlatformResult.success();
-    }
-
-    /**
-     * CCI 币提现到金豆
-     *
-     * <p>提现方取当前登录会员: 校验 CCI币提现开关开启、CCI币余额充足后, 按资金池单价换算
-     * 并扣手续费入金豆余额; 资金池回写与钱包动账同事务, 同幂等键重复提交跳过。数量单位为枚</p>
-     *
-     * @param req 提现入参 (提现数量 + 幂等键)
-     * @return 提现结果 (数量/单价/金额/手续费/到账金额/新单价), 重复提交 data 为空
-     */
-    @PostMapping("/cciCoinWithdraw")
-    @RoleLimit(client = AccountEnum.Client.USER)
-    public PlatformResult<CciCoinWithdrawRes> cciCoinWithdraw(@RequestBody @Valid CciCoinWithdrawReq req) {
-        return PlatformResult.success(purseService.cciCoinWithdraw(req));
     }
 }

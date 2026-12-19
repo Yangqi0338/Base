@@ -19,6 +19,16 @@ public class WithdrawRecordVO extends BaseRes {
     private Long accountId;
 
     /**
+     * 客户名称
+     */
+    private String accountName;
+
+    /**
+     * 客户头像
+     */
+    private String accountHead;
+
+    /**
      * 金额
      */
     private Money amount;

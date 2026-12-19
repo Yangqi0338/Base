@@ -263,6 +263,8 @@ public interface MQ {
          */
         String ORDER_PAY_SUCCESS = "order:pay:success";
         String ORDER_PAY_SUCCESS_BI_MESSAGE = "order-pay-success-bi-message";
+        /** 门店累计支付订单数与营业额消费组 */
+        String STORE_ORDER_PAID_MESSAGE = "store-order-paid-message";
         /**
          * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
          */

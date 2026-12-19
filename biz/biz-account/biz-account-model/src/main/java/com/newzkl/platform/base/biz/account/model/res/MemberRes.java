@@ -53,7 +53,18 @@ public class MemberRes extends MemberDTO {
      * 邀请人账号ID, 取 account.invite_account_id
      */
     private Long inviteId;
-
+    /**
+     * 关联门店ID
+     *
+     * @ext 取默认门店, 无关联为空
+     */
+    private Long storeId;
+    /**
+     * 关联门店名称
+     *
+     * @ext 取默认门店, 无关联为空
+     */
+    private String storeName;
 
     /**
      * 统计：成交笔数

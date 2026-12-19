@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.provider;
 
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -43,6 +44,8 @@ class PayProviderSellAfterRefundTest {
     private CashPayService cashPayService;
     @Mock
     private MessageApi messageApi;
+    @Mock
+    private AccountApi accountApi;
 
     @Test
     @DisplayName("显式传入毛利: 采购金只加毛利, 不再加退款额+服务费")
@@ -83,7 +86,7 @@ class PayProviderSellAfterRefundTest {
     }
 
     private PayProvider provider() {
-        return new PayProvider(paymentDomain, purseDomain, purseConfigDomain, cashPayService, messageApi);
+        return new PayProvider(paymentDomain, purseDomain, purseConfigDomain, cashPayService, messageApi, accountApi);
     }
 
     private AccountPurseAlterRecordReq captureRecord() {

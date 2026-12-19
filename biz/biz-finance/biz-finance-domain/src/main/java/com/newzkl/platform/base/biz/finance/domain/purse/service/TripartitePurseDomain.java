@@ -59,6 +59,16 @@ public interface TripartitePurseDomain {
     void setDefaultBankCard(String cardNo, Long accountId);
 
     /**
+     * 查询汇付开户记录
+     *
+     * <p>仅取记录类型为汇付开户的记录, 避免与会员绑卡记录混淆, 无记录返回 null</p>
+     *
+     * @param accountId 账号id
+     * @return 汇付开户记录
+     */
+    AccountTripartitePurseVO queryOpenAccount(Long accountId);
+
+    /**
      * 三方账号信息
      * */
     AccountTripartitePurseVO detail(Long accountId);

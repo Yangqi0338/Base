@@ -1,8 +1,12 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
+import com.newzkl.platform.base.biz.store.facade.model.StoreAccountBatchRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreAccountPaySaveReq;
+import com.newzkl.platform.base.biz.store.facade.model.StoreAccountRelationRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreAccountSaveReq;
+
+import java.util.List;
 
 /**
  * 门店用户关系facade
@@ -31,4 +35,12 @@ public interface StoreAccountFacade {
      * @param req 支付事件入参
      */
     void storeAccountPayEvent(StoreAccountPaySaveReq req);
+
+    /**
+     * 按会员账号批量查询默认关联门店
+     *
+     * @param query 会员账号ID列表
+     * @return 会员账号与默认门店关联列表, 无关联返回空列表
+     */
+    List<StoreAccountRelationRpcVO> batchQueryByAccountIds(StoreAccountBatchRpcQuery query);
 }

@@ -1,18 +1,23 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
+import com.newzkl.platform.base.biz.finance.domain.cci.service.CciIncomeDomain;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
+import com.newzkl.platform.base.biz.finance.model.cci.req.CciWithdrawReq;
+import com.newzkl.platform.base.biz.finance.model.cci.res.CciWithdrawRes;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRollOutQueryReq;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRollOutReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRollOutRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -55,6 +60,7 @@ public class WithdrawServiceImpl implements WithdrawService {
     private final AccountPurseConfigRepository accountPurseConfigRepository;
     private final AccountApi accountApi;
     private final DictApi dictApi;
+    private final CciIncomeDomain cciIncomeDomain;
 
     private static HuiFuRollOutReq buildRollOutReq(RollOutApplyVO rollOutApplyVO) {
         HuiFuRollOutReq rollOutReq = new HuiFuRollOutReq();
@@ -85,7 +91,28 @@ public class WithdrawServiceImpl implements WithdrawService {
 
         // 3、修改账户变动记录remark为审核结果 TODO
 
-        //4、出款路由: 余额/CCI 提现打款走线下, 审核通过即置已到账, 不调汇付
+        //4、CCI币提现: 审核通过时按当时资金池单价换算, 手续费按CCI资金池配置, 到账金额直接入余额, 不走汇付
+        if (rollOutApplyVO.getPurseType() == PurseEnum.Type.CCI_COIN) {
+            CciWithdrawReq cciWithdrawReq = new CciWithdrawReq();
+            cciWithdrawReq.setBizNo(rollOutApplyVO.getCode());
+            cciWithdrawReq.setQuantity(rollOutApplyVO.getApplyAmount().getAmount());
+            CciWithdrawRes cciWithdrawRes = cciIncomeDomain.withdraw(cciWithdrawReq);
+            withdrawDomain.alterRollOutHandlingFee(rollOutApplyVO.getId(), cciWithdrawRes.getFeeAmount());
+            ensureMemberPurse(rollOutApplyVO.getCreatorId(), PurseEnum.Type.BALANCE);
+            AccountPurseAlterRecordReq in = new AccountPurseAlterRecordReq();
+            in.setAccountId(rollOutApplyVO.getCreatorId());
+            in.setAccountType(PurseEnum.User.MEMBER);
+            in.setPurseType(PurseEnum.Type.BALANCE);
+            in.setAlterType(PurseEnum.AlterType.CCI_COIN_WITHDRAW);
+            in.setAmount(cciWithdrawRes.getCreditedAmount());
+            in.setJoinRecordKey(rollOutApplyVO.getCode());
+            in.setRemark("CCI币提现到账");
+            accountPurseService.addAmount(in);
+            withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
+                    CommonEnum.YesOrNo.YES.getCode(), null);
+            return new HuiFuRollOutRes();
+        }
+        //5、出款路由: 余额/CCI 提现打款走线下, 审核通过即置已到账, 不调汇付
         // (申请时已全额扣款, 单号留空; where 仅命中未到账行, 重复回写天然幂等)
         if (rollOutApplyVO.getPurseType() == PurseEnum.Type.BALANCE
                 || rollOutApplyVO.getPurseType() == PurseEnum.Type.CCI) {
@@ -121,6 +148,9 @@ public class WithdrawServiceImpl implements WithdrawService {
         checkRollOutApply(req, channelConfigVO);
 
         ThrowsException.isFalse(req.getAmount().greaterThanZero(), FinanceErrorCode.NOT_OPEN_ACCOUNT);
+        if (req.getPurseType() == PurseEnum.Type.CCI_COIN) {
+            checkCciCoinBalance(req);
+        }
         // 根据角色code获取客户类型
         PurseEnum.User accountType = req.getAccountType();
         if (accountType == PurseEnum.User.SUPPLIER) {
@@ -142,7 +172,7 @@ public class WithdrawServiceImpl implements WithdrawService {
 
     @Override
     public RollOutApplyVO rollOut(Long id) {
-        return withdrawDomain.rollOutApplyDetail(id);
+        return withdrawDomain.queryRollOutApplyDetailWithApplicant(id);
     }
 
     private AccountPurseAlterRecordReq buildAccountPurseAlterRecord(RollOutApplyReq rollOutApplyVO) {
@@ -166,17 +196,56 @@ public class WithdrawServiceImpl implements WithdrawService {
         return req;
     }
 
+    private void checkCciCoinBalance(RollOutApplyReq req) {
+        AccountPurseQuery query = new AccountPurseQuery();
+        query.setAccountId(SecurityUtils.getAccountId());
+        query.setAccountType(PurseEnum.User.MEMBER);
+        query.setPurseType(PurseEnum.Type.CCI_COIN);
+        List<AccountPurseVO> purses = accountPurseService.queryAccountPurse(query);
+        Money balance = CollUtil.isEmpty(purses) ? null : CollUtil.getFirst(purses).getAmount();
+        ThrowsException.isTrue(Money.isNull(balance) || balance.smallerThan(req.getAmount()),
+                BaseErrorCode.CUSTOM, "CCI币账户余额不足");
+    }
+
+    /**
+     * 保障会员钱包科目存在
+     *
+     * @param accountId 账号ID
+     * @param purseType 钱包科目
+     */
+    private void ensureMemberPurse(Long accountId, PurseEnum.Type purseType) {
+        AccountPurseQuery query = new AccountPurseQuery();
+        query.setAccountId(accountId);
+        query.setAccountType(PurseEnum.User.MEMBER);
+        query.setPurseType(purseType);
+        if (CollUtil.isNotEmpty(accountPurseService.queryAccountPurse(query))) {
+            return;
+        }
+        AddAccountPurseReq addReq = new AddAccountPurseReq();
+        addReq.setAccountId(accountId);
+        addReq.setAccountType(PurseEnum.User.MEMBER);
+        addReq.setPurseType(purseType);
+        addReq.setInitAmount(Money.ZERO);
+        accountPurseService.addAccountPurse(List.of(addReq));
+    }
+
     /**
      * 校验会员提现开关
      *
      * <p>读取裂变配置 {@code FISSION_CONFIG} (1016) 的提现设置; 配置缺失/设置缺失/开关未开
-     * 一律拒绝, 与 C 端提现入口展示口径一致; 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
+     * 一律拒绝, 与 C 端提现入口展示口径一致; 仅约束会员余额/CCI/CCI币提现, 渠道商等其余角色口径不变</p>
      *
      * @param req 转出申请
      */
     private void checkWithdrawSwitch(RollOutApplyReq req) {
         if (req.getAccountType() != PurseEnum.User.MEMBER
-                || (req.getPurseType() != PurseEnum.Type.BALANCE && req.getPurseType() != PurseEnum.Type.CCI)) {
+                || (req.getPurseType() != PurseEnum.Type.BALANCE
+                && req.getPurseType() != PurseEnum.Type.CCI
+                && req.getPurseType() != PurseEnum.Type.CCI_COIN)) {
+            return;
+        }
+        if (req.getPurseType() == PurseEnum.Type.CCI_COIN) {
+            ThrowsException.isTrue(!dictApi.cciCoinWithdrawEnabled(), BaseErrorCode.CUSTOM, "CCI币提现入口未开放");
             return;
         }
         CciActivityConfigVO.WithdrawSettings settings = dictApi.currentWithdrawSettings();

@@ -1,12 +1,19 @@
 package com.newzkl.platform.base.biz.finance.facade;
 
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountAlterRecordRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountAlterRecordRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAggregateRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAggregateRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseUserRpcQuery;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseUserRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBizNoRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseRechargeWithTermRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
@@ -175,5 +182,37 @@ public interface PurseFacade {
      * @param req 返还查询入参(业务单号)
      */
     void purseRefundByBizNo(PurseBizNoRpcQuery req);
+
+
+    /**
+     * 全量账户钱包科目汇总
+     *
+     * <p>按科目汇总全部账户的 amount 与 total_amount, 支持采购金/商品席位/结算账户；
+     * 商品席位附带渠道配置的单席费用</p>
+     *
+     * @param query 汇总查询
+     * @return 汇总结果
+     */
+    PurseAggregateRpcVO queryPurseAggregate(PurseAggregateRpcQuery query);
+
+    /**
+     * 全量账户动账记录分页
+     *
+     * <p>不限定账号与客户类型, 按科目分页并回填账户名称</p>
+     *
+     * @param query 动账记录查询
+     * @return 动账记录分页
+     */
+    Page<AccountAlterRecordRpcVO> queryAccountAlterRecordPage(AccountAlterRecordRpcQuery query);
+
+    /**
+     * 余额与 CCI币账户用户列表分页
+     *
+     * <p>按科目查询全部账户, 支持会员ID与昵称筛选, 回填账号资料及已发放奖励金额</p>
+     *
+     * @param query 用户列表查询
+     * @return 用户列表分页
+     */
+    Page<PurseUserRpcVO> queryPurseUserPage(PurseUserRpcQuery query);
 
 }

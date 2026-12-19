@@ -1,16 +1,23 @@
 package com.newzkl.platform.base.biz.store.application.service.provider;
 
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreAccountFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreAccountBatchRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreAccountPaySaveReq;
+import com.newzkl.platform.base.biz.store.facade.model.StoreAccountRelationRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreAccountSaveReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreAccountCreateReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreAccountPayMsg;
+import com.newzkl.platform.base.biz.store.model.res.StoreAccountRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 门店用户关系facade
@@ -49,5 +56,14 @@ public class StoreAccountFacadeImpl implements StoreAccountFacade {
         msg.setAccountId(req.getAccountId());
         msg.setPayAmount(req.getPayAmount());
         storeAccountDomain.storeAccountPayEvent(msg);
+    }
+
+    @Override
+    public List<StoreAccountRelationRpcVO> batchQueryByAccountIds(StoreAccountBatchRpcQuery query) {
+        Map<Long, StoreAccountRes> storeMap = storeAccountDomain.batchQueryStoreByAccountIds(query.getAccountIdList());
+        if (CollUtil.isEmpty(storeMap)) {
+            return List.of();
+        }
+        return TransferUtils.transfers(storeMap.values(), StoreAccountRelationRpcVO::new);
     }
 }
