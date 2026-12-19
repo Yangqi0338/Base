@@ -545,15 +545,16 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         if (req.getType() != AuthEnum.Type.WX_MINIAPP) {
             VerificationCodeReq codeReq = new VerificationCodeReq();
             codeReq.setPhone(req.getPhone());
-            if (client == AccountEnum.Client.CHANNEL) {
-                codeReq.setType(SmsEnum.Type.Register_channel);
-            } else if (client == AccountEnum.Client.SUPPLIER) {
-                codeReq.setType(SmsEnum.Type.Register_supplier);
-            }
             if (req.getSmsType() != null) {
                 codeReq.setType(req.getSmsType());
             } else {
-                codeReq.setType(SmsEnum.Type.Register);
+                if (client == AccountEnum.Client.CHANNEL) {
+                    codeReq.setType(SmsEnum.Type.Register_channel);
+                } else if (client == AccountEnum.Client.SUPPLIER) {
+                    codeReq.setType(SmsEnum.Type.Register_supplier);
+                } else {
+                    codeReq.setType(SmsEnum.Type.Register);
+                }
             }
             codeReq.setCode(req.getCode());
             boolean isRight = SmsMethod.verificationCode(codeReq);
